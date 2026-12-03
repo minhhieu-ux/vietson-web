@@ -1,0 +1,29 @@
+---
+/**
+ * Open-menu panels (Figma 306:5613): main links, two columns of sub-links, quote CTA.
+ * Main links use the Item component (Figma 309:5862): an arrow slides in on hover.
+ */
+import Lines from './Lines.astro';
+import { nav, menuMain, menuSub } from '../data/navigation';
+import type { Lang } from '../i18n';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+---
+<div class="pn" id="pn" aria-hidden="true">
+  <div class="p1">
+    <ul>
+      {menuMain.map((k) => (
+        <li><a href={nav[k].href[lang]}><span class="ar" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 16h22"/><path pathLength="1" d="M18 7l9 9-9 9"/></svg></span>{nav[k].menu[lang]}</a></li>
+      ))}
+    </ul>
+  </div>
+  <div class="p2">
+    <div class="cols">
+      {menuSub.map((col) => (
+        <ul>{col.map((l) => <li><a href={l.href[lang]}><Lines lines={l.label[lang]} /></a></li>)}</ul>
+      ))}
+    </div>
+  </div>
+  <a class="p3 wipe" href={nav.contact.href[lang]}><Lines lines={nav.contact.rail[lang]} /></a>
+</div>

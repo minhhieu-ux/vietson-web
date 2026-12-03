@@ -1,0 +1,17 @@
+---
+/**
+ * Full-screen WebGL background of the home hero (Three.js).
+ * Story: preloader assembles the steel frame → a tower crane sets the last beam (turns green)
+ * → crane swings home, camera pulls back to a frontal elevation → section 2 slides over.
+ * All logic: src/scripts/scene/hero-scene.js.
+ */
+import { useTranslations, type Lang } from '../../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<canvas id="scene" role="img" aria-label={t('a11y.scene')}></canvas>
+
+<style is:global>
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+</style>

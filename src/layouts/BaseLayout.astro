@@ -1,0 +1,58 @@
+---
+/**
+ * Page shell shared by every page.
+ * - Fixed chrome (logo, rail, menu) and anything passed to slot="fixed" sit OUTSIDE #smooth-wrapper,
+ *   because ScrollSmoother transforms the content and would break position: fixed.
+ * - Page content goes in the default slot, inside #smooth-content.
+ */
+import '../styles/global.css';
+import '../styles/hero-ui.css';
+import Logo from '../components/Logo.astro';
+import Rail from '../components/Rail.astro';
+import MenuPanel from '../components/MenuPanel.astro';
+import { useTranslations, languages, type Lang } from '../i18n';
+
+interface Props { lang: Lang; title?: string; description?: string; alternates?: Partial<Record<Lang, string>>; }
+const { lang, title, description, alternates = { vi: '/', en: '/en/' } } = Astro.props;
+const t = useTranslations(lang);
+const pageTitle = title ?? t('site.title');
+const pageDescription = description ?? t('site.description');
+const site = Astro.site ?? new URL('https://vietson.vn');
+const canonical = new URL(Astro.url.pathname, site);
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{pageTitle}</title>
+  <meta name="description" content={pageDescription} />
+  <link rel="canonical" href={canonical} />
+  {Object.entries(alternates).map(([l, path]) => <link rel="alternate" hreflang={l} href={new URL(String(path), site)} />)}
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={pageDescription} />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content={lang === 'vi' ? 'vi_VN' : 'en_US'} />
+  <meta name="theme-color" content="#02172A" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" />
+</head>
+<body>
+  <slot name="fixed" />
+  <Logo lang={lang} />
+  <Rail lang={lang} />
+  <MenuPanel lang={lang} />
+
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+      <main><slot /></main>
+    </div>
+  </div>
+
+  <script>
+    import '../scripts/site.js';
+  </script>
+</body>
+</html>

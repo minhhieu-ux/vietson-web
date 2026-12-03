@@ -1,0 +1,39 @@
+---
+/**
+ * Home page, shared by / (vi) and /en/ (en).
+ * The empty .track gives the 3D story its scroll length; section 2 overlaps the end of it
+ * (negative margin) so it starts rising once the crane has faded out.
+ * New sections from the design go after section 2.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HeroScene from './HeroScene.astro';
+import FeaturedCard from './FeaturedCard.astro';
+import type { Lang } from '../../i18n';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+---
+<BaseLayout lang={lang}>
+  <HeroScene slot="fixed" lang={lang} />
+  <FeaturedCard slot="fixed" lang={lang} />
+
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <!-- Section 2: placeholder until the design arrives -->
+  <section class="s2" id="section-2">Section 2</section>
+</BaseLayout>
+
+<script>
+  import '../../scripts/home.js';
+</script>
+
+<style>
+  /* scroll length of the 3D story; hero-scene.js maps this element's progress to the animation */
+  .track { height: 520vh; }
+  /* starts rising once the crane has faded (~83% of the track) */
+  .s2 {
+    position: relative; z-index: 2; margin-top: -70vh; min-height: 100vh;
+    background: #f4f6f9; display: grid; place-items: center;
+    color: #8a97a8; font: 500 15px/1 var(--font);
+  }
+</style>

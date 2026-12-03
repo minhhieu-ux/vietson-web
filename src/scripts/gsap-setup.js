@@ -1,0 +1,33 @@
+// One GSAP instance for the whole site: plugins are registered once, here.
+// site.js and home.js both import this module; Vite bundles it once, so they share the same smoother.
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ScrollSmoother } from 'gsap/ScrollSmoother';
+
+gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+
+export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let smoother; // undefined = not created yet, null = disabled (reduced motion)
+
+/**
+ * Smooth, momentum-style scroll. Created on first call, before any ScrollTrigger,
+ * as ScrollSmoother requires. Fixed UI and the canvas live outside #smooth-wrapper.
+ */
+export function getSmoother() {
+  if (smoother !== undefined) return smoother;
+  smoother = prefersReducedMotion() || !document.getElementById('smooth-wrapper')
+    ? null
+    : ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.2, smoothTouch: 0.1, effects: false });
+  return smoother;
+}
+
+/** Locks scrolling (used while the 3D preloader runs). */
+export function lockScroll(locked) {
+  document.documentElement.style.overflow = locked ? 'hidden' : '';
+  if (locked) scrollTo(0, 0);
+  getSmoother()?.paused(locked);
+  if (!locked) ScrollTrigger.refresh();
+}
+
+export { gsap, ScrollTrigger };

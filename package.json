@@ -1,0 +1,21 @@
+{
+  "name": "vietson-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Website Việt Sơn — tổng thầu EPC & kết cấu thép (Astro + Three.js + GSAP)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "^5.0.0",
+    "gsap": "^3.13.0",
+    "three": "~0.160.0"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  }
+}

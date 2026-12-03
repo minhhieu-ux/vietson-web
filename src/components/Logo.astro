@@ -1,0 +1,10 @@
+---
+/** Fixed logo, top-left. 50% of the viewport wide on the hero; shrinks to 64px tall on scroll (src/scripts/site.js). */
+import { useTranslations, homeHref, type Lang } from '../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<a class="logo" href={homeHref(lang)} aria-label={t('a11y.home')}>
+  <img src="/assets/logo.svg" width="703.539" height="160" alt="Việt Sơn" />
+</a>

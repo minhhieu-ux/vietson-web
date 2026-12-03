@@ -1,0 +1,36 @@
+/* Global base: colour tokens, reset, hidden scrollbars, reduced motion. */
+:root {
+  color-scheme: dark;
+  --bg: #02172A;      /* sky / page background behind the WebGL scene */
+  --ink: #070e1a;     /* text on white and green */
+  --blue: #0e68b2;    /* primary */
+  --green: #5adb56;   /* accent (CTA) */
+  --steel-green: #59B956; /* the last beam in the 3D scene */
+  --font: "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  overflow-x: clip;
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { display: block; max-width: 100%; }
+
+/* Hide scrollbars everywhere; scrolling still works (wheel, touch, keyboard). */
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+* { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

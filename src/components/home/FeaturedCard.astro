@@ -1,0 +1,10 @@
+---
+/** Featured project photo (Figma 306:5661): 400×300 (4:3), fixed bottom-left, rides up with section 2. */
+import { useTranslations, type Lang } from '../../i18n';
+interface Props { lang: Lang; href?: string; src?: string; }
+const { lang, href = '#', src = '/assets/featured.png' } = Astro.props;
+const t = useTranslations(lang);
+---
+<a class="feat" href={href} aria-label={t('hero.featured')}>
+  <img src={src} width="400" height="300" alt={t('hero.featuredAlt')} decoding="async" />
+</a>
