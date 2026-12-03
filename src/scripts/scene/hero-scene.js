@@ -30,7 +30,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   // ?export: keep the drawing buffer so frames can be saved as PNG (asset export panel)
   const exportMode = new URLSearchParams(location.search).has('export');
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: exportMode }); }
-  catch (err) { console.warn('[hero-scene] WebGL unavailable, showing the static background instead.', err); canvas.style.display = 'none'; return; }
+  catch (err) { console.warn('[hero-scene] WebGL unavailable, showing the static background instead.', err); canvas.style.display = 'none'; window.__vsContentIn = true; document.dispatchEvent(new Event('vs:content-in')); return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -251,6 +251,7 @@ export function initHeroScene({ canvas, track, section2 }) {
     return { th, r, y, yaw: lerp(TH0, 0, swing), carrying, hookY };
   }
   let craneIntro = INTRO > 0; // true while the preloader crane is running
+  let contentIn = false;
   if (craneIntro) beam.visible = false; // the last girder appears on the hook once the crane is back at rest (off screen)
 
   const cv = canvas;
@@ -289,6 +290,8 @@ export function initHeroScene({ canvas, track, section2 }) {
     if (t0 < 0) t0 = tt;
     const it = tt - t0;
 
+    // page content comes in as the crane seats the girder (site.js listens)
+    if (!contentIn && (!craneIntro || it >= IC.seatAt)) { contentIn = true; window.__vsContentIn = true; document.dispatchEvent(new Event('vs:content-in')); }
     if (craneIntro && (still || it >= IC.returnEnd)) { craneIntro = false; beam.visible = true; nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; }
     if (craneIntro) {
       const c = introCrane(it);

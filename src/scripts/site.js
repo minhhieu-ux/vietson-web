@@ -17,13 +17,19 @@ if (rail && btn && pn) {
   const items = pn.querySelectorAll('[data-pn-item]');
   const hasPreloader = !!scene && !prefersReducedMotion();
 
-  // entrance: after the 3D preloader on the home page, almost at once elsewhere
+  // entrance: on the home page when the preloader crane seats its girder, almost at once elsewhere
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-    const entrance = gsap.timeline({ delay: hasPreloader ? 3.1 : 0.2, defaults: { ease: 'power3.out' } })
+    // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
+    const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : 0.2, defaults: { ease: 'power3.out' } })
       .from(logo, { y: -24, autoAlpha: 0, duration: 0.8 })
       .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '<.1');
     const feat = document.querySelector('.feat');
     if (feat) entrance.from(feat, { yPercent: 12, autoAlpha: 0, duration: 0.7 }, '<.15');
+    if (hasPreloader) {
+      const play = () => entrance.play();
+      if (window.__vsContentIn) play(); else document.addEventListener('vs:content-in', play, { once: true });
+      setTimeout(play, 10000); // safety net if the scene never reports
+    }
   });
 
   // Panel shape for the reveal: full width on top, the CTA block (narrower) at the bottom.

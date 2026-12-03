@@ -35,6 +35,7 @@ Scroll progress `sp` runs 0 → 1 along `.track` (ScrollTrigger, `top top` → `
 | Phase | When | What happens |
 |---|---|---|
 | Preloader | 0 → `intro.duration` s (3.4 s) | Columns grow up, girders drop in level by level (`introUpdate`). Camera eases from the wide overview to the hero view (`intro.cameraStart` → end + `cameraEndExtra`). Scroll is locked. |
+| Preloader crane | 3.6 → 7.2 s (`intro.crane`) | Once the frame stands, the crane carries the near-last girder (bay 3, level 3, near face) in, seats it (5.5 s — the page content comes in, event `vs:content-in`), lets go and swings back to rest. Scroll unlocks when it is back; the last girder appears on the hook off screen. |
 | Carry | `sp` 0 → 0.55 (`scroll.assemblyEnd`) | Crane swings from rest (`crane.restAngle`, jib square to the camera) to the gap, the trolley runs out, the beam lowers and turns to align, then seats and turns green. Camera eases closer (hero angle 195° → 206°, radius 64 → 44). |
 | Release | 0.57 → 0.77 | Green fades back to steel (`greenFadeStart/Length`). From 0.6 → 0.8 the hook lifts away and the crane swings home (`craneReturnStart/Length`). |
 | Pull back | 0.62 → 1 | Camera pulls back to a square-on frontal elevation (angle 180°, radius 128). The crane fades out over the first 10–60 % of this zoom (`craneFadeStart/Length`) and is gone at ≈ 0.83. |

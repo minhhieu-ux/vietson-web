@@ -60,9 +60,10 @@ export const SCENE = {
     memberDuration: 0.7, // how long each column/girder takes to rise or drop in
     cameraStart: 1.4,    // camera starts moving from the overview to the hero view
     cameraEndExtra: 0.6, // camera arrives this long after the preloader ends
-    // the crane sets the near-last girder while the frame assembles, then swings back to rest (seconds from load);
-    // scrolling unlocks once it is back
-    crane: { carryStart: 1.0, swingEnd: 2.6, seatAt: 3.2, releaseEnd: 3.5, returnEnd: 5.0 },
+    // once the frame has assembled, the crane carries in the near-last girder, seats it, lets go and swings back
+    // to rest (seconds from load). The page content (logo, rail, photo) comes in as the girder seats;
+    // scrolling unlocks once the crane is back at rest.
+    crane: { carryStart: 3.6, swingEnd: 4.9, seatAt: 5.5, releaseEnd: 5.8, returnEnd: 7.2 },
   },
 
   // Scroll progress marks (0 → 1 along .track)
