@@ -20,27 +20,33 @@ if (fp && fpTrack) {
   const END = SCENE.scroll.craneReturnStart + 0.25 * SCENE.scroll.craneReturnLength; // crane is leaving
   const links = JSON.parse(fp.dataset.hrefs || '[]');
   const layers = (i) => [...fp.querySelectorAll(`.fp-layer[data-fp-i="${i}"]`)];
-  const lines = (i) => layers(i).flatMap((l) => [...l.querySelectorAll('span')].filter((s) => !s.children.length));
+  const fading = (l) => !!l.closest('.fp-fade'); // the /01 counter stays put and only cross-fades
+  const lines = (i) => layers(i).filter((l) => !fading(l)).flatMap((l) => [...l.querySelectorAll('span')].filter((s) => !s.children.length));
+  const counters = (i) => layers(i).filter(fading);
 
   for (let i = 1; i < COUNT; i++) gsap.set(lines(i), { yPercent: 110 });
   let cur = 0;
   const show = (next) => {
     if (next === cur) return;
+    restartAuto();
     const prev = cur, dir = next > prev ? 1 : -1;
     cur = next;
     if (links[next]) card.href = links[next];
     imgs[next].alt = imgs[prev].alt; imgs[prev].alt = '';
-    gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs]);
+    gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs, ...counters(prev), ...counters(next)]);
+    // counter: same place, cross-fade
+    gsap.to(counters(prev), { autoAlpha: 0, duration: reduce ? 0 : 0.3 });
+    gsap.fromTo(counters(next), { autoAlpha: 0 }, { autoAlpha: 1, duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.25 });
     if (reduce) {
-      gsap.set(layers(prev), { visibility: 'hidden' }); gsap.set(layers(next), { visibility: 'visible' });
+      gsap.set(layers(prev).filter((l) => !fading(l)), { visibility: 'hidden' }); gsap.set(layers(next).filter((l) => !fading(l)), { visibility: 'visible' });
       gsap.set(lines(next), { yPercent: 0 });
       imgs.forEach((im, i) => gsap.set(im, { clipPath: i === next ? 'inset(0% 0 0 0)' : 'inset(100% 0 0 0)' }));
       return;
     }
     // text: old lines slide out, new lines slide in, line by line
     gsap.to(lines(prev), { yPercent: -110 * dir, duration: 0.5, ease: 'power3.in', stagger: 0.03,
-      onComplete: () => gsap.set(layers(prev), { visibility: 'hidden' }) });
-    gsap.set(layers(next), { visibility: 'visible' });
+      onComplete: () => gsap.set(layers(prev).filter((l) => !fading(l)), { visibility: 'hidden' }) });
+    gsap.set(layers(next).filter((l) => !fading(l)), { visibility: 'visible' });
     gsap.fromTo(lines(next), { yPercent: 110 * dir }, { yPercent: 0, duration: 0.7, ease: 'power3.out', stagger: 0.05, delay: 0.25 });
     // photo: the new one wipes over the old one (from below when scrolling down, from above going back)
     imgs.forEach((im, i) => { im.style.zIndex = i === next ? 2 : i === prev ? 1 : 0; });
@@ -48,13 +54,28 @@ if (fp && fpTrack) {
       { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1, ease: 'power3.inOut' });
   };
 
+  // no scrolling for 5 s → the next project comes in on its own (loops 01 → 02 → 03 → 01)
+  const AUTO = 5;
+  const auto = gsap.delayedCall(AUTO, () => {
+    const busy = gone || document.body.classList.contains('menu-open') || document.hidden;
+    if (busy) restartAuto(); else show((cur + 1) % COUNT);
+  }).pause();
+  function restartAuto() { auto.restart(true); }
+  const startAuto = () => restartAuto();
+  if (window.__vsContentIn || !document.getElementById('scene') || reduce) startAuto();
+  else document.addEventListener('vs:content-in', startAuto, { once: true });
+
   const out = gsap.to([fp, sdown], { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', stagger: 0.06, paused: true });
-  let gone = false;
+  let gone = false, slot = 0;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
     onUpdate: (self) => {
       const p = self.progress;
-      show(Math.min(COUNT - 1, Math.floor((p / END) * COUNT)));
+      // scrolling picks the project for that stretch of the story (only when the stretch changes,
+      // so a project the timer brought in stays until the visitor scrolls into another stretch)
+      const s = Math.min(COUNT - 1, Math.floor((p / END) * COUNT));
+      if (s !== slot) { slot = s; show(s); }
+      if (auto.progress() > 0) restartAuto();
       const g = p >= END;
       if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; if (sdown) sdown.inert = g; }
     },

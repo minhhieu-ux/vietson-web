@@ -17,6 +17,7 @@ if (rail && btn && pn) {
   const items = pn.querySelectorAll('[data-pn-item]');
   const hasPreloader = !!scene && !prefersReducedMotion();
 
+  let entrancePending = null; // entrance held back while the menu is open
   // entrance: on the home page when the preloader crane seats its girder, almost at once elsewhere
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
@@ -27,7 +28,8 @@ if (rail && btn && pn) {
     const featIn = document.querySelectorAll('[data-feat-in]');
     if (featIn.length) entrance.from(featIn, { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, '>-0.25');
     if (hasPreloader) {
-      const play = () => entrance.play();
+      // if the menu is open when the preloader finishes, the hero waits until it has closed
+      const play = () => { if (rail.classList.contains('open')) entrancePending = entrance; else entrance.play(); };
       if (window.__vsContentIn) play(); else document.addEventListener('vs:content-in', play, { once: true });
       setTimeout(play, 10000); // safety net if the scene never reports
     }
@@ -67,18 +69,41 @@ if (rail && btn && pn) {
     tl?.kill();
     const still = prefersReducedMotion();
     const d = still ? 0.01 : 1;
-    tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d }, onComplete: () => gsap.set(pn, { visibility: 'hidden' }) })
+    tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d }, onComplete: () => { gsap.set(pn, { visibility: 'hidden' }); heroBack(); } })
       .to(items, { autoAlpha: 0, x: still ? 0 : 24, ease: 'power2.in', duration: still ? 0.01 : 0.4, stagger: { each: still ? 0 : 0.03, from: 'end' } }, 0)
       .fromTo(pn, { clipPath: () => shape(true) }, { clipPath: () => shape(false) }, still ? 0 : 0.2)
       .to(overlay, { autoAlpha: 0 }, still ? 0 : 0.3);
   }
 
+  // hero content (featured projects, the full-size logo) steps back while the menu is open and only comes
+  // back once the menu has fully closed: logo first, then the featured pieces from left to right.
+  // Uses filter + the --hero-y offset so it never fights the entrance / scroll tweens (opacity, transform).
+  const heroItems = () => [...document.querySelectorAll('[data-feat-in]')];
+  function heroBack() {
+    if (isOpen()) return;
+    const body = document.body;
+    if (entrancePending) { // the preloader finished while the menu was open: play the normal entrance now
+      body.classList.remove('menu-open', 'menu-hide-logo');
+      entrancePending.play(); entrancePending = null; return;
+    }
+    const targets = [body.classList.contains('menu-hide-logo') && logo, ...heroItems()].filter(Boolean);
+    if (prefersReducedMotion()) { body.classList.remove('menu-open', 'menu-hide-logo'); return; }
+    gsap.set(targets, { filter: 'opacity(0)', '--hero-y': '16px', transition: 'none' }); // no CSS fade under the tween
+    body.classList.remove('menu-open', 'menu-hide-logo');
+    gsap.to(targets, { filter: 'opacity(1)', '--hero-y': '0px', duration: 0.7, ease: 'power3.out', stagger: 0.1, clearProps: 'filter,transition' });
+  }
+
   const setOpen = (o) => {
     if (o === isOpen()) return;
     rail.classList.toggle('open', o);
-    document.body.classList.toggle('menu-open', o); // hides the featured projects (hero-ui.css)
-    // the full-size hero logo steps back while the menu is open; once it has shrunk on scroll it always stays
-    document.body.classList.toggle('menu-hide-logo', o && !!logo && gsap.getProperty(logo, 'scale') > 0.98);
+    if (o) {
+      const targets = [logo, ...heroItems()].filter(Boolean);
+      gsap.killTweensOf(targets, 'filter,--hero-y');
+      gsap.set(targets, { clearProps: 'filter', '--hero-y': '0px' });
+      document.body.classList.add('menu-open'); // hides the featured projects (hero-ui.css)
+      // the full-size hero logo steps back while the menu is open; once it has shrunk on scroll it always stays
+      document.body.classList.toggle('menu-hide-logo', !!logo && gsap.getProperty(logo, 'scale') > 0.98);
+    } // on close the classes come off in heroBack(), after the panel has gone
     btn.setAttribute('aria-expanded', String(o));
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);

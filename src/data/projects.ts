@@ -1,7 +1,7 @@
 /**
  * Featured projects shown on the home hero (Figma 338:8137), in order /01 → /03.
  * They change as the visitor scrolls the 3D story (home.js). Exactly 3 entries are expected.
- * TODO: /02 and /03 are placeholders — replace with real projects, photos and links.
+ * TODO: /02 and /03 have their photos (from Figma 339:8382); names, places and links are still placeholders.
  */
 import type { Lang } from '../i18n';
 
@@ -25,7 +25,7 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     year: '2025',
-    image: '/assets/featured.png',
+    image: '/assets/project-02.webp',
     href: { vi: '#', en: '#' },
     scope: { vi: 'Kết cấu thép', en: 'Steel structure' },
     location: { vi: 'Địa điểm dự án 02', en: 'Project 02 location' },
@@ -33,7 +33,7 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     year: '2025',
-    image: '/assets/featured.png',
+    image: '/assets/project-03.webp',
     href: { vi: '#', en: '#' },
     scope: { vi: 'Thiết kế & quản lý dự án', en: 'Design & project management' },
     location: { vi: 'Địa điểm dự án 03', en: 'Project 03 location' },

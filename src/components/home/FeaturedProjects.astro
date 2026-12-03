@@ -16,17 +16,17 @@ const n = (i: number) => `/${String(i + 1).padStart(2, '0')}`;
   <div class="fp-meta" data-feat-in>
     <p class="fp-mono">
       <span class="ln">{t('hero.featuredLabel')}</span>
-      <span class="ln fp-stack">{featuredProjects.map((_, i) => <span class="fp-layer" data-fp-i={i}><span>{n(i)}</span></span>)}</span>
+      <span class="ln fp-stack fp-fade">{featuredProjects.map((_, i) => <span class="fp-layer" data-fp-i={i}><span>{n(i)}</span></span>)}</span>
     </p>
     <p class="fp-mono ln fp-stack">{featuredProjects.map((p, i) => <span class="fp-layer" data-fp-i={i}><span>@{p.year}</span></span>)}</p>
   </div>
 
   <a class="fp-card" id="fp-card" href={featuredProjects[0].href[lang]}>
-    <span class="fp-photo" data-feat-in>
+    <span class="fp-photo" data-feat-in><span class="fp-zoom">
       {featuredProjects.map((p, i) => (
         <img class="fp-img" data-fp-i={i} src={p.image} width="213" height="160" alt={i === 0 ? t('hero.featuredAlt') : ''} decoding="async" />
       ))}
-    </span>
+    </span></span>
     <span class="fp-info" data-feat-in>
       <span class="fp-arrow" id="fp-arrow" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
