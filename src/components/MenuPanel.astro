@@ -7,7 +7,7 @@
 import Lines from './Lines.astro';
 import { nav, menuMain, menuServices } from '../data/navigation';
 import { contact } from '../data/contact';
-import { useTranslations, languages, homeHref, type Lang } from '../i18n';
+import { useTranslations, languages, homeHref, tx, txLines, xa, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -15,38 +15,38 @@ const t = useTranslations(lang);
 const arrow = '<svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M.62 22.21 21.57 1.28"/><path pathLength="1" d="M21.95 22.21V2.21A1.33 1.33 0 0 0 20.62.88H.62"/></svg>';
 ---
 <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
-<div class="pn" id="pn" role="dialog" aria-modal="true" aria-label={t('a11y.mainNav')} aria-hidden="true">
+<div class="pn" id="pn" role="dialog" aria-modal="true" aria-label={t('a11y.mainNav')} {...xa({ 'aria-label': 'a11y.mainNav' })} aria-hidden="true">
   <div class="pn-main">
     <div class="pn-head" data-pn-item>
-      <a href={homeHref(lang)} aria-label={t('a11y.home')}><img src="/assets/logo-blue.svg" width="163.833" height="37.361" alt="Việt Sơn" /></a>
+      <a href={homeHref(lang)} aria-label={t('a11y.home')} {...xa({ href: (l) => homeHref(l), 'aria-label': 'a11y.home' })}><img src="/assets/logo-blue.svg" width="163.833" height="37.361" alt="Việt Sơn" /></a>
     </div>
     <div class="pn-body">
       <ul>
         {menuMain.map((k) => (
-          <li data-pn-item><a class="pn-row" href={nav[k].href[lang]}><span class="ar" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M4.75 16h22.5"/><path pathLength="1" d="M17.5 6.25 27.25 16l-9.75 9.75"/></svg></span><span>{nav[k].menu[lang]}</span></a></li>
+          <li data-pn-item><a class="pn-row" href={nav[k].href[lang]} {...xa({ href: (l) => nav[k].href[l] })}><span class="ar" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M4.75 16h22.5"/><path pathLength="1" d="M17.5 6.25 27.25 16l-9.75 9.75"/></svg></span><span {...tx((l) => nav[k].menu[l])}>{nav[k].menu[lang]}</span></a></li>
         ))}
       </ul>
       <div class="pn-services" data-pn-item>
-        <p class="pn-label">{t('menu.services')}</p>
-        <ul>{menuServices.map((l) => <li><a class="uline" href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
+        <p class="pn-label" {...tx('menu.services')}>{t('menu.services')}</p>
+        <ul>{menuServices.map((l) => <li><a class="uline" href={l.href[lang]} {...xa({ href: (g) => l.href[g] })} {...tx((g) => l.label[g].join(' '))}>{l.label[lang].join(' ')}</a></li>)}</ul>
       </div>
     </div>
     <div class="pn-foot" data-pn-item>
       {(Object.keys(languages) as Lang[]).map((l) => (
-        <a class={l === lang ? undefined : 'uline'} href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
+        <a class={l === lang ? undefined : 'uline'} href={homeHref(l)} lang={l} hreflang={l} data-switch-lang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
       ))}
     </div>
   </div>
 
   <div class="pn-side">
-    <button class="pn-close wipe" id="pn-close" type="button" aria-label={t('a11y.menuClose')}>
+    <button class="pn-close wipe" id="pn-close" type="button" aria-label={t('a11y.menuClose')} {...xa({ 'aria-label': 'a11y.menuClose' })}>
       <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
     </button>
     <div class="pn-social">
       <a href={contact.zalo} target="_blank" rel="noopener" aria-label="Zalo" class="wipe" data-pn-item>
         <svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#0068FF" d="M7 0h14a7 7 0 0 1 7 7v14a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z"/><path fill="#fff" d="M14 5.2c5.3 0 9.4 3.4 9.4 7.7S19.3 20.6 14 20.6c-1 0-2-.1-2.9-.4L7 22.2l1.1-3.6c-1.6-1.4-2.5-3.4-2.5-5.6C5.6 8.6 8.7 5.2 14 5.2z"/><text x="14.5" y="15.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6.6" fill="#0068FF">Zalo</text></svg>
       </a>
-      <a href={contact.phoneHref} aria-label={t('menu.call')} class="wipe" data-pn-item>
+      <a href={contact.phoneHref} aria-label={t('menu.call')} {...xa({ 'aria-label': 'menu.call' })} class="wipe" data-pn-item>
         <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#0068FF"/><path fill="#fff" d="M10.2 12.6c.9 1.8 2.4 3.3 4.2 4.2l1.4-1.4c.2-.2.45-.25.65-.15.7.25 1.5.4 2.3.4.35 0 .65.3.65.65v2.25c0 .35-.3.65-.65.65A11.05 11.05 0 0 1 7.75 8.15c0-.35.3-.65.65-.65h2.25c.35 0 .65.3.65.65 0 .8.15 1.6.4 2.3.1.2.05.45-.15.65z"/><path fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" d="M15.6 9.2a3.6 3.6 0 0 1 3.2 3.2M15.8 6.9a5.9 5.9 0 0 1 5.3 5.3"/></svg>
       </a>
       <a href={contact.facebook} target="_blank" rel="noopener" aria-label="Facebook" class="wipe" data-pn-item>
@@ -55,8 +55,8 @@ const arrow = '<svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="cu
     </div>
   </div>
 
-  <a class="pn-cta wipe" href={nav.contact.href[lang]}>
-    <span data-pn-item><Lines lines={t('cta.menuLabel').split('\n')} /></span>
+  <a class="pn-cta wipe" href={nav.contact.href[lang]} {...xa({ href: (l) => nav.contact.href[l] })}>
+    <span data-pn-item {...txLines((l) => useTranslations(l)('cta.menuLabel').split('\n'))}><Lines lines={t('cta.menuLabel').split('\n')} /></span>
     <Fragment set:html={arrow} />
   </a>
 </div>

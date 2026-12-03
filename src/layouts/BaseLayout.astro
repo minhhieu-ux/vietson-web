@@ -10,7 +10,7 @@ import '../styles/hero-ui.css';
 import Logo from '../components/Logo.astro';
 import Rail from '../components/Rail.astro';
 import MenuPanel from '../components/MenuPanel.astro';
-import { useTranslations, languages, type Lang } from '../i18n';
+import { useTranslations, languages, ui, type Lang } from '../i18n';
 
 interface Props { lang: Lang; title?: string; description?: string; alternates?: Partial<Record<Lang, string>>; }
 const { lang, title, description, alternates = { vi: '/', en: '/en/' } } = Astro.props;
@@ -19,6 +19,12 @@ const pageTitle = title ?? t('site.title');
 const pageDescription = description ?? t('site.description');
 const site = Astro.site ?? new URL('https://vietson.vn');
 const canonical = new URL(Astro.url.pathname, site);
+// title, description and URL of this page in each language, for the instant language switch
+const i18nMeta = Object.fromEntries((Object.keys(languages) as Lang[]).map((l) => [l, {
+  title: l === lang && title ? title : ui[l]['site.title'],
+  description: l === lang && description ? description : ui[l]['site.description'],
+  path: alternates[l] ?? (l === 'vi' ? '/' : '/en/'),
+}]));
 ---
 <!doctype html>
 <html lang={lang}>
@@ -40,6 +46,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" />
 </head>
 <body>
+  <script type="application/json" id="i18n-meta" set:html={JSON.stringify(i18nMeta)} />
   <slot name="fixed" />
   <Logo lang={lang} />
   <Rail lang={lang} />

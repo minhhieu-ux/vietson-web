@@ -1,6 +1,7 @@
 // Site-wide chrome motion: menu open/close, entrance, logo shrink, rail hide on scroll.
 // Markup: src/components/{Logo,Rail,MenuPanel}.astro. Styles: src/styles/hero-ui.css.
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-setup.js';
+import './i18n-switch.js'; // instant VI/EN switch without reload
 
 getSmoother(); // must exist before the ScrollTriggers below
 
@@ -76,7 +77,14 @@ if (rail && btn && pn) {
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);
     // push the 3D scene left while the menu is open, ease it back on close
-    if (scene) gsap.to(scene, { x: o ? -(Math.min(pn.offsetWidth * 0.6, innerWidth * 0.25) + innerWidth * 0.1) : 0, duration: o ? 0.9 : 1.1, ease: o ? 'power3.out' : 'power3.inOut', overwrite: 'auto' });
+    // runs in step with the panel sweep (same 1s ease; on close it starts with the sweep, after the content fades)
+    if (scene) {
+      const still = prefersReducedMotion();
+      gsap.to(scene, {
+        x: o ? -0.8 * (Math.min(pn.offsetWidth * 0.6, innerWidth * 0.25) + innerWidth * 0.1) : 0,
+        duration: still ? 0.01 : 1, delay: o || still ? 0 : 0.2, ease: 'power3.inOut', overwrite: 'auto',
+      });
+    }
     if (o) { open(); showRail(true); } else { close(); btn.focus({ preventScroll: true }); }
   };
 
@@ -113,5 +121,6 @@ if (logo) {
   });
 }
 
-// fonts change text metrics: re-measure once they are in
+// fonts and language switches change text metrics: re-measure
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
+document.addEventListener('langchange', () => ScrollTrigger.refresh());

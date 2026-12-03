@@ -5,12 +5,12 @@
  * → crane swings home, camera pulls back to a frontal elevation → section 2 slides over.
  * All logic: src/scripts/scene/hero-scene.js.
  */
-import { useTranslations, type Lang } from '../../i18n';
+import { useTranslations, xa, type Lang } from '../../i18n';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
-<canvas id="scene" role="img" aria-label={t('a11y.scene')}></canvas>
+<canvas id="scene" role="img" aria-label={t('a11y.scene')} {...xa({ 'aria-label': 'a11y.scene' })}></canvas>
 <div id="scene-vignette" hidden></div>
 
 <style is:global>

@@ -62,3 +62,31 @@ export function otherLang(lang: Lang): { lang: Lang; label: string; href: string
 export function homeHref(lang: Lang): string {
   return lang === defaultLang ? '/' : `/${lang}/`;
 }
+
+/* ---------- instant language switch (no reload) ----------
+ * Elements carry both languages; src/scripts/i18n-switch.js swaps them in place and updates the URL.
+ *   tx(...)  → data-vi / data-en : innerHTML for each language
+ *   xa({...}) → data-x="attr attr" + data-x-<attr>-vi / -en : attribute values for each language
+ * A value is a UI key, or a function (lang) => string.
+ */
+type Src = UIKey | ((l: Lang) => string);
+const val = (src: Src, l: Lang) => (typeof src === 'function' ? src(l) : ui[l][src] ?? ui[defaultLang][src]);
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Text content in both languages (escaped). */
+export function tx(src: Src): Record<string, string> {
+  return { 'data-vi': esc(val(src, 'vi')), 'data-en': esc(val(src, 'en')) };
+}
+/** Multi-line content (lines joined with <br>) in both languages. */
+export function txLines(get: (l: Lang) => readonly string[]): Record<string, string> {
+  return { 'data-vi': get('vi').map(esc).join('<br>'), 'data-en': get('en').map(esc).join('<br>') };
+}
+/** Attribute values in both languages, e.g. xa({ 'aria-label': 'a11y.home', href: (l) => homeHref(l) }). */
+export function xa(map: Record<string, Src>): Record<string, string> {
+  const out: Record<string, string> = { 'data-x': Object.keys(map).join(' ') };
+  for (const [name, src] of Object.entries(map)) {
+    out[`data-x-${name}-vi`] = val(src, 'vi');
+    out[`data-x-${name}-en`] = val(src, 'en');
+  }
+  return out;
+}
