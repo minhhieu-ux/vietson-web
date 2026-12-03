@@ -45,22 +45,14 @@ export const nav = {
 export const railTop = ['about'] as const;
 export const railGroup = ['services', 'capabilities', 'projects'] as const;
 
-/** Open menu, panel 1: large links (Figma 306:5610). */
-export const menuMain = ['services', 'capabilities', 'projects'] as const;
+/** Open menu: page links, one per 80px row (Figma 323:6968). */
+export const menuMain = ['about', 'services', 'capabilities', 'projects'] as const;
 
-/** Open menu, panel 2: two columns of sub-links (Figma 306:5611). */
+/** Open menu: the "Services" list under the page links (Figma 323:6969). */
 export interface SubLink { href: Localized<string>; label: Localized<string[]>; }
-export const menuSub: SubLink[][] = [
-  [
-    { href: { vi: '/ve-viet-son#gia-tri-cot-loi', en: '/en/about#core-values' }, label: { vi: ['Giá trị cốt lõi'], en: ['Core values'] } },
-    { href: { vi: '/ve-viet-son#chang-duong-phat-trien', en: '/en/about#our-journey' }, label: { vi: ['Chặng đường', 'phát triển'], en: ['Our', 'journey'] } },
-    { href: { vi: '/nang-luc-nha-may#nang-luc-so-huu', en: '/en/capabilities#capabilities' }, label: { vi: ['Năng lực sở hữu'], en: ['Capabilities'] } },
-    { href: { vi: '/nang-luc-nha-may#nha-may-san-xuat', en: '/en/capabilities#factory' }, label: { vi: ['Nhà máy sản xuất'], en: ['Manufacturing plant'] } },
-  ],
-  [
-    { href: { vi: '/linh-vuc-hoat-dong#tong-thau-epc', en: '/en/services#epc' }, label: { vi: ['Tổng thầu EPC'], en: ['EPC contracting'] } },
-    { href: { vi: '/linh-vuc-hoat-dong#ket-cau-thep', en: '/en/services#steel-structures' }, label: { vi: ['Sản xuất &', 'Thi công Kết cấu thép'], en: ['Steel structure', 'fabrication & erection'] } },
-    { href: { vi: '/linh-vuc-hoat-dong#tu-van-thiet-ke', en: '/en/services#design-pm' }, label: { vi: ['Tư vấn thiết kế & QLDA'], en: ['Design & project management'] } },
-    { href: { vi: '/linh-vuc-hoat-dong#logistics', en: '/en/services#logistics' }, label: { vi: ['Dịch vụ Logistics'], en: ['Logistics services'] } },
-  ],
+export const menuServices: SubLink[] = [
+  { href: { vi: '/linh-vuc-hoat-dong#tong-thau-epc', en: '/en/services#epc' }, label: { vi: ['Tổng thầu EPC'], en: ['EPC contracting'] } },
+  { href: { vi: '/linh-vuc-hoat-dong#ket-cau-thep', en: '/en/services#steel-structures' }, label: { vi: ['Sản xuất & Thi công Kết cấu thép'], en: ['Steel structure fabrication & erection'] } },
+  { href: { vi: '/linh-vuc-hoat-dong#tu-van-thiet-ke', en: '/en/services#design-pm' }, label: { vi: ['Tư vấn thiết kế & QLDA'], en: ['Design & project management'] } },
+  { href: { vi: '/linh-vuc-hoat-dong#logistics', en: '/en/services#logistics' }, label: { vi: ['Dịch vụ Logistics'], en: ['Logistics services'] } },
 ];

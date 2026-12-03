@@ -1,29 +1,62 @@
 ---
 /**
- * Open-menu panels (Figma 306:5613): main links, two columns of sub-links, quote CTA.
- * Main links use the Item component (Figma 309:5862): an arrow slides in on hover.
+ * Open menu (Figma Megamenu 323:7016): 606 wide, full height, flush right, over a dark overlay.
+ * Left: logo, page links (row component 323:6986), services, language. Right: close, contact icons.
+ * Bottom: quote CTA. Opening/closing motion: src/scripts/site.js.
  */
 import Lines from './Lines.astro';
-import { nav, menuMain, menuSub } from '../data/navigation';
-import type { Lang } from '../i18n';
+import { nav, menuMain, menuServices } from '../data/navigation';
+import { contact } from '../data/contact';
+import { useTranslations, languages, homeHref, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
+const t = useTranslations(lang);
+const arrow = '<svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M.62 22.21 21.57 1.28"/><path pathLength="1" d="M21.95 22.21V2.21A1.33 1.33 0 0 0 20.62.88H.62"/></svg>';
 ---
-<div class="pn" id="pn" aria-hidden="true">
-  <div class="p1">
-    <ul>
-      {menuMain.map((k) => (
-        <li><a href={nav[k].href[lang]}><span class="ar" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 16h22"/><path pathLength="1" d="M18 7l9 9-9 9"/></svg></span>{nav[k].menu[lang]}</a></li>
-      ))}
-    </ul>
-  </div>
-  <div class="p2">
-    <div class="cols">
-      {menuSub.map((col) => (
-        <ul>{col.map((l) => <li><a href={l.href[lang]}><Lines lines={l.label[lang]} /></a></li>)}</ul>
+<div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+<div class="pn" id="pn" role="dialog" aria-modal="true" aria-label={t('a11y.mainNav')} aria-hidden="true">
+  <div class="pn-main">
+    <div class="pn-head" data-pn-item>
+      <a href={homeHref(lang)} aria-label={t('a11y.home')}><img src="/assets/logo-blue.svg" width="163.833" height="37.361" alt="Việt Sơn" /></a>
+    </div>
+    <div class="pn-body">
+      <ul>
+        {menuMain.map((k) => (
+          <li data-pn-item><a class="pn-row wipe" href={nav[k].href[lang]}><span>{nav[k].menu[lang]}</span><Fragment set:html={arrow} /></a></li>
+        ))}
+      </ul>
+      <div class="pn-services" data-pn-item>
+        <p class="pn-label">{t('menu.services')}</p>
+        <ul>{menuServices.map((l) => <li><a href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
+      </div>
+    </div>
+    <div class="pn-foot" data-pn-item>
+      {(Object.keys(languages) as Lang[]).map((l) => (
+        <a href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
       ))}
     </div>
   </div>
-  <a class="p3 wipe" href={nav.contact.href[lang]}><Lines lines={nav.contact.rail[lang]} /></a>
+
+  <div class="pn-side">
+    <button class="pn-close wipe" id="pn-close" type="button" aria-label={t('a11y.menuClose')}>
+      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M.62 34.62 34.56.68"/><path d="M.62.62 34.56 34.56"/></svg>
+    </button>
+    <div class="pn-social">
+      <a href={contact.zalo} target="_blank" rel="noopener" aria-label="Zalo" data-pn-item>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#fff" stroke="#0068FF" stroke-width="1.6"/><text x="14" y="17.4" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.6" fill="#0068FF">Zalo</text></svg>
+      </a>
+      <a href={contact.phoneHref} aria-label={t('menu.call')} data-pn-item>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#0068FF"/><path fill="#fff" d="M10.2 12.6c.9 1.8 2.4 3.3 4.2 4.2l1.4-1.4c.2-.2.45-.25.65-.15.7.25 1.5.4 2.3.4.35 0 .65.3.65.65v2.25c0 .35-.3.65-.65.65A11.05 11.05 0 0 1 7.75 8.15c0-.35.3-.65.65-.65h2.25c.35 0 .65.3.65.65 0 .8.15 1.6.4 2.3.1.2.05.45-.15.65z"/><path fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" d="M15.6 9.2a3.6 3.6 0 0 1 3.2 3.2M15.8 6.9a5.9 5.9 0 0 1 5.3 5.3"/></svg>
+      </a>
+      <a href={contact.facebook} target="_blank" rel="noopener" aria-label="Facebook" data-pn-item>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#1877F2"/><path fill="#fff" d="M15.4 28V17.6h3.3l.5-3.9h-3.8v-2.5c0-1.1.3-1.9 1.9-1.9h2V5.8a27 27 0 0 0-2.9-.15c-2.9 0-4.9 1.8-4.9 5v2.9H8.2v3.9h3.3V28z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <a class="pn-cta wipe" href={nav.contact.href[lang]}>
+    <span data-pn-item><Lines lines={t('cta.menuLabel').split('\n')} /></span>
+    <Fragment set:html={arrow} />
+  </a>
 </div>
