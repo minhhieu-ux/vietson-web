@@ -184,7 +184,7 @@
 }
 .pn-services ul { display: flex; flex-direction: column; gap: calc(8 * var(--k)); }
 .pn-services a {
-  color: var(--ink); text-decoration: none;
+  display: block; color: var(--ink); text-decoration: none;
   font-weight: 500; font-size: calc(16 * var(--k)); line-height: 1.1; letter-spacing: -.16px;
   transition: color .3s;
 }
