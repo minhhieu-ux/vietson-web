@@ -45,7 +45,9 @@ src/
     site.js          chuyển động chung: mở/đóng menu, intro, logo thu nhỏ, ẩn rail khi cuộn
     home.js          riêng trang chủ: ảnh nổi bật, khởi động cảnh 3D
     scene/
-      hero-scene.js  toàn bộ cảnh Three.js (tòa nhà, tháp cẩu, preloader, camera theo scroll)
+      config.js      mọi thông số chỉnh được của cảnh 3D (màu, kích thước, thời gian, mốc scroll, camera)
+      hero-scene.js  dựng cảnh Three.js và vòng render (tòa nhà, tháp cẩu, preloader, camera theo scroll)
+      export-panel.js  bảng xuất ảnh PNG của cảnh 3D (mở trang với ?export)
   data/
     navigation.ts    menu: đường dẫn + nhãn vi/en (một nguồn cho rail và menu)
   i18n/
@@ -53,6 +55,8 @@ src/
   styles/
     global.css       token màu, reset, ẩn thanh cuộn
     hero-ui.css      giao diện cố định (logo, rail, menu, ảnh nổi bật)
+docs/
+  hero-3d.md         cách cảnh 3D hoạt động, dành cho người làm 3D
 ```
 
 ## Quy tắc quan trọng
@@ -76,6 +80,10 @@ src/
 4. Chuyển động: viết trong `src/scripts/`, import từ `gsap-setup.js`.
 
 ## Hero 3D — thông số đã chốt
+
+Chi tiết kỹ thuật: [`docs/hero-3d.md`](docs/hero-3d.md). Muốn chỉnh màu, tốc độ, mốc scroll: sửa `src/scripts/scene/config.js`.
+
+**Xuất ảnh 3D làm asset UI:** mở trang chủ với `?export` (ví dụ `https://<tên-miền>/?export`), chọn kích thước, nền trong suốt, ẩn tháp cẩu rồi bấm từng cảnh hoặc "Export all".
 
 | Mục | Giá trị |
 |---|---|

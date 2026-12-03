@@ -9,8 +9,15 @@
 //   section 2 : canvas is pushed up slightly and fades as section 2 slides over (parallax).
 //
 // Look: single sky colour #02172A, steel #4f7298 under a soft key light, building on a plinth. Background, not focus.
+//
+// All tunable values (colours, sizes, timings, scroll marks, camera) live in ./config.js.
+// The scroll marks above are config.scroll defaults. Full walkthrough: docs/hero-3d.md.
+// Returns { capture, stills } for the asset export panel (open the page with ?export).
 import * as THREE from 'three';
 import { gsap, ScrollTrigger, lockScroll } from '../gsap-setup.js';
+import { SCENE } from './config.js';
+
+const { colors: C, light: L, materials: MT, building: B, crane: K, intro: IN, scroll: S, camera: CAM, mouse: MS } = SCENE;
 
 /**
  * @param {{ canvas: HTMLCanvasElement, track: HTMLElement, section2: HTMLElement }} els
@@ -18,38 +25,38 @@ import { gsap, ScrollTrigger, lockScroll } from '../gsap-setup.js';
 export function initHeroScene({ canvas, track, section2 }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  // ?export: keep the drawing buffer so frames can be saved as PNG (asset export panel)
+  const exportMode = new URLSearchParams(location.search).has('export');
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: exportMode }); }
   catch (err) { console.warn('[hero-scene] WebGL unavailable, showing the static background instead.', err); canvas.style.display = 'none'; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const BG = new THREE.Color('#02111f');
   const scene = new THREE.Scene();
-  const HORIZON = new THREE.Color('#02172A');
+  const HORIZON = new THREE.Color(C.sky);
   scene.background = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 512; const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#02172A'); gr.addColorStop(1, '#02172A');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, C.sky); gr.addColorStop(1, C.sky);
     g.fillStyle = gr; g.fillRect(0, 0, 2, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  scene.fog = new THREE.Fog(HORIZON, 90, 260);
-  const camera = new THREE.PerspectiveCamera(32, 1, 1, 600);
+  scene.fog = new THREE.Fog(HORIZON, SCENE.fog.near, SCENE.fog.far);
+  const camera = new THREE.PerspectiveCamera(CAM.fov, 1, 1, 600);
 
   // ---------- light ----------
-  scene.add(new THREE.HemisphereLight('#9fb9d6', '#04213B', 1.1));
-  const sun = new THREE.DirectionalLight('#cfe0f2', 1.0); // soft key light + member-on-member shadows, as in the reference
-  sun.position.set(-60, 120, -70); sun.target.position.set(40, 0, -5); scene.add(sun, sun.target);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 10, far: 360 }); sun.shadow.bias = -.0004;
+  scene.add(new THREE.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
+  const sun = new THREE.DirectionalLight(L.sun, L.sunIntensity); // soft key light + member-on-member shadows, as in the reference
+  sun.position.set(...L.sunPosition); sun.target.position.set(...L.sunTarget); scene.add(sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(L.shadowMapSize, L.shadowMapSize);
+  Object.assign(sun.shadow.camera, { left: -L.shadowExtent, right: L.shadowExtent, top: L.shadowExtent, bottom: -L.shadowExtent, near: 10, far: 360 }); sun.shadow.bias = L.shadowBias;
 
   // ---------- materials ----------
 
-  const steel = new THREE.MeshStandardMaterial({ color: '#4f7298', metalness: .3, roughness: .55 });
-  const craneM = new THREE.MeshStandardMaterial({ color: '#5a7ca4', metalness: .2, roughness: .6 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#081a30', metalness: .1, roughness: .8 });
-  const concrete = new THREE.MeshStandardMaterial({ color: '#2c4a6e', roughness: .9 });
+  const steel = new THREE.MeshStandardMaterial({ color: C.steel, ...MT.steel });
+  const craneM = new THREE.MeshStandardMaterial({ color: C.crane, ...MT.crane });
+  const dark = new THREE.MeshStandardMaterial({ color: C.craneDark, ...MT.craneDark });
+  const concrete = new THREE.MeshStandardMaterial({ color: C.craneConcrete, ...MT.craneConcrete });
   const lastM = steel.clone();
   for (const m of [craneM, dark, concrete]) m.transparent = true;
-  const ACC = new THREE.Color('#59B956'), STEEL = new THREE.Color('#4f7298');
-  const cableM = new THREE.LineBasicMaterial({ color: '#3f6488' });
+  const ACC = new THREE.Color(C.lastBeamAccent), STEEL = new THREE.Color(C.steel);
 
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   function mesh(geom, mat, parent) { const m = new THREE.Mesh(geom, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
@@ -70,14 +77,14 @@ export function initHeroScene({ canvas, track, section2 }) {
   }
 
   // ---------- 3-storey shopping-centre frame, just erected: columns + main girders, one last girder missing ----------
-  const CX = 20, LV = 6, NL = 3, CH = LV * NL, SP = 15, BH = 1.5, COL = 1.4;
-  const XS = [CX, CX + SP, CX + 2 * SP, CX + 3 * SP], ZS = [-45, -30, -15, 0, 15, 30];
-  const LK = 4; // the missing roof girder sits on the near face between ZS[LK] and ZS[LK+1]
+  const CX = B.originX, LV = B.storeyHeight, NL = B.girderLevel, CH = LV * NL, SP = B.baySpan, BH = B.girderDepth, COL = B.columnWidth;
+  const XS = [CX, CX + SP, CX + 2 * SP, CX + 3 * SP], ZS = B.columnLinesZ;
+  const LK = B.lastGirderBay; // the missing roof girder sits on the near face between ZS[LK] and ZS[LK+1]
   const colG = iAlongZ(1, 1.4, .9, .08, .12); colG.rotateX(-Math.PI / 2); colG.translate(0, .5, 0);
   const bzG = iAlongZ(SP - COL, BH, .62, .07, .1);
   const bxG = iAlongZ(SP - COL, BH, .62, .07, .1); bxG.rotateY(Math.PI / 2);
   // stepped massing across the 5 bays: 3 · 4 · 5 · 4 · 3 storeys
-  const FL = [3, 4, 5, 4, 3], HMAX = Math.max(...FL) * LV;
+  const FL = B.bayStoreys, HMAX = Math.max(...FL) * LV;
   const lineH = i => Math.max(FL[i - 1] || 0, FL[i] || 0); // storeys carried by grid line i
   const cols = [], bz = [], bx = [];
   for (const x of XS) ZS.forEach((z, i) => cols.push([V(x, 0, z), lineH(i)]));
@@ -92,8 +99,8 @@ export function initHeroScene({ canvas, track, section2 }) {
   } });
   function placeAll(geom, list) { const im = new THREE.InstancedMesh(geom, steel, list.length); im.castShadow = im.receiveShadow = true; const m = new THREE.Matrix4(); list.forEach((p, i) => im.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z))); scene.add(im); return im; }
   // plinth: one solid base slab under the whole footprint (no ground plane, sky only)
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3 * SP + 5, 1.26, 5 * SP + 5), new THREE.MeshStandardMaterial({ color: '#2c4a6e', metalness: .1, roughness: .9 }));
-  plinth.position.set(CX + 1.5 * SP, -.63, (ZS[0] + ZS[ZS.length - 1]) / 2); plinth.receiveShadow = true; scene.add(plinth);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3 * SP + B.plinth.margin, B.plinth.height, 5 * SP + B.plinth.margin), new THREE.MeshStandardMaterial({ color: C.plinth, ...MT.plinth }));
+  plinth.position.set(CX + 1.5 * SP, -B.plinth.height / 2, (ZS[0] + ZS[ZS.length - 1]) / 2); plinth.receiveShadow = true; scene.add(plinth);
   const imCol = new THREE.InstancedMesh(colG, steel, cols.length); imCol.castShadow = imCol.receiveShadow = true; scene.add(imCol);
   const _cm = new THREE.Matrix4(), _cs = new THREE.Matrix4();
   cols.forEach(([p, n], i) => imCol.setMatrixAt(i, _cm.makeTranslation(p.x, 0, p.z).multiply(_cs.makeScale(1, n * LV, 1))));
@@ -102,7 +109,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   const GROUPS = [[imCol, cols.map(c => c[0]), 'rise'], [imBz, bz, 'drop'], [imBx, bx, 'drop']];
   const D = []; // per instance: delay (s)
   GROUPS.forEach(([im, list, kind], g) => D[g] = list.map((p, i) => kind === 'rise' ? .15 + (p.x - CX) / 45 * .5 + (30 - p.z) / 75 * .5 + Math.random() * .1 : 1.1 + Math.floor(p.y / LV) * .55 + (30 - p.z) / 75 * .35 + Math.random() * .12));
-  const INTRO = reduce ? 0 : 3.4, DUR = .7;
+  const INTRO = reduce ? 0 : IN.duration, DUR = IN.memberDuration;
   const _m = new THREE.Matrix4(), _s = new THREE.Matrix4();
   function introUpdate(t) {
     GROUPS.forEach(([im, list, kind], g) => { list.forEach((p, i) => { const k = clamp((t - D[g][i]) / DUR), e = 1 - (1 - k) ** 3;
@@ -113,7 +120,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   const GZ = (ZS[LK] + ZS[LK + 1]) / 2; // target girder centre z
 
   // ---------- tower crane (solid lattice) ----------
-  const MAST = 25, JIB = 46, CJIB = 13, CXc = 7, CZc = 41, W = 1.1, T = .2, t = .1; // crane stands to the right of the building
+  const MAST = K.mastHeight, JIB = K.jibLength, CJIB = K.counterJibLength, [CXc, CZc] = K.position, W = 1.1, T = .2, t = .1; // crane stands to the right of the building
   const mastL = [];
   for (const [x, z] of [[-W, -W], [W, -W], [W, W], [-W, W]]) mastL.push([V(x, 0, z), V(x, MAST, z), T]);
   for (let y = 0, k = 0; y < MAST - .1; y += 2.5, k++) {
@@ -150,7 +157,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   const trolley = mesh(new THREE.BoxGeometry(1.8, .6, 2), dark, slew);
   const hook = mesh(new THREE.BoxGeometry(1, 1.3, .9), dark, scene);
   // cables as thin solid rods so they read at any resolution
-  const cableMat = new THREE.MeshBasicMaterial({ color: '#3b5a80', fog: true, transparent: true });
+  const cableMat = new THREE.MeshBasicMaterial({ color: C.cable, fog: true, transparent: true });
   const rodG = new THREE.CylinderGeometry(1, 1, 1, 6); rodG.translate(0, .5, 0);
   const rods = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(rodG, cableMat); scene.add(m); return m; });
   const _up = V(0, 1, 0), _d = V();
@@ -167,11 +174,20 @@ export function initHeroScene({ canvas, track, section2 }) {
   const lerp = (a, b, k) => a + (b - a) * k;
   const REST = CH - BH / 2;
   const DX = CX - CXc, DZ = GZ - CZc, RF = Math.hypot(DX, DZ), THF = Math.atan2(-DZ, DX);
-  const TH0 = -1.833, R0 = 12; // rest: jib square to the hero camera (ang 195°): cos(TH0 + ang) = 0, counterweight on screen-left
+  const TH0 = K.restAngle, R0 = K.restRadius; // rest: jib square to the hero camera (ang 195°): cos(TH0 + ang) = 0, counterweight on screen-left
+  // Story phases that can be exported as stills: sp = scroll progress, iv = intro camera (0 overview → 1 hero view)
+  const STILLS = {
+    overview: { sp: 0, iv: 0 },              // wide view at the start of the preloader
+    hero: { sp: 0, iv: 1 },                  // hero view, crane at rest with the beam
+    swing: { sp: S.assemblyEnd * 0.5, iv: 1 }, // crane carrying the beam to the building
+    seated: { sp: S.assemblyEnd, iv: 1 },    // last beam seated, green
+    release: { sp: S.craneReturnStart + S.craneReturnLength * 0.5, iv: 1 }, // hook let go, crane returning
+    frontal: { sp: 1, iv: 1 },               // frontal elevation, crane gone
+  };
   function pose(sp) {
-    const s = clamp(sp / .55);
+    const s = clamp(sp / S.assemblyEnd);
     const a = ease(clamp(s / .5)), b = ease(clamp((s - .5) / .38)), c = ease(clamp((s - .88) / .12));
-    const ret = ease(clamp((sp - .6) / .2)); // after seating: crane swings back home
+    const ret = ease(clamp((sp - S.craneReturnStart) / S.craneReturnLength)); // after seating: crane swings back home
     const th = lerp(lerp(TH0, THF, a), TH0, ret);
     return { th, r: lerp(lerp(R0, RF, a), R0, ret), y: lerp(lerp(CH + 2.5, CH + 3, a), REST + 1, b) - 1 * c, seat: c, yaw: lerp(lerp(TH0, THF, a), 0, b), ret };
   }
@@ -181,22 +197,26 @@ export function initHeroScene({ canvas, track, section2 }) {
   const st = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom' });
   const mm = gsap.matchMedia();
   mm.add({ motion: '(prefers-reduced-motion: no-preference)', still: '(prefers-reduced-motion: reduce)' }, ctx => {
-    gsap.fromTo(cv, { yPercent: 0, autoAlpha: 1 }, { yPercent: ctx.conditions.motion ? -12 : 0, autoAlpha: 0, ease: 'none',
-      scrollTrigger: { trigger: section2, start: 'top bottom', end: 'top 35%', scrub: ctx.conditions.motion ? .6 : true } });
+    gsap.fromTo(cv, { yPercent: 0, autoAlpha: 1 }, { yPercent: ctx.conditions.motion ? SCENE.section2.pushUpPercent : 0, autoAlpha: 0, ease: 'none',
+      scrollTrigger: { trigger: section2, start: 'top bottom', end: SCENE.section2.end, scrub: ctx.conditions.motion ? SCENE.section2.scrub : true } });
   });
   const scrollP = () => st.progress;
 
   let mx = 0, my = 0, smx = 0, smy = 0, sp = scrollP();
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 700 ? 46 : 32; camera.updateProjectionMatrix(); }
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < CAM.mobileBreakpoint ? CAM.fovMobile : CAM.fov; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   const tgt = V();
+  // capture override (asset export): fixes scroll progress / intro camera and options for a still frame
+  let still = null;
+  const skyTexture = scene.background;
   function frame(now) {
     // canvas fully covered by section 2 (autoAlpha 0 → visibility hidden): skip the GPU work
-    if (introDone && cv.style.visibility === 'hidden') { requestAnimationFrame(frame); return; }
+    if (!still && introDone && cv.style.visibility === 'hidden') { requestAnimationFrame(frame); return; }
     const tt = now / 1000;
-    sp += (scrollP() - sp) * (reduce ? 1 : .35); // ScrollSmoother already eases the scroll
+    if (still) sp = still.sp;
+    else sp += (scrollP() - sp) * (reduce ? 1 : S.followSmoothing); // ScrollSmoother already eases the scroll
     const p = pose(sp);
 
     slew.rotation.y = p.th;
@@ -216,25 +236,48 @@ export function initHeroScene({ canvas, track, section2 }) {
     if (!free) { rod(rods[2], pa[4].set(bxw + ax * q, top, bzw + az * q), pa[5].set(bxw, hookY - .65, bzw), .04); rod(rods[3], pa[6].set(bxw - ax * q, top, bzw - az * q), pa[7].set(bxw, hookY - .65, bzw), .04); }
   
 
-    smx += (mx - smx) * .05; smy += (my - smy) * .05;
+    if (still) { smx = smy = 0; } else { smx += (mx - smx) * MS.smoothing; smy += (my - smy) * MS.smoothing; }
     if (t0 < 0) t0 = tt;
     const it = tt - t0;
     if (!introDone) { introUpdate(it); if (it > INTRO + .2) { introDone = true; introUpdate(99); lockScroll(false); } }
-    const iv = INTRO ? ease(clamp((it - 1.4) / (INTRO + .6 - 1.4))) : 1; // 0 = overview, 1 = hero view
-    const e = ease(clamp(sp / .55)), z = Math.max(ease(clamp((sp - .62) / .38)), 1 - iv); // z: zoom-out to centre the building
+    const iv = still ? still.iv : INTRO ? ease(clamp((it - IN.cameraStart) / (INTRO + IN.cameraEndExtra - IN.cameraStart))) : 1; // 0 = overview, 1 = hero view
+    const e = ease(clamp(sp / S.assemblyEnd)), z = Math.max(ease(clamp((sp - S.zoomStart) / S.zoomLength)), 1 - iv); // z: zoom-out to centre the building
     // z = 1: frontal elevation, square-on to the long facade; crane hidden, last girder back to steel
-    const ang = (lerp(lerp(195, 206, e), 180, z) + smx * 4) * Math.PI / 180;
-    const rad = lerp(lerp(64, 44, e), 128, z), hgt = lerp(lerp(CH + 6, CH + 4, e), HMAX * .55, z) - smy * 2.2;
-    tgt.set(lerp(CX, CX + 10, z), lerp(lerp(CH + 5, CH + 1, e), HMAX * .5, z), lerp(lerp(GZ + 2.5, GZ + 2, e), -7.5, z));
-    const show = 1 - clamp((z - .1) / .5);
+    const H = CAM.hero, F = CAM.frontal;
+    const ang = (lerp(lerp(H.angle[0], H.angle[1], e), F.angle, z) + smx * MS.orbitDeg) * Math.PI / 180;
+    const rad = lerp(lerp(H.radius[0], H.radius[1], e), F.radius, z), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
+    tgt.set(lerp(CX, CX + F.targetX, z), lerp(lerp(CH + H.targetAboveRoof[0], CH + H.targetAboveRoof[1], e), HMAX * F.targetHeightRatio, z), lerp(lerp(GZ + H.targetZOffset[0], GZ + H.targetZOffset[1], e), F.targetZ, z));
+    const show = still?.hideCrane ? 0 : 1 - clamp((z - S.craneFadeStart) / S.craneFadeLength);
     for (const m of [craneM, dark, concrete, cableMat]) m.opacity = show;
     base.visible = slew.visible = hook.visible = show > .02; for (const r of rods) if (show <= .02) r.visible = false; else if (r === rods[0] || r === rods[1]) r.visible = true;
-    const g = p.seat * (1 - ease(clamp((sp - .57) / .2))); // green fades back to steel as the hook lets go
-    lastM.color.copy(STEEL).lerp(ACC, g); lastM.emissive.copy(ACC).multiplyScalar(.15 * g);
+    const g = p.seat * (1 - ease(clamp((sp - S.greenFadeStart) / S.greenFadeLength))); // green fades back to steel as the hook lets go
+    lastM.color.copy(STEEL).lerp(ACC, g); lastM.emissive.copy(ACC).multiplyScalar(MT.lastBeamGlow * g);
     camera.position.set(tgt.x + Math.cos(ang) * rad, hgt, tgt.z + Math.sin(ang) * rad);
     camera.lookAt(tgt);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // ---------- still frames for UI assets (used by export-panel.js on ?export) ----------
+  const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  /**
+   * Renders one phase of the story as a PNG.
+   * @param {{ phase: keyof typeof STILLS, width: number, height: number, transparent?: boolean, hideCrane?: boolean }} o
+   * @returns {Promise<Blob>}
+   */
+  async function capture({ phase, width, height, transparent = false, hideCrane = false }) {
+    if (!introDone) { introDone = true; introUpdate(99); lockScroll(false); }
+    still = { ...STILLS[phase], hideCrane };
+    scene.background = transparent ? null : skyTexture;
+    renderer.setClearColor(0x000000, transparent ? 0 : 1);
+    renderer.setPixelRatio(1); renderer.setSize(width, height, false);
+    camera.aspect = width / height; camera.fov = CAM.fov; camera.updateProjectionMatrix();
+    await nextFrame(); await nextFrame(); await nextFrame();
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    still = null; scene.background = skyTexture; renderer.setClearColor(0x000000, 1);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); resize();
+    return blob;
+  }
+  return { capture, stills: Object.keys(STILLS) };
 }

@@ -1,0 +1,90 @@
+// Tunable settings for the hero 3D scene (hero-scene.js).
+// Change values here, not in hero-scene.js. Units: Three.js world units (≈ metres), seconds, degrees,
+// and scroll progress 0 → 1 along the .track element (0 = top of the page, 1 = end of the 3D story).
+// See docs/hero-3d.md for how each phase plays out.
+
+export const SCENE = {
+  colors: {
+    sky: '#02172A',            // background + fog (single colour, no ground plane)
+    steel: '#4f7298',          // building frame
+    lastBeamAccent: '#59B956', // the last girder while it is being seated
+    crane: '#5a7ca4',          // crane lattice
+    craneDark: '#081a30',      // cab, trolley, hook block
+    craneConcrete: '#2c4a6e',  // counterweight and mast foot
+    plinth: '#2c4a6e',         // slab under the building
+    cable: '#3b5a80',          // hoist cables and slings
+  },
+
+  fog: { near: 90, far: 260 },
+
+  light: {
+    hemiSky: '#9fb9d6', hemiGround: '#04213B', hemiIntensity: 1.1,
+    sun: '#cfe0f2', sunIntensity: 1.0,
+    sunPosition: [-60, 120, -70], sunTarget: [40, 0, -5],
+    shadowMapSize: 2048, shadowExtent: 95, shadowBias: -0.0004,
+  },
+
+  materials: {
+    steel: { metalness: 0.3, roughness: 0.55 },
+    crane: { metalness: 0.2, roughness: 0.6 },
+    craneDark: { metalness: 0.1, roughness: 0.8 },
+    craneConcrete: { roughness: 0.9 },
+    plinth: { metalness: 0.1, roughness: 0.9 },
+    lastBeamGlow: 0.15, // emissive strength of the green while seated
+  },
+
+  building: {
+    originX: 20,                         // x of the first column line (the facade facing the camera)
+    storeyHeight: 6,
+    girderLevel: 3,                      // storey of the missing (last) girder
+    baySpan: 15,                         // column spacing along x
+    columnLinesZ: [-45, -30, -15, 0, 15, 30],
+    bayStoreys: [3, 4, 5, 4, 3],         // stepped massing across the 5 bays along z
+    lastGirderBay: 4,                    // bay (0-based) whose roof girder the crane installs
+    girderDepth: 1.5,
+    columnWidth: 1.4,
+    plinth: { height: 1.26, margin: 5 },
+  },
+
+  crane: {
+    position: [7, 41],   // mast x, z (to the right of the building on screen)
+    mastHeight: 25,
+    jibLength: 46,
+    counterJibLength: 13,
+    restAngle: -1.833,   // radians; jib square to the hero camera, counterweight on screen-left
+    restRadius: 12,      // trolley distance from the mast when at rest
+  },
+
+  intro: {
+    duration: 3.4,       // preloader length; scroll is locked until it ends (+0.2s)
+    memberDuration: 0.7, // how long each column/girder takes to rise or drop in
+    cameraStart: 1.4,    // camera starts moving from the overview to the hero view
+    cameraEndExtra: 0.6, // camera arrives this long after the preloader ends
+  },
+
+  // Scroll progress marks (0 → 1 along .track)
+  scroll: {
+    assemblyEnd: 0.55,       // crane has seated the last girder
+    greenFadeStart: 0.57, greenFadeLength: 0.2,   // green → steel as the hook lets go
+    craneReturnStart: 0.6, craneReturnLength: 0.2, // crane swings back to rest
+    zoomStart: 0.62, zoomLength: 0.38,             // camera pulls back to the frontal elevation
+    craneFadeStart: 0.1, craneFadeLength: 0.5,     // in zoom progress (0 → 1), not page progress
+    followSmoothing: 0.35,   // 0..1 per frame; 1 = no lag (ScrollSmoother already eases scroll)
+  },
+
+  camera: {
+    fov: 32, fovMobile: 46, mobileBreakpoint: 700,
+    // hero view: orbit angle (deg), distance, height and look-at target, at scroll 0 → assemblyEnd
+    hero: {
+      angle: [195, 206], radius: [64, 44],
+      heightAboveRoof: [6, 4], targetAboveRoof: [5, 1], targetZOffset: [2.5, 2],
+    },
+    // frontal elevation at the end of the zoom
+    frontal: { angle: 180, radius: 128, heightRatio: 0.55, targetX: 10, targetHeightRatio: 0.5, targetZ: -7.5 },
+  },
+
+  mouse: { orbitDeg: 4, lift: 2.2, smoothing: 0.05 },
+
+  // Canvas parallax as section 2 slides over
+  section2: { pushUpPercent: -12, scrub: 0.6, end: 'top 35%' },
+};
