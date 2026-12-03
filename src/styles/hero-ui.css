@@ -49,7 +49,7 @@
 .fp-stack > .fp-layer { grid-area: 1 / 1; }
 .fp-layer:not([data-fp-i="0"]) { visibility: hidden; } /* home.js takes over once it runs */
 .fp-meta {
-  width: calc(73 * var(--k)); min-width: 64px; height: calc(160 * var(--k));
+  width: calc(73 * var(--k)); min-width: 64px; height: calc(160 * var(--k)); white-space: nowrap;
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .fp-card {
