@@ -121,7 +121,7 @@
 .cta {
   --wipe: var(--green); --wipe-ink: var(--ink);
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: calc(16 * var(--k));
+  gap: calc(32 * var(--k));
   padding: calc(24 * var(--k)) calc(8 * var(--k)) calc(16 * var(--k));
   background: var(--blue); color: #fff; text-decoration: none;
 }
@@ -134,7 +134,7 @@
 /* ---------- overlay behind the open menu (whole site) ---------- */
 .menu-overlay {
   position: fixed; inset: 0; z-index: 5;
-  background: rgb(2, 9, 20); opacity: 0; visibility: hidden; /* site.js fades it to .6 */
+  background: rgb(2, 9, 20); opacity: 0; visibility: hidden; /* site.js fades it to .08 */
 }
 /* hero: the featured photo, and the logo while still full size, step back while the menu is open.
    Once the logo has shrunk on scroll it stays visible (site.js decides via .menu-hide-logo). */

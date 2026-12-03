@@ -48,7 +48,7 @@ if (rail && btn && pn) {
     const d = still ? 0.01 : 1;
     tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d } })
       .set(pn, { visibility: 'visible' })
-      .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 0.6 }, 0)
+      .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 0.08 }, 0)
       .fromTo(pn, { clipPath: () => shape(false) }, { clipPath: () => shape(true) }, 0)
       .fromTo(items, { autoAlpha: 0, x: still ? 0 : 24 }, { autoAlpha: 1, x: 0, ease: 'power3.out', duration: still ? 0.01 : 0.7, stagger: still ? 0 : 0.04 }, still ? 0 : 0.35)
       .add(() => gsap.set(pn, { clearProps: 'clipPath' })); // let it follow resizes once open

@@ -37,7 +37,7 @@ export const nav = {
   contact: {
     href: { vi: '/lien-he', en: '/en/contact' },
     rail: { vi: ['Liên hệ', 'nhận báo giá'], en: ['Request', 'a quote'] },
-    menu: { vi: 'Liên hệ nhận báo giá', en: 'Request a quote' },
+    menu: { vi: 'Nhận báo giá', en: 'Get a quote' },
   },
 } satisfies Record<string, NavItem>;
 
