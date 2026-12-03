@@ -101,8 +101,8 @@ if (rail && btn && pn) {
       gsap.killTweensOf(targets, 'filter,--hero-y');
       gsap.set(targets, { clearProps: 'filter', '--hero-y': '0px' });
       document.body.classList.add('menu-open'); // hides the featured projects (hero-ui.css)
-      // the full-size hero logo steps back while the menu is open; once it has shrunk on scroll it always stays
-      document.body.classList.toggle('menu-hide-logo', !!logo && gsap.getProperty(logo, 'scale') > 0.98);
+      // the logo always steps back while the menu is open (the panel carries its own logo)
+      document.body.classList.toggle('menu-hide-logo', !!logo);
     } // on close the classes come off in heroBack(), after the panel has gone
     btn.setAttribute('aria-expanded', String(o));
     pn.setAttribute('aria-hidden', String(!o));
