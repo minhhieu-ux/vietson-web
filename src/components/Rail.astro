@@ -2,33 +2,31 @@
 /**
  * Right rail (Figma Megamenu 323:7017 · Default / Scroll): menu button, vertical nav, language, quote CTA.
  * Flush to the screen edge. Behaviour: src/scripts/site.js (ids #rail, #mbtn, #pn are its hooks).
- * Every label carries both languages for the instant switch (src/scripts/i18n-switch.js).
  */
 import Lines from './Lines.astro';
 import { nav, railTop, railGroup } from '../data/navigation';
-import { useTranslations, otherLang, tx, txLines, xa, type Lang } from '../i18n';
+import { useTranslations, otherLang, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const swap = otherLang(lang);
 ---
-<nav class="rail" id="rail" aria-label={t('a11y.mainNav')} {...xa({ 'aria-label': 'a11y.mainNav' })}>
-  <button class="mbtn wipe" id="mbtn" type="button" aria-label={t('a11y.menuOpen')} {...xa({ 'aria-label': 'a11y.menuOpen' })} aria-expanded="false" aria-controls="pn">
+<nav class="rail" id="rail" aria-label={t('a11y.mainNav')}>
+  <button class="mbtn wipe" id="mbtn" type="button" aria-label={t('a11y.menuOpen')} aria-expanded="false" aria-controls="pn">
     <svg class="b" viewBox="0 0 48 15.75" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M0 .875h48"/><path pathLength="1" d="M0 14.875h48"/></svg>
   </button>
   <div class="rnav">
-    {railTop.map((k) => <a class="vi" href={nav[k].href[lang]} {...xa({ href: (l) => nav[k].href[l] })}><span class="vt" {...txLines((l) => nav[k].rail[l])}><Lines lines={nav[k].rail[lang]} /></span></a>)}
+    {railTop.map((k) => <a class="vi" href={nav[k].href[lang]}><span class="vt"><Lines lines={nav[k].rail[lang]} /></span></a>)}
     <div class="grp">
       <div>
-        {railGroup.map((k) => <a class="vi" href={nav[k].href[lang]} {...xa({ href: (l) => nav[k].href[l] })}><span class="vt" {...txLines((l) => nav[k].rail[l])}><Lines lines={nav[k].rail[lang]} /></span></a>)}
+        {railGroup.map((k) => <a class="vi" href={nav[k].href[lang]}><span class="vt"><Lines lines={nav[k].rail[lang]} /></span></a>)}
       </div>
-      <a class="lang" href={swap.href} lang={swap.lang} hreflang={swap.lang} data-switch-lang={swap.lang}
-        {...tx((l) => otherLang(l).label)} {...xa({ href: (l) => otherLang(l).href, lang: (l) => otherLang(l).lang, hreflang: (l) => otherLang(l).lang, 'data-switch-lang': (l) => otherLang(l).lang })}>{swap.label}</a>
+      <a class="lang" href={swap.href} lang={swap.lang} hreflang={swap.lang}>{swap.label}</a>
     </div>
   </div>
-  <a class="cta wipe" href={nav.contact.href[lang]} {...xa({ href: (l) => nav.contact.href[l] })}>
-    <span class="vt" {...tx('cta.railLabel')}>{t('cta.railLabel')}</span>
+  <a class="cta wipe" href={nav.contact.href[lang]}>
+    <span class="vt">{t('cta.railLabel')}</span>
     <svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M.62 22.21 21.57 1.28"/><path pathLength="1" d="M21.95 22.21V2.21A1.33 1.33 0 0 0 20.62.88H.62"/></svg>
   </a>
 </nav>

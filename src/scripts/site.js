@@ -1,7 +1,6 @@
 // Site-wide chrome motion: menu open/close, entrance, logo shrink, rail hide on scroll.
 // Markup: src/components/{Logo,Rail,MenuPanel}.astro. Styles: src/styles/hero-ui.css.
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-setup.js';
-import './i18n-switch.js'; // instant VI/EN switch without reload
 
 getSmoother(); // must exist before the ScrollTriggers below
 
@@ -121,6 +120,5 @@ if (logo) {
   });
 }
 
-// fonts and language switches change text metrics: re-measure
+// fonts change text metrics: re-measure once they are in
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
-document.addEventListener('langchange', () => ScrollTrigger.refresh());
