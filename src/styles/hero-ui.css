@@ -71,7 +71,7 @@
 
 /* menu button: green, two-line burger */
 .mbtn {
-  --wipe: #fff; --wipe-ink: var(--blue);
+  --wipe: var(--blue); --wipe-ink: #fff; /* hover: primary blue like the quote CTA, white icon */
   position: relative; z-index: 2; /* the white nav slides up underneath it on scroll */
   flex: none; height: var(--rail);
   display: grid; place-items: center;
@@ -163,15 +163,14 @@
 .pn-body { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow: hidden; }
 
 /* menu row (323:6986): 80 tall, hairline below.
-   Hover: a 32px arrow slides in on the left (24px gap), the label rolls to a copy, both turn primary blue. */
+   Hover: a 32px arrow slides in on the left (16px gap) and draws itself; the label shifts right. */
 .pn-row {
   display: flex; align-items: center;
   height: var(--rail); padding: 0 calc(24 * var(--k));
   border-bottom: 1px solid var(--line);
-  color: var(--ink); text-decoration: none; transition: color .4s var(--ease-out);
+  color: var(--ink); text-decoration: none;
   font-weight: 600; font-size: calc(24 * var(--k)); line-height: 1.1; letter-spacing: -.24px; white-space: nowrap;
 }
-.pn-row:is(:hover, :focus-visible) { color: var(--blue); }
 .pn-row .ar {
   flex: none; display: block; width: 0; height: calc(32 * var(--k)); overflow: hidden;
   transition: width .5s var(--ease-out), margin .5s var(--ease-out);
@@ -180,14 +179,8 @@
   display: block; width: calc(32 * var(--k)); height: calc(32 * var(--k)); overflow: visible;
   transform: translateX(-110%); transition: transform .5s var(--ease-out);
 }
-.pn-row:is(:hover, :focus-visible) .ar { width: calc(32 * var(--k)); margin-right: calc(24 * var(--k)); }
+.pn-row:is(:hover, :focus-visible) .ar { width: calc(32 * var(--k)); margin-right: calc(16 * var(--k)); }
 .pn-row:is(:hover, :focus-visible) .ar svg { transform: none; transition-delay: .05s; }
-/* label reveal: the text rolls up and a copy rises from below (two stacked copies in a clipped box) */
-.pn-row .lbl { display: grid; overflow: hidden; padding: .2em 0; margin: -.2em 0; }
-.pn-row .lbl > span { grid-area: 1 / 1; transition: transform .6s var(--ease-out); }
-.pn-row .lbl > span + span { transform: translateY(115%); }
-.pn-row:is(:hover, :focus-visible) .lbl > span:first-child { transform: translateY(-115%); }
-.pn-row:is(:hover, :focus-visible) .lbl > span + span { transform: none; }
 
 .pn-services {
   display: flex; flex-direction: column; justify-content: space-between;
