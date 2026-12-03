@@ -67,7 +67,7 @@ if (fp && fpTrack) {
   else document.addEventListener('vs:content-in', startAuto, { once: true });
 
   // the strip leaves once the crane is leaving; the scroll button stays until section 2 starts to rise
-  const SD_END = 0.8;
+  const SD_END = 0.82;
   const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
   const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
   let gone = false, sdGone = false, slot = 0;
@@ -87,13 +87,18 @@ if (fp && fpTrack) {
     },
   });
 
-  // scroll-down button: to the next project, after the last one on to the end of the hero
+  // scroll-down button: one step per click — next project (after the one on screen), then the crane
+  // leaving (strip steps out, the button stays), then on to section 2
   sdown?.addEventListener('click', () => {
+    const at = (p) => st.start + (st.end - st.start) * p;
+    const stops = [];
+    for (let i = 1; i < COUNT; i++) stops.push((i / COUNT) * END + 0.005);
+    stops.push(END + 0.005, 1);
     const p = st.progress;
-    const slot = Math.min(COUNT, Math.floor((p / END) * COUNT) + 1);
-    const goal = slot >= COUNT ? st.end : st.start + (st.end - st.start) * ((slot / COUNT) * END + 0.005);
+    const shownStop = cur >= 1 ? stops[cur - 1] : 0; // the project on screen may be ahead of the scroll (timer)
+    const goal = stops.find((s) => s > Math.max(p, shownStop) + 0.001) ?? 1;
     const sm = getSmoother();
-    if (sm) sm.scrollTo(goal, true); else window.scrollTo({ top: goal, behavior: reduce ? 'auto' : 'smooth' });
+    if (sm) sm.scrollTo(at(goal), true); else window.scrollTo({ top: at(goal), behavior: reduce ? 'auto' : 'smooth' });
   });
 
   // hover over the card: the arrow leaves its place and follows the cursor, then glides back
