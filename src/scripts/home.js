@@ -19,34 +19,45 @@ if (feat && featImg) {
 }
 
 // section 2 rises over the hero through a stepped mask: 5 columns like the 5 bays of the building,
-// the middle one highest (3 · 4 · 5 · 4 · 3 silhouette). The steps hold until the middle column reaches
-// the top of the screen, then the outer columns catch up and the section floods the screen.
+// the middle one highest (3 · 4 · 5 · 4 · 3 silhouette). Each column rises at its own speed (parallax) and
+// trails the scroll with its own inertia; the steps hold until the middle column reaches the top of the
+// screen, then the outer columns catch up and the section floods the screen.
 const s2 = document.querySelector('.s2');
 if (s2 && !prefersReducedMotion()) {
   const COLS = 5;
-  const STEP = [0.3, 0.15, 0, 0.15, 0.3]; // how far each column sits below the middle one (share of screen height)
-  const FLOOD = 0.3;                      // extra scroll (share of screen height) for the steps to level out
+  const SPEED = [0.7, 0.85, 1, 0.85, 0.7];      // rise speed of each column relative to the middle one
+  const INERTIA = [0.07, 0.1, 0.14, 0.1, 0.07]; // per-frame catch-up: lower = softer, more lag
+  const FLOOD = 0.3;                            // extra scroll (share of screen height) for the steps to level out
   const smooth = gsap.parseEase('power2.inOut');
-  const steps = (p) => {
-    const t = p * (1 + FLOOD);             // 0 → 1: section top travels from the bottom to the top of the screen
-    if (t >= 1 + FLOOD) return 'none';
+  let t = 0;                                    // 0 → 1: section top travels from the bottom to the top of the screen
+  const cur = SPEED.map(() => 0);               // displayed coverage per column (eased toward its target)
+  const target = (i) => (t <= 1 ? t * SPEED[i] : SPEED[i] + (1 - SPEED[i]) * smooth(Math.min(1, (t - 1) / FLOOD)));
+  const draw = () => {
+    if (t >= 1 + FLOOD && cur.every((c) => c > 0.999)) { s2.style.clipPath = 'none'; return; }
     const W = s2.offsetWidth, H = s2.offsetHeight, vh = innerHeight;
-    const keep = t <= 1 ? 1 : 1 - smooth((t - 1) / FLOOD); // steps at full depth, then shrinking to nothing
     const pts = [`0px ${H}px`];
     for (let i = 0; i < COLS; i++) {
-      const covered = Math.min(1, Math.max(0, t - STEP[i] * keep)); // share of the screen this column covers
-      const top = Math.max(0, vh * (t - covered));                   // in section coordinates (section top = screen y vh·(1−t))
+      const top = Math.max(0, vh * (t - cur[i])); // section coordinates (section top sits at screen y vh·(1−t))
       pts.push(`${(i * W) / COLS}px ${top}px`, `${((i + 1) * W) / COLS}px ${top}px`);
     }
     pts.push(`${W}px ${H}px`);
-    return `polygon(${pts.join(', ')})`;
+    s2.style.clipPath = `polygon(${pts.join(', ')})`;
   };
-  s2.style.clipPath = steps(0);
+  const tick = () => {
+    let moving = false;
+    for (let i = 0; i < COLS; i++) {
+      const goal = target(i), d = goal - cur[i];
+      if (Math.abs(d) > 1e-4) { cur[i] += d * INERTIA[i]; moving = true; } else cur[i] = goal;
+    }
+    if (moving) draw();
+  };
   ScrollTrigger.create({
     trigger: s2, start: 'top bottom', end: () => `top ${-FLOOD * 100}%`,
-    onUpdate: (self) => { s2.style.clipPath = steps(self.progress); },
-    onRefresh: (self) => { s2.style.clipPath = steps(self.progress); },
+    onUpdate: (self) => { t = self.progress * (1 + FLOOD); draw(); },
+    onRefresh: (self) => { t = self.progress * (1 + FLOOD); SPEED.forEach((_, i) => (cur[i] = target(i))); draw(); },
   });
+  gsap.ticker.add(tick);
+  draw();
 }
 
 const canvas = document.getElementById('scene');

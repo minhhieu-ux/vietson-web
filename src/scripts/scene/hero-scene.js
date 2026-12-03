@@ -334,7 +334,9 @@ export function initHeroScene({ canvas, track, section2 }) {
     const ang = (lerp(lerp(H.angle[0], H.angle[1], e), F.angle, z) + smx * MS.orbitDeg) * Math.PI / 180;
     const rad = lerp(lerp(H.radius[0], H.radius[1], e), F.radius, z), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
     tgt.set(lerp(CX, CX + F.targetX, z), lerp(lerp(CH + H.targetAboveRoof[0], CH + H.targetAboveRoof[1], e), HMAX * F.targetHeightRatio, z), lerp(lerp(GZ + H.targetZOffset[0], GZ + H.targetZOffset[1], e), F.targetZ, z));
-    const show = still?.hideCrane ? 0 : 1 - clamp((z - S.craneFadeStart) / S.craneFadeLength);
+    // the crane fades with the scroll zoom; during the preloader it stays visible (it is working)
+    const zc = craneIntro ? ease(clamp((sp - S.zoomStart) / S.zoomLength)) : z;
+    const show = still?.hideCrane ? 0 : 1 - clamp((zc - S.craneFadeStart) / S.craneFadeLength);
     for (const m of [craneM, dark, concrete, cableMat]) m.opacity = show;
     base.visible = slew.visible = hook.visible = show > .02; for (const r of rods) if (show <= .02) r.visible = false; else if (r === rods[0] || r === rods[1]) r.visible = true;
     const g = p.seat * (1 - ease(clamp((sp - S.greenFadeStart) / S.greenFadeLength))); // green fades back to steel as the hook lets go
