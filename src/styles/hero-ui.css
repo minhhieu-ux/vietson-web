@@ -219,7 +219,7 @@
   width: calc(606 * var(--k)); max-width: 100vw;
   display: grid;
   grid-template-columns: 1fr var(--rail);
-  grid-template-rows: var(--rail) 1fr var(--rail) calc(239 * var(--k));
+  grid-template-rows: var(--rail) 1fr var(--rail) var(--cta-h, calc(255 * var(--k))); /* last row = rail CTA height (site.js) */
   visibility: hidden; /* site.js reveals it */
   font-family: var(--font); color: var(--ink);
 }

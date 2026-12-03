@@ -15,6 +15,10 @@ if (rail && btn && pn) {
   const closeBtn = document.getElementById('pn-close');
   const cta = pn.querySelector('.pn-cta');
   const items = pn.querySelectorAll('[data-pn-item]');
+  // the open panel's quote block is exactly as tall as the quote block on the collapsed rail
+  const railCtaEl = rail.querySelector('.cta');
+  const syncCta = () => railCtaEl && document.documentElement.style.setProperty('--cta-h', `${railCtaEl.offsetHeight}px`);
+  syncCta(); addEventListener('resize', syncCta); document.fonts?.ready.then(syncCta);
   const hasPreloader = !!scene && !prefersReducedMotion();
 
   let entrancePending = null; // entrance held back while the menu is open
@@ -79,6 +83,7 @@ if (rail && btn && pn) {
   // back once the menu has fully closed: logo first, then the featured pieces from left to right.
   // Uses filter + the --hero-y offset so it never fights the entrance / scroll tweens (opacity, transform).
   const heroItems = () => [...document.querySelectorAll('[data-feat-in]')];
+  const fpEl = document.getElementById('fp'), sdEl = document.getElementById('sdown');
   function heroBack() {
     if (isOpen()) return;
     const body = document.body;
@@ -88,9 +93,14 @@ if (rail && btn && pn) {
     }
     const targets = [body.classList.contains('menu-hide-logo') && logo, ...heroItems()].filter(Boolean);
     if (prefersReducedMotion()) { body.classList.remove('menu-open', 'menu-hide-logo'); return; }
-    gsap.set(targets, { filter: 'opacity(0)', '--hero-y': '16px', transition: 'none' }); // no CSS fade under the tween
+    // each piece is revealed bottom-up through a mask while it rises, one after another
+    gsap.set(targets, { clipPath: 'inset(0% 0% 100% 0%)', '--hero-y': '32px', transition: 'none' });
     body.classList.remove('menu-open', 'menu-hide-logo');
-    gsap.to(targets, { filter: 'opacity(1)', '--hero-y': '0px', duration: 0.7, ease: 'power3.out', stagger: 0.1, clearProps: 'filter,transition' });
+    gsap.set([...new Set(targets.map((t) => t.closest('.fp, .sdown') || t))], { transition: 'none' }); // containers: no CSS fade
+    gsap.to(targets, {
+      clipPath: 'inset(0% 0% 0% 0%)', '--hero-y': '0px', duration: 0.9, ease: 'power3.out', stagger: 0.14, delay: 0.1,
+      onComplete: () => gsap.set([...targets, fpEl, sdEl].filter(Boolean), { clearProps: 'clipPath,transition' }),
+    });
   }
 
   const setOpen = (o) => {
@@ -98,8 +108,9 @@ if (rail && btn && pn) {
     rail.classList.toggle('open', o);
     if (o) {
       const targets = [logo, ...heroItems()].filter(Boolean);
-      gsap.killTweensOf(targets, 'filter,--hero-y');
-      gsap.set(targets, { clearProps: 'filter', '--hero-y': '0px' });
+      gsap.killTweensOf(targets, 'clipPath,--hero-y');
+      gsap.set(targets, { clearProps: 'clipPath,transition', '--hero-y': '0px' });
+      gsap.set([fpEl, sdEl].filter(Boolean), { clearProps: 'transition' });
       document.body.classList.add('menu-open'); // hides the featured projects (hero-ui.css)
       // the logo always steps back while the menu is open (the panel carries its own logo)
       document.body.classList.toggle('menu-hide-logo', !!logo);

@@ -6,6 +6,11 @@ import { ScrollSmoother } from 'gsap/ScrollSmoother';
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
+// a reload always starts the page from the top (its default state), never at the old scroll position
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+ScrollTrigger.clearScrollMemory('manual');
+window.scrollTo(0, 0);
+
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let smoother; // undefined = not created yet, null = disabled (reduced motion)
