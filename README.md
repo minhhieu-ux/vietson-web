@@ -83,7 +83,7 @@ docs/
 
 Chi tiết kỹ thuật: [`docs/hero-3d.md`](docs/hero-3d.md). Muốn chỉnh màu, tốc độ, mốc scroll: sửa `src/scripts/scene/config.js`.
 
-**Xuất ảnh 3D làm asset UI:** mở trang chủ với `?export` (ví dụ `https://<tên-miền>/?export`), chọn kích thước, nền trong suốt, ẩn tháp cẩu rồi bấm từng cảnh hoặc "Export all".
+**Xuất ảnh 3D làm asset UI:** chỉ chạy khi `npm run dev` hoặc trên link preview Vercel (không có ở bản chính). Mở trang chủ với `?export` (ví dụ `https://<tên-miền>/?export`), chọn kích thước, nền trong suốt, ẩn tháp cẩu rồi bấm từng cảnh hoặc "Export all".
 
 | Mục | Giá trị |
 |---|---|
@@ -116,3 +116,11 @@ Chi tiết kỹ thuật: [`docs/hero-3d.md`](docs/hero-3d.md). Muốn chỉnh m�
 - [ ] Ảnh dự án nổi bật: thay bằng ảnh gốc độ phân giải cao (bản hiện tại 345px), cân nhắc dùng `astro:assets` để tối ưu ảnh.
 - [ ] Các trang con trong menu (`/ve-viet-son`, `/linh-vuc-hoat-dong`, …) chưa có, hiện sẽ ra trang 404.
 - [ ] Commit `package-lock.json` sau lần `npm install` đầu tiên.
+
+## Bảo vệ mã nguồn
+
+- Bản quyền: xem `LICENSE` (độc quyền, không cấp phép sử dụng lại).
+- Bản build: chỉ có mã đã nén, không có source map, kèm dòng bản quyền ở đầu file JS.
+- Bảng xuất ảnh `?export` tắt hoàn toàn ở bản chính.
+- Canvas 3D chặn chuột phải và kéo-thả ảnh.
+- Lưu ý: mọi thứ chạy trên trình duyệt đều có thể bị xem bằng công cụ dev; các biện pháp trên chỉ làm khó việc sao chép. Repo GitHub nên để **Private**.

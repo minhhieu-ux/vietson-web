@@ -14,7 +14,7 @@ const t = useTranslations(lang);
 <div id="scene-vignette" hidden></div>
 
 <style is:global>
-  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
   /* optional darkened edges (config.look.vignette) */
   #scene-vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 55% 45%, transparent 55%, rgba(1, 10, 20, .55) 100%); }
   #scene-vignette[hidden] { display: none; }

@@ -77,7 +77,8 @@ const section2 = document.querySelector('.s2');
 if (canvas && track && section2) {
   const scene3d = initHeroScene({ canvas, track, section2 });
   // /?export → panel to save stills of the 3D scene as PNG (for UI assets)
-  if (scene3d && new URLSearchParams(location.search).has('export')) {
+  // (local and preview deployments only: __VS_EXPORT__ is false in production, see astro.config.mjs)
+  if (__VS_EXPORT__ && scene3d && new URLSearchParams(location.search).has('export')) {
     import('./scene/export-panel.js').then(({ mountExportPanel }) => mountExportPanel(scene3d));
   }
 }

@@ -28,10 +28,13 @@ export function initHeroScene({ canvas, track, section2 }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
   // ?export: keep the drawing buffer so frames can be saved as PNG (asset export panel)
-  const exportMode = new URLSearchParams(location.search).has('export');
+  const exportMode = __VS_EXPORT__ && new URLSearchParams(location.search).has('export'); // never in production
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: exportMode }); }
   catch (err) { console.warn('[hero-scene] WebGL unavailable, showing the static background instead.', err); canvas.style.display = 'none'; window.__vsContentIn = true; document.dispatchEvent(new Event('vs:content-in')); return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // no "Save image as…" / drag-out of the canvas
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('dragstart', (e) => e.preventDefault());
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
