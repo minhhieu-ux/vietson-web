@@ -235,8 +235,13 @@ export function initHeroScene({ canvas, track, section2 }) {
   const st = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom' });
   const mm = gsap.matchMedia();
   mm.add({ motion: '(prefers-reduced-motion: no-preference)', still: '(prefers-reduced-motion: reduce)' }, ctx => {
-    gsap.fromTo(cv, { yPercent: 0, autoAlpha: 1 }, { yPercent: ctx.conditions.motion ? SCENE.section2.pushUpPercent : 0, autoAlpha: 0, ease: 'none',
-      scrollTrigger: { trigger: section2, start: 'top bottom', end: SCENE.section2.end, scrub: ctx.conditions.motion ? SCENE.section2.scrub : true } });
+    const S2 = SCENE.section2, scrub = ctx.conditions.motion ? S2.scrub : true;
+    // slight push up for depth while the steps of section 2 rise over the scene
+    gsap.fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: 'none',
+      scrollTrigger: { trigger: section2, start: 'top bottom', end: S2.end, scrub } });
+    // hide only once section 2 covers the screen (also lets the render loop pause)
+    gsap.fromTo(cv, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false,
+      scrollTrigger: { trigger: section2, start: S2.fadeStart, end: S2.end, scrub: true } });
   });
   const scrollP = () => st.progress;
 

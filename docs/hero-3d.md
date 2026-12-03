@@ -38,7 +38,7 @@ Scroll progress `sp` runs 0 → 1 along `.track` (ScrollTrigger, `top top` → `
 | Carry | `sp` 0 → 0.55 (`scroll.assemblyEnd`) | Crane swings from rest (`crane.restAngle`, jib square to the camera) to the gap, the trolley runs out, the beam lowers and turns to align, then seats and turns green. Camera eases closer (hero angle 195° → 206°, radius 64 → 44). |
 | Release | 0.57 → 0.77 | Green fades back to steel (`greenFadeStart/Length`). From 0.6 → 0.8 the hook lifts away and the crane swings home (`craneReturnStart/Length`). |
 | Pull back | 0.62 → 1 | Camera pulls back to a square-on frontal elevation (angle 180°, radius 128). The crane fades out over the first 10–60 % of this zoom (`craneFadeStart/Length`) and is gone at ≈ 0.83. |
-| Hand-off | section 2 enters | The canvas moves up 12 % and fades out as section 2 slides over (`section2`). Section 2 starts rising at ≈ 0.83 (its `margin-top: -70vh` in `HomePage.astro`), once the crane is gone. Rendering pauses while the canvas is hidden. |
+| Hand-off | section 2 enters | Section 2 rises through a stepped mask of 5 columns, middle first, like the 3 · 4 · 5 · 4 · 3 bays (`home.js`). Behind it the canvas moves up 6 % for depth and fades only once the steps cover the screen (`section2`). Section 2 starts rising at ≈ 0.83 (its `margin-top: -70vh` in `HomePage.astro`), once the crane is gone. Rendering pauses while the canvas is hidden. |
 
 Mouse movement orbits the camera ±`mouse.orbitDeg`° and lifts it ±`mouse.lift`, eased by `mouse.smoothing`.
 
