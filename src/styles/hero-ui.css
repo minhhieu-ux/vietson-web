@@ -135,9 +135,10 @@
   position: fixed; inset: 0; z-index: 5;
   background: rgb(2, 9, 20); opacity: 0; visibility: hidden; /* site.js fades it to .6 */
 }
-/* hero: the logo and the featured photo step back while the menu is open */
+/* hero: the featured photo, and the logo while still full size, step back while the menu is open.
+   Once the logo has shrunk on scroll it stays visible (site.js decides via .menu-hide-logo). */
 .logo, .feat { transition: filter .5s var(--ease-out); }
-.menu-open .logo, .menu-open .feat { filter: opacity(0); pointer-events: none; }
+.menu-open .feat, .menu-hide-logo .logo { filter: opacity(0); pointer-events: none; }
 
 /* ---------- open menu (Megamenu · Open 323:7016): 606 wide, full height, flush right ---------- */
 .pn {

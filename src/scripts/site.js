@@ -73,7 +73,9 @@ if (rail && btn && pn) {
   const setOpen = (o) => {
     if (o === isOpen()) return;
     rail.classList.toggle('open', o);
-    document.body.classList.toggle('menu-open', o); // hides the logo and the featured photo (hero-ui.css)
+    document.body.classList.toggle('menu-open', o); // hides the featured photo (hero-ui.css)
+    // the full-size hero logo steps back while the menu is open; once it has shrunk on scroll it always stays
+    document.body.classList.toggle('menu-hide-logo', o && !!logo && gsap.getProperty(logo, 'scale') > 0.98);
     btn.setAttribute('aria-expanded', String(o));
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);
