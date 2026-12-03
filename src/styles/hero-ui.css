@@ -82,16 +82,13 @@
 /* the arrow follows the cursor over the card (home.js), so it stands in for the pointer there */
 @media (hover: hover) and (pointer: fine) { .fp-card.is-follow { cursor: none; } }
 
-/* scroll-down button (Figma 338:8135): 50×50 dashed, 24px from the bottom */
+/* scroll-down hint (Figma 338:8135): 50×50 dashed, 24px from the bottom; leaves on the first scroll */
 .sdown {
   position: fixed; z-index: 3; left: calc(1344 * var(--k)); bottom: var(--pad);
   width: max(40px, calc(50 * var(--k))); height: max(40px, calc(50 * var(--k)));
-  display: grid; place-items: center; padding: 0; cursor: pointer; overflow: hidden;
-  background: none; color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
-  transition: border-color .4s var(--ease-out);
+  display: grid; place-items: center; overflow: hidden; pointer-events: none; /* indicator only, no interaction */
+  color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
 }
-.sdown.wipe { position: fixed; --wipe: var(--blue); --wipe-ink: #fff; } /* hover: blue fill, white icon (like close) */
-.sdown:is(:hover, :focus-visible) { border-color: var(--blue); }
 .sdown svg { position: relative; width: 16px; height: 16px; }
 /* the arrow keeps redrawing line by line (same stroke effect as the menu / close icons) to say "scroll" */
 .sdown path, .fp-arrow path { stroke-dasharray: 1; }

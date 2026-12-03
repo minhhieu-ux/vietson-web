@@ -66,10 +66,10 @@ if (fp && fpTrack) {
   if (window.__vsContentIn || !document.getElementById('scene') || reduce) startAuto();
   else document.addEventListener('vs:content-in', startAuto, { once: true });
 
-  // the strip leaves once the crane is leaving; the scroll button stays until section 2 starts to rise
-  const SD_END = 0.82;
+  // the strip leaves once the crane is leaving; the scroll hint has done its job on the first scroll
+  // (it comes back at the very top)
   const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
-  const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
+  const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 16, duration: 0.5, ease: 'power3.inOut', paused: true });
   let gone = false, sdGone = false, slot = 0;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
@@ -82,23 +82,9 @@ if (fp && fpTrack) {
       if (auto.progress() > 0) restartAuto();
       const g = p >= END;
       if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; }
-      const sg = p >= SD_END;
-      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); sdown.inert = sg; }
+      const sg = self.scroll() - self.start > 8;
+      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); }
     },
-  });
-
-  // scroll-down button: one step per click — next project (after the one on screen), then the crane
-  // leaving (strip steps out, the button stays), then on to section 2
-  sdown?.addEventListener('click', () => {
-    const at = (p) => st.start + (st.end - st.start) * p;
-    const stops = [];
-    for (let i = 1; i < COUNT; i++) stops.push((i / COUNT) * END + 0.005);
-    stops.push(END + 0.005, 1);
-    const p = st.progress;
-    const shownStop = cur >= 1 ? stops[cur - 1] : 0; // the project on screen may be ahead of the scroll (timer)
-    const goal = stops.find((s) => s > Math.max(p, shownStop) + 0.001) ?? 1;
-    const sm = getSmoother();
-    if (sm) sm.scrollTo(at(goal), true); else window.scrollTo({ top: at(goal), behavior: reduce ? 'auto' : 'smooth' });
   });
 
   // hover over the card: the arrow leaves its place and follows the cursor, then glides back
