@@ -99,7 +99,7 @@ export const SCENE = {
     grid: { enabled: true, color: '#2a4a70', opacity: 0.25, size: 600, divisions: 120 },
     vignette: false,
     // the page opens on the original look and blends to this one over this scroll range (null = always on)
-    blend: { start: 0, end: 0.15 },
+    blend: { start: 0, end: 0.45 }, // linear, so the brightening is even (ends just before the beam seats at 0.55)
   },
 
   // Canvas parallax as section 2 slides over

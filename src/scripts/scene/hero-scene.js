@@ -138,7 +138,7 @@ export function initHeroScene({ canvas, track, section2 }) {
     for (const mat of [steel, lastM, craneM, dark, concrete, plinth.material]) mat.envMapIntensity = env;
     if (grid) { grid.material.opacity = mix(lookFrom.grid, lookTo.grid); grid.visible = grid.material.opacity > 0.002; }
   }
-  const lookAt = (sp) => !LK_.enabled ? 0 : LK_.blend ? ease(clamp((sp - LK_.blend.start) / (LK_.blend.end - LK_.blend.start))) : 1;
+  const lookAt = (sp) => !LK_.enabled ? 0 : LK_.blend ? clamp((sp - LK_.blend.start) / (LK_.blend.end - LK_.blend.start)) : 1; // linear = even pace
   const imCol = new THREE.InstancedMesh(colG, steel, cols.length); imCol.castShadow = imCol.receiveShadow = true; scene.add(imCol);
   const _cm = new THREE.Matrix4(), _cs = new THREE.Matrix4();
   cols.forEach(([p, n], i) => imCol.setMatrixAt(i, _cm.makeTranslation(p.x, 0, p.z).multiply(_cs.makeScale(1, n * LV, 1))));

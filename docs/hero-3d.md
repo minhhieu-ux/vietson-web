@@ -57,7 +57,7 @@ Mouse movement orbits the camera ±`mouse.orbitDeg`° and lifts it ±`mouse.lift
 
 ## Look blend
 
-The page opens on the original look (no image-based light, the featured photo in the bottom-left corner). As soon as scrolling starts the photo slides out of its frame (`home.js`) and the scene blends, over `look.blend` (0 → 0.15 of the track), into the upgraded look from `config.look`: soft RoomEnvironment light (`environmentIntensity`), matte steel, a stronger key light and a faint ground grid that fog fades into the sky. `applyLook(mix)` in `hero-scene.js` interpolates light intensities, metalness/roughness, environment intensity and grid opacity. Set `look.enabled: false` to keep the original look all the way, or `look.blend: null` to use the upgraded look from the first frame.
+The page opens on the original look (no image-based light, the featured photo in the bottom-left corner). As soon as scrolling starts the photo slides out of its frame (`home.js`) and the scene blends, linearly over `look.blend` (0 → 0.45 of the track), into the upgraded look from `config.look`: soft RoomEnvironment light (`environmentIntensity`), matte steel, a stronger key light and a faint ground grid that fog fades into the sky. `applyLook(mix)` in `hero-scene.js` interpolates light intensities, metalness/roughness, environment intensity and grid opacity. Set `look.enabled: false` to keep the original look all the way, or `look.blend: null` to use the upgraded look from the first frame.
 
 ## Reduced motion
 
