@@ -161,17 +161,26 @@
 .pn-head img { width: calc(163.833 * var(--k)); height: auto; display: block; }
 .pn-body { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow: hidden; }
 
-/* menu row (323:6986): 80 tall, hairline below; hover wipes blue in, white label, arrow on the right */
+/* menu row (323:6986): 80 tall, hairline below.
+   Hover: a 32px arrow slides in on the left (24px gap), the label rolls to a copy, both turn primary blue. */
 .pn-row {
-  --wipe: var(--blue); --wipe-ink: #fff;
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center;
   height: var(--rail); padding: 0 calc(24 * var(--k));
   border-bottom: 1px solid var(--line);
-  color: var(--ink); text-decoration: none;
+  color: var(--ink); text-decoration: none; transition: color .4s var(--ease-out);
   font-weight: 600; font-size: calc(24 * var(--k)); line-height: 1.1; letter-spacing: -.24px; white-space: nowrap;
 }
-.pn-row .arw { opacity: 0; transition: opacity .3s; }
-.pn-row:hover .arw, .pn-row:focus-visible .arw { opacity: 1; }
+.pn-row:is(:hover, :focus-visible) { color: var(--blue); }
+.pn-row .ar {
+  flex: none; display: block; width: 0; height: calc(32 * var(--k)); overflow: hidden;
+  transition: width .5s var(--ease-out), margin .5s var(--ease-out);
+}
+.pn-row .ar svg {
+  display: block; width: calc(32 * var(--k)); height: calc(32 * var(--k)); overflow: visible;
+  transform: translateX(-110%); transition: transform .5s var(--ease-out);
+}
+.pn-row:is(:hover, :focus-visible) .ar { width: calc(32 * var(--k)); margin-right: calc(24 * var(--k)); }
+.pn-row:is(:hover, :focus-visible) .ar svg { transform: none; transition-delay: .05s; }
 /* label reveal: the text rolls up and a copy rises from below (two stacked copies in a clipped box) */
 .pn-row .lbl { display: grid; overflow: hidden; padding: .2em 0; margin: -.2em 0; }
 .pn-row .lbl > span { grid-area: 1 / 1; transition: transform .6s var(--ease-out); }
@@ -229,11 +238,11 @@
 }
 .pn-social svg { width: calc(28 * var(--k)); height: calc(28 * var(--k)); }
 
-/* bottom: quote CTA, 414 + 80 wide, blue */
+/* bottom: quote CTA, full panel width (446 + 80), blue */
 .pn-cta {
   --wipe: var(--green); --wipe-ink: var(--ink);
   grid-column: 1 / 3; grid-row: 4; justify-self: end;
-  width: calc(494 * var(--k));
+  width: calc(526 * var(--k)); /* 446 + 80: full width of the panel */
   display: flex; justify-content: space-between;
   padding: calc(24 * var(--k)) 0 calc(16 * var(--k)) calc(24 * var(--k));
   background: var(--blue); color: #fff; text-decoration: none;
@@ -250,10 +259,13 @@
   100%   { stroke-dashoffset: 0; }
 }
 
-.mbtn .b path, .pn-close path, .arw path { stroke-dasharray: 1; }
+.mbtn .b path, .pn-close path, .arw path, .pn-row .ar path { stroke-dasharray: 1; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 :is(.mbtn, .pn-close):is(:hover, :focus-visible) path { animation: redraw .7s var(--ease-out) both; }
 :is(.mbtn, .pn-close):is(:hover, :focus-visible) path:nth-child(2) { animation-delay: .08s; }
 
-:is(.cta, .pn-row, .pn-cta):is(:hover, :focus-visible) .arw path { animation: redraw .8s var(--ease-out) both; }
-:is(.cta, .pn-row, .pn-cta):is(:hover, :focus-visible) .arw path:nth-child(2) { animation-delay: .12s; }
+:is(.cta, .pn-cta):is(:hover, :focus-visible) .arw path { animation: redraw .8s var(--ease-out) both; }
+:is(.cta, .pn-cta):is(:hover, :focus-visible) .arw path:nth-child(2) { animation-delay: .12s; }
+.pn-row:is(:hover, :focus-visible) .ar path { animation: draw .6s var(--ease-out) .1s both; }
+.pn-row:is(:hover, :focus-visible) .ar path:nth-child(2) { animation-delay: .25s; }
