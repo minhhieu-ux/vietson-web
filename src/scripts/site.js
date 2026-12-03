@@ -113,7 +113,7 @@ if (rail && btn && pn) {
 if (logo) {
   gsap.to(logo, {
     scale: () => Math.min(1, 64 / logo.offsetHeight), ease: 'none',
-    scrollTrigger: { start: 0, end: 800, scrub: 1.2, invalidateOnRefresh: true },
+    scrollTrigger: { start: 0, end: 800, scrub: true, invalidateOnRefresh: true }, // locked to the scroll position, no lag
   });
 }
 
