@@ -101,6 +101,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   for (const x of XS) ZS.forEach((z, i) => cols.push([V(x, 0, z), lineH(i)]));
   for (let k = 0; k < FL.length; k++) for (let l = 1; l <= FL[k]; l++) for (const x of XS) {
     if (l === NL && x === CX && k === LK) continue; // the missing last girder (bay 4 roof, near face)
+    if (l === NL && x === CX && k === LK - 1) continue; // the near-last girder, set by the crane during the preloader
     bz.push(V(x, l * LV - BH / 2, (ZS[k] + ZS[k + 1]) / 2));
   }
   ZS.forEach((z, i) => { for (let l = 1; l <= lineH(i); l++) {
@@ -205,6 +206,10 @@ export function initHeroScene({ canvas, track, section2 }) {
   // the last beam
   const BL = SP - COL;
   const beam = mesh(iAlongZ(BL, BH, .62, .07, .1), lastM, scene);
+  // the near-last girder: carried in by the crane during the preloader, then part of the frame
+  const NEAR = V(CX, NL * LV - BH / 2, (ZS[LK - 1] + ZS[LK]) / 2);
+  const nearBeam = mesh(iAlongZ(BL, BH, .62, .07, .1), steel, scene);
+  nearBeam.position.copy(NEAR);
 
   // ---------- motion keyed to scroll ----------
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -229,6 +234,25 @@ export function initHeroScene({ canvas, track, section2 }) {
     const th = lerp(lerp(TH0, THF, a), TH0, ret);
     return { th, r: lerp(lerp(R0, RF, a), R0, ret), y: lerp(lerp(CH + 2.5, CH + 3, a), REST + 1, b) - 1 * c, seat: c, yaw: lerp(lerp(TH0, THF, a), 0, b), ret };
   }
+  // ---------- preloader crane: sets the near-last girder, then swings back to rest (config.intro.crane) ----------
+  const IC = IN.crane;
+  const DXn = NEAR.x - CXc, DZn = NEAR.z - CZc, RN = Math.hypot(DXn, DZn), THN = Math.atan2(-DZn, DXn);
+  const REST_HOOK = CH + 2.5 + BH / 2 + 2.6; // hook height of the scroll pose at sp = 0
+  const INTRO_END = INTRO ? Math.max(INTRO, IC.returnEnd) : 0;
+  function introCrane(it) {
+    const swing = ease(clamp((it - IC.carryStart) / (IC.swingEnd - IC.carryStart)));
+    const lower = ease(clamp((it - IC.swingEnd) / (IC.seatAt - IC.swingEnd)));
+    const back = ease(clamp((it - IC.releaseEnd) / (IC.returnEnd - IC.releaseEnd)));
+    const carrying = it < IC.seatAt;
+    const th = it < IC.releaseEnd ? lerp(TH0, THN, swing) : lerp(THN, TH0, back);
+    const r = it < IC.releaseEnd ? lerp(R0, RN, swing) : lerp(RN, R0, back);
+    const y = lerp(CH + 3, NEAR.y, lower);
+    const hookY = carrying ? y + BH / 2 + 2.6 : lerp(NEAR.y + BH / 2 + 2.6, REST_HOOK, ease(clamp((it - IC.seatAt) / (IC.returnEnd - IC.seatAt))));
+    return { th, r, y, yaw: lerp(TH0, 0, swing), carrying, hookY };
+  }
+  let craneIntro = INTRO > 0; // true while the preloader crane is running
+  if (craneIntro) beam.visible = false; // the last girder appears on the hook once the crane is back at rest (off screen)
+
   const cv = canvas;
   if (INTRO) lockScroll(true);
   let t0 = -1, introDone = !INTRO;
@@ -262,7 +286,27 @@ export function initHeroScene({ canvas, track, section2 }) {
     else sp += (scrollP() - sp) * (reduce ? 1 : S.followSmoothing); // ScrollSmoother already eases the scroll
     const p = pose(sp);
     applyLook(lookAt(sp));
+    if (t0 < 0) t0 = tt;
+    const it = tt - t0;
 
+    if (craneIntro && (still || it >= IC.returnEnd)) { craneIntro = false; beam.visible = true; nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; }
+    if (craneIntro) {
+      const c = introCrane(it);
+      slew.rotation.y = c.th;
+      trolley.position.set(c.r, yb - .35, 0);
+      const tx = CXc + c.r * Math.cos(c.th), tz = CZc - c.r * Math.sin(c.th), ty = MAST + yb - .65;
+      if (c.carrying) { nearBeam.position.set(tx, c.y, tz); nearBeam.rotation.y = c.yaw; }
+      else { nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; }
+      hook.position.set(tx, c.hookY, tz); hook.rotation.y = c.carrying ? c.yaw : c.th;
+      rod(rods[0], pa[0].set(tx - .25, c.hookY + .65, tz), pa[1].set(tx - .25, ty, tz), .05);
+      rod(rods[1], pa[2].set(tx + .25, c.hookY + .65, tz), pa[3].set(tx + .25, ty, tz), .05);
+      rods[2].visible = rods[3].visible = c.carrying;
+      if (c.carrying) {
+        const ax = Math.sin(c.yaw), az = Math.cos(c.yaw), q = BL * .3, top = c.y + BH / 2;
+        rod(rods[2], pa[4].set(tx + ax * q, top, tz + az * q), pa[5].set(tx, c.hookY - .65, tz), .04);
+        rod(rods[3], pa[6].set(tx - ax * q, top, tz - az * q), pa[7].set(tx, c.hookY - .65, tz), .04);
+      }
+    } else {
     slew.rotation.y = p.th;
     trolley.position.set(p.r, yb - .35, 0);
     const sway = reduce ? 0 : (1 - p.seat) * .12;
@@ -278,12 +322,11 @@ export function initHeroScene({ canvas, track, section2 }) {
     rod(rods[1], pa[2].set(hx + .25, hookY + .65, hz), pa[3].set(tx + .25, ty, tz), .05);
     rods[2].visible = rods[3].visible = !free;
     if (!free) { rod(rods[2], pa[4].set(bxw + ax * q, top, bzw + az * q), pa[5].set(bxw, hookY - .65, bzw), .04); rod(rods[3], pa[6].set(bxw - ax * q, top, bzw - az * q), pa[7].set(bxw, hookY - .65, bzw), .04); }
+    }
   
 
     if (still) { smx = smy = 0; } else { smx += (mx - smx) * MS.smoothing; smy += (my - smy) * MS.smoothing; }
-    if (t0 < 0) t0 = tt;
-    const it = tt - t0;
-    if (!introDone) { introUpdate(it); if (it > INTRO + .2) { introDone = true; introUpdate(99); lockScroll(false); } }
+    if (!introDone) { introUpdate(it); if (it > INTRO_END + .2) { introDone = true; introUpdate(99); lockScroll(false); } }
     const iv = still ? still.iv : INTRO ? ease(clamp((it - IN.cameraStart) / (INTRO + IN.cameraEndExtra - IN.cameraStart))) : 1; // 0 = overview, 1 = hero view
     const e = ease(clamp(sp / S.assemblyEnd)), z = Math.max(ease(clamp((sp - S.zoomStart) / S.zoomLength)), 1 - iv); // z: zoom-out to centre the building
     // z = 1: frontal elevation, square-on to the long facade; crane hidden, last girder back to steel
