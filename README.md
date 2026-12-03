@@ -39,7 +39,7 @@ src/
     home/
       HomePage.astro     ghép trang chủ (dùng chung vi/en)
       HeroScene.astro    canvas WebGL
-      FeaturedCard.astro ảnh dự án nổi bật góc dưới trái
+      FeaturedProjects.astro dải 3 dự án nổi bật + nút cuộn (dữ liệu: src/data/projects.ts)
   scripts/
     gsap-setup.js    đăng ký plugin GSAP một lần, tạo ScrollSmoother, khoá/mở cuộn
     site.js          chuyển động chung: mở/đóng menu, intro, logo thu nhỏ, ẩn rail khi cuộn

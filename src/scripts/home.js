@@ -1,21 +1,93 @@
-// Home page only: the 3D hero and the featured photo.
+// Home page only: the 3D hero, the featured projects and the section 2 transition.
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-setup.js';
 import { initHeroScene } from './scene/hero-scene.js';
+import { SCENE } from './scene/config.js';
 
 getSmoother();
 
-// featured photo: shown on the hero at rest; as soon as scrolling starts it slides down out of its frame
-// (the 3D look then blends to the brighter material, see config.look.blend). Scrolling back to the top brings it back.
-const feat = document.querySelector('.feat');
-const featImg = feat?.querySelector('img');
-if (feat && featImg) {
-  gsap.fromTo(featImg, { yPercent: 0 }, {
-    yPercent: 101, ease: 'power2.in', immediateRender: false,
-    scrollTrigger: {
-      start: 0, end: 240, scrub: 0.6,
-      onUpdate: (self) => { feat.style.pointerEvents = self.progress > 0.5 ? 'none' : ''; },
+// featured projects strip (FeaturedProjects.astro): the 3 projects take turns over the first part of the
+// 3D story, from the end of the preloader until the crane has seated the last girder and starts to leave;
+// then the strip and the scroll-down button step out. Scrolling back brings them in again.
+const fp = document.getElementById('fp');
+const fpTrack = document.getElementById('track');
+if (fp && fpTrack) {
+  const reduce = prefersReducedMotion();
+  const card = document.getElementById('fp-card');
+  const arrow = document.getElementById('fp-arrow');
+  const sdown = document.getElementById('sdown');
+  const imgs = [...fp.querySelectorAll('.fp-img')];
+  const COUNT = imgs.length;
+  const END = SCENE.scroll.craneReturnStart + 0.25 * SCENE.scroll.craneReturnLength; // crane is leaving
+  const links = JSON.parse(fp.dataset.hrefs || '[]');
+  const layers = (i) => [...fp.querySelectorAll(`.fp-layer[data-fp-i="${i}"]`)];
+  const lines = (i) => layers(i).flatMap((l) => [...l.querySelectorAll('span')].filter((s) => !s.children.length));
+
+  for (let i = 1; i < COUNT; i++) gsap.set(lines(i), { yPercent: 110 });
+  let cur = 0;
+  const show = (next) => {
+    if (next === cur) return;
+    const prev = cur, dir = next > prev ? 1 : -1;
+    cur = next;
+    if (links[next]) card.href = links[next];
+    imgs[next].alt = imgs[prev].alt; imgs[prev].alt = '';
+    gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs]);
+    if (reduce) {
+      gsap.set(layers(prev), { visibility: 'hidden' }); gsap.set(layers(next), { visibility: 'visible' });
+      gsap.set(lines(next), { yPercent: 0 });
+      imgs.forEach((im, i) => gsap.set(im, { clipPath: i === next ? 'inset(0% 0 0 0)' : 'inset(100% 0 0 0)' }));
+      return;
+    }
+    // text: old lines slide out, new lines slide in, line by line
+    gsap.to(lines(prev), { yPercent: -110 * dir, duration: 0.5, ease: 'power3.in', stagger: 0.03,
+      onComplete: () => gsap.set(layers(prev), { visibility: 'hidden' }) });
+    gsap.set(layers(next), { visibility: 'visible' });
+    gsap.fromTo(lines(next), { yPercent: 110 * dir }, { yPercent: 0, duration: 0.7, ease: 'power3.out', stagger: 0.05, delay: 0.25 });
+    // photo: the new one wipes over the old one (from below when scrolling down, from above going back)
+    imgs.forEach((im, i) => { im.style.zIndex = i === next ? 2 : i === prev ? 1 : 0; });
+    gsap.fromTo(imgs[next], { clipPath: dir > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.15 },
+      { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1, ease: 'power3.inOut' });
+  };
+
+  const out = gsap.to([fp, sdown], { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', stagger: 0.06, paused: true });
+  let gone = false;
+  const st = ScrollTrigger.create({
+    trigger: fpTrack, start: 'top top', end: 'bottom bottom',
+    onUpdate: (self) => {
+      const p = self.progress;
+      show(Math.min(COUNT - 1, Math.floor((p / END) * COUNT)));
+      const g = p >= END;
+      if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; if (sdown) sdown.inert = g; }
     },
   });
+
+  // scroll-down button: to the next project, after the last one on to the end of the hero
+  sdown?.addEventListener('click', () => {
+    const p = st.progress;
+    const slot = Math.min(COUNT, Math.floor((p / END) * COUNT) + 1);
+    const goal = slot >= COUNT ? st.end : st.start + (st.end - st.start) * ((slot / COUNT) * END + 0.005);
+    const sm = getSmoother();
+    if (sm) sm.scrollTo(goal, true); else window.scrollTo({ top: goal, behavior: reduce ? 'auto' : 'smooth' });
+  });
+
+  // hover over the card: the arrow leaves its place and follows the cursor, then glides back
+  if (card && arrow && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const xTo = gsap.quickTo(arrow, 'x', { duration: 0.5, ease: 'power3.out' });
+    const yTo = gsap.quickTo(arrow, 'y', { duration: 0.5, ease: 'power3.out' });
+    let home = null;
+    card.addEventListener('pointerenter', () => {
+      const r = arrow.getBoundingClientRect(); // its resting centre = current box minus the current offset
+      home = { x: r.left + r.width / 2 - gsap.getProperty(arrow, 'x'), y: r.top + r.height / 2 - gsap.getProperty(arrow, 'y') };
+      card.classList.add('is-follow');
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!home) return;
+      xTo(e.clientX - home.x); yTo(e.clientY - home.y);
+    });
+    card.addEventListener('pointerleave', () => {
+      home = null; card.classList.remove('is-follow');
+      xTo(0); yTo(0);
+    });
+  }
 }
 
 // section 2 rises over the hero through a stepped mask: 5 columns like the 5 bays of the building,

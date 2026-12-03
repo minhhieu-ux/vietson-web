@@ -21,10 +21,11 @@ if (rail && btn && pn) {
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
     const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : 0.2, defaults: { ease: 'power3.out' } })
+      // 1 logo → 2 menu rail → 3 featured projects, piece by piece from left to right
       .from(logo, { y: -24, autoAlpha: 0, duration: 0.8 })
-      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '<.1');
-    const feat = document.querySelector('.feat');
-    if (feat) entrance.from(feat, { yPercent: 12, autoAlpha: 0, duration: 0.7 }, '<.15');
+      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '>-0.35');
+    const featIn = document.querySelectorAll('[data-feat-in]');
+    if (featIn.length) entrance.from(featIn, { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, '>-0.25');
     if (hasPreloader) {
       const play = () => entrance.play();
       if (window.__vsContentIn) play(); else document.addEventListener('vs:content-in', play, { once: true });
@@ -75,7 +76,7 @@ if (rail && btn && pn) {
   const setOpen = (o) => {
     if (o === isOpen()) return;
     rail.classList.toggle('open', o);
-    document.body.classList.toggle('menu-open', o); // hides the featured photo (hero-ui.css)
+    document.body.classList.toggle('menu-open', o); // hides the featured projects (hero-ui.css)
     // the full-size hero logo steps back while the menu is open; once it has shrunk on scroll it always stays
     document.body.classList.toggle('menu-hide-logo', o && !!logo && gsap.getProperty(logo, 'scale') > 0.98);
     btn.setAttribute('aria-expanded', String(o));

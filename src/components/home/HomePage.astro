@@ -7,7 +7,7 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HeroScene from './HeroScene.astro';
-import FeaturedCard from './FeaturedCard.astro';
+import FeaturedProjects from './FeaturedProjects.astro';
 import type { Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
@@ -15,7 +15,7 @@ const { lang } = Astro.props;
 ---
 <BaseLayout lang={lang}>
   <HeroScene slot="fixed" lang={lang} />
-  <FeaturedCard slot="fixed" lang={lang} />
+  <FeaturedProjects slot="fixed" lang={lang} />
 
   <div class="track" id="track" aria-hidden="true"></div>
 

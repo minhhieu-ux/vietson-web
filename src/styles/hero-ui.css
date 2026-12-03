@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Fixed site chrome: logo, featured photo, right rail, menu panels.
+   Fixed site chrome: logo, featured projects, right rail, menu panels.
    Figma: file fpEPVYD1AwuSLVel6dZ2wq
           Menu section 323:7035 — Megamenu component 323:7017 (Default / Scroll / Open)
           rail item 306:5689 · menu row 323:6986 · hero 306:5779
@@ -31,13 +31,70 @@
 }
 .logo img { display: block; width: 100%; height: auto; }
 
-/* ---------- featured photo (home): 360×270, 24px from the bottom-left corner; hides once scrolling starts ---------- */
-.feat {
-  position: fixed; z-index: 3; left: 24px; bottom: 24px;
-  display: block; width: clamp(180px, 17.66vw, 360px); aspect-ratio: 4 / 3;
-  overflow: hidden; will-change: transform; /* the photo slides out inside this frame on scroll (home.js) */
+/* ---------- featured projects strip (home, Figma 338:8137): 1063×160 at 24px from the bottom-left ----------
+   label · photo 213×160 · arrow + scope/location + title. One project shows at a time (home.js). */
+.fp {
+  position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad);
+  display: flex; align-items: center; gap: calc(112 * var(--k));
+  color: #fff;
 }
-.feat img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fp p { margin: 0; }
+.fp-mono {
+  font: 500 max(11px, calc(16 * var(--k)))/1.1 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.fp .ln { display: block; overflow: hidden; }
+.fp .ln > span, .fp-layer > span { display: block; }
+.fp-stack { display: grid; }
+.fp-stack > .fp-layer { grid-area: 1 / 1; }
+.fp-layer:not([data-fp-i="0"]) { visibility: hidden; } /* home.js takes over once it runs */
+.fp-meta {
+  width: calc(73 * var(--k)); min-width: 64px; height: calc(160 * var(--k));
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.fp-card {
+  display: flex; align-items: center; gap: calc(112 * var(--k));
+  color: inherit; text-decoration: none;
+}
+.fp-photo {
+  position: relative; display: block; overflow: hidden; background: #0b1a2b;
+  width: calc(213 * var(--k)); height: calc(160 * var(--k));
+}
+.fp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-img:not([data-fp-i="0"]) { clip-path: inset(100% 0 0 0); }
+.fp-info { display: flex; align-items: flex-end; gap: calc(24 * var(--k)); height: calc(160 * var(--k)); }
+.fp-arrow { position: relative; z-index: 2; display: block; width: calc(32 * var(--k)); height: calc(32 * var(--k)); pointer-events: none; }
+.fp-arrow svg { display: block; width: 100%; height: 100%; }
+.fp-arrow path, .sdown path { vector-effect: non-scaling-stroke; }
+.fp-text {
+  width: calc(499 * var(--k)); height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.fp-title {
+  font: 600 max(17px, calc(24 * var(--k)))/1.3 var(--font); letter-spacing: .06em;
+}
+/* the arrow follows the cursor over the card (home.js), so it stands in for the pointer there */
+@media (hover: hover) and (pointer: fine) { .fp-card.is-follow { cursor: none; } }
+
+/* scroll-down button (Figma 338:8135): 50×50 dashed, 24px from the bottom */
+.sdown {
+  position: fixed; z-index: 3; left: calc(1344 * var(--k)); bottom: var(--pad);
+  width: max(40px, calc(50 * var(--k))); height: max(40px, calc(50 * var(--k)));
+  display: grid; place-items: center; padding: 0; cursor: pointer;
+  background: none; color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
+  transition: border-color .4s var(--ease-out);
+}
+.sdown:is(:hover, :focus-visible) { border-color: rgba(255, 255, 255, .7); }
+.sdown svg { width: 16px; height: 16px; }
+.sdown:is(:hover, :focus-visible) svg { animation: nudge 1s var(--ease-out); }
+@keyframes nudge { 0% { transform: none; } 40% { transform: translateY(5px); } 100% { transform: none; } }
+
+@media (max-width: 900px) { /* small screens: label + photo + title only */
+  .fp { gap: 16px; right: var(--pad); }
+  .fp-card { gap: 16px; }
+  .fp-meta, .fp-text > .fp-mono, .fp-arrow, .sdown { display: none; }
+  .fp-text { width: auto; justify-content: flex-end; }
+}
 
 /* ---------- wipe hover (all buttons) ----------
    A fill wipes in from the left and leaves to the right.
@@ -136,10 +193,10 @@
   position: fixed; inset: 0; z-index: 5;
   background: rgb(2, 9, 20); opacity: 0; visibility: hidden; /* site.js fades it to .08 */
 }
-/* hero: the featured photo, and the logo while still full size, step back while the menu is open.
+/* hero: the featured projects, and the logo while still full size, step back while the menu is open.
    Once the logo has shrunk on scroll it stays visible (site.js decides via .menu-hide-logo). */
-.logo, .feat { transition: filter .5s var(--ease-out); }
-.menu-open .feat, .menu-hide-logo .logo { filter: opacity(0); pointer-events: none; }
+.logo, .fp, .sdown { transition: filter .5s var(--ease-out); }
+.menu-open .fp, .menu-open .sdown, .menu-hide-logo .logo { filter: opacity(0); pointer-events: none; }
 
 /* ---------- open menu (Megamenu · Open 323:7016): 606 wide, full height, flush right ---------- */
 .pn {
