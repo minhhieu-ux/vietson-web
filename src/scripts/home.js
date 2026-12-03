@@ -32,8 +32,17 @@ if (s2 && !prefersReducedMotion()) {
   let t = 0;                                    // 0 → 1: section top travels from the bottom to the top of the screen
   const cur = SPEED.map(() => 0);               // displayed coverage per column (eased toward its target)
   const target = (i) => (t <= 1 ? t * SPEED[i] : SPEED[i] + (1 - SPEED[i]) * smooth(Math.min(1, (t - 1) / FLOOD)));
+  const scene = document.getElementById('scene');
+  let covered = false;
+  const setCovered = (v) => { // the 3D stays visible through every gap until the steps have fully covered it
+    if (v === covered || !scene) return;
+    covered = v;
+    scene.style.visibility = v ? 'hidden' : ''; // hidden also pauses the render loop (hero-scene.js)
+  };
   const draw = () => {
-    if (t >= 1 + FLOOD && cur.every((c) => c > 0.999)) { s2.style.clipPath = 'none'; return; }
+    const full = t >= 1 + FLOOD - 1e-3 && cur.every((c) => c > 0.999);
+    setCovered(full);
+    if (full) { s2.style.clipPath = 'none'; return; }
     const W = s2.offsetWidth, H = s2.offsetHeight, vh = innerHeight;
     const pts = [`0px ${H}px`];
     for (let i = 0; i < COLS; i++) {
@@ -44,12 +53,14 @@ if (s2 && !prefersReducedMotion()) {
     s2.style.clipPath = `polygon(${pts.join(', ')})`;
   };
   const tick = () => {
-    let moving = false;
+    let changed = false;
     for (let i = 0; i < COLS; i++) {
       const goal = target(i), d = goal - cur[i];
-      if (Math.abs(d) > 1e-4) { cur[i] += d * INERTIA[i]; moving = true; } else cur[i] = goal;
+      if (d === 0) continue;
+      cur[i] = Math.abs(d) > 1e-4 ? cur[i] + d * INERTIA[i] : goal; // ease in, then snap the last bit
+      changed = true;
     }
-    if (moving) draw();
+    if (changed) draw();
   };
   ScrollTrigger.create({
     trigger: s2, start: 'top bottom', end: () => `top ${-FLOOD * 100}%`,

@@ -263,8 +263,8 @@ export function initHeroScene({ canvas, track, section2 }) {
     // slight push up for depth while the steps of section 2 rise over the scene
     gsap.fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: 'none',
       scrollTrigger: { trigger: section2, start: 'top bottom', end: S2.end, scrub } });
-    // hide only once section 2 covers the screen (also lets the render loop pause)
-    gsap.fromTo(cv, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false,
+    // hiding the canvas is left to home.js: it hides it only once every column of section 2 covers the screen
+    if (!ctx.conditions.motion) gsap.fromTo(cv, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false,
       scrollTrigger: { trigger: section2, start: S2.fadeStart, end: S2.end, scrub: true } });
   });
   const scrollP = () => st.progress;
