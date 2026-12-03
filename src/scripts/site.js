@@ -80,7 +80,7 @@ if (rail && btn && pn) {
     if (o) { open(); showRail(true); } else { close(); btn.focus({ preventScroll: true }); }
   };
 
-  // Scroll state (323:7413): the white nav slides out and the CTA rises under the menu button;
+  // Scroll state (323:7413): the white nav slides up out of view and the CTA rises under the menu button;
   // scrolling back up restores the default rail.
   const rnav = rail.querySelector('.rnav');
   const railCta = rail.querySelector('.cta');
@@ -88,8 +88,8 @@ if (rail && btn && pn) {
   function showRail(v) {
     if (v === railShown) return;
     railShown = v;
-    gsap.to(rnav, { xPercent: v ? 0 : 120, autoAlpha: v ? 1 : 0, duration: v ? 0.5 : 0.4, ease: v ? 'power3.out' : 'power2.in', overwrite: 'auto' });
-    gsap.to(railCta, { y: () => (v ? 0 : -rnav.offsetHeight), duration: v ? 0.5 : 0.7, ease: v ? 'power3.out' : 'power3.inOut', delay: v ? 0 : 0.1, overwrite: 'auto' });
+    // the white nav slides up under the menu button and the CTA rides up with it; scrolling up slides both back down
+    gsap.to([rnav, railCta], { y: () => (v ? 0 : -rnav.offsetHeight), duration: 0.7, ease: 'power3.inOut', overwrite: 'auto' });
   }
   ScrollTrigger.create({
     start: 0, end: 'max',

@@ -72,6 +72,7 @@
 /* menu button: green, two-line burger */
 .mbtn {
   --wipe: #fff; --wipe-ink: var(--blue);
+  position: relative; z-index: 2; /* the white nav slides up underneath it on scroll */
   flex: none; height: var(--rail);
   display: grid; place-items: center;
   border: 0; padding: 0; cursor: pointer;
