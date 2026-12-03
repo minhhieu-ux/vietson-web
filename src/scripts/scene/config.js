@@ -85,6 +85,20 @@ export const SCENE = {
 
   mouse: { orbitDeg: 4, lift: 2.2, smoothing: 0.05 },
 
+  // "Look" upgrade (inspired by likova.space): soft image-based light, matte steel, optional ground grid + vignette.
+  // enabled: false restores the original look exactly.
+  look: {
+    enabled: true,
+    environmentIntensity: 0.4,    // soft sky light from every direction (RoomEnvironment IBL)
+    hemiIntensity: 0.3,           // replaces light.hemiIntensity when enabled
+    sunIntensity: 1.3,            // replaces light.sunIntensity when enabled
+    steel: { metalness: 0.12, roughness: 0.78 },
+    crane: { metalness: 0.1, roughness: 0.8 },
+    plinth: { metalness: 0.05, roughness: 0.95 },
+    grid: { enabled: false, color: '#2a4a70', opacity: 0.25, size: 600, divisions: 120 },
+    vignette: false,
+  },
+
   // Canvas parallax as section 2 slides over
   section2: { pushUpPercent: -12, scrub: 0.6, end: 'top 35%' },
 };

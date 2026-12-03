@@ -15,9 +15,11 @@
 // Returns { capture, stills } for the asset export panel (open the page with ?export).
 import * as THREE from 'three';
 import { gsap, ScrollTrigger, lockScroll } from '../gsap-setup.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SCENE } from './config.js';
 
 const { colors: C, light: L, materials: MT, building: B, crane: K, intro: IN, scroll: S, camera: CAM, mouse: MS } = SCENE;
+const LK_ = SCENE.look; // look upgrade settings (see config.look)
 
 /**
  * @param {{ canvas: HTMLCanvasElement, track: HTMLElement, section2: HTMLElement }} els
@@ -42,20 +44,31 @@ export function initHeroScene({ canvas, track, section2 }) {
   const camera = new THREE.PerspectiveCamera(CAM.fov, 1, 1, 600);
 
   // ---------- light ----------
-  scene.add(new THREE.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
-  const sun = new THREE.DirectionalLight(L.sun, L.sunIntensity); // soft key light + member-on-member shadows, as in the reference
+  scene.add(new THREE.HemisphereLight(L.hemiSky, L.hemiGround, LK_.enabled ? LK_.hemiIntensity : L.hemiIntensity));
+  const sun = new THREE.DirectionalLight(L.sun, LK_.enabled ? LK_.sunIntensity : L.sunIntensity); // soft key light + member-on-member shadows, as in the reference
   sun.position.set(...L.sunPosition); sun.target.position.set(...L.sunTarget); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(L.shadowMapSize, L.shadowMapSize);
   Object.assign(sun.shadow.camera, { left: -L.shadowExtent, right: L.shadowExtent, top: L.shadowExtent, bottom: -L.shadowExtent, near: 10, far: 360 }); sun.shadow.bias = L.shadowBias;
 
+  // ---------- look upgrade: image-based light, ground grid, vignette ----------
+  if (LK_.enabled) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = LK_.environmentIntensity; // r160 ignores this; per-material envMapIntensity below
+    pmrem.dispose();
+  }
+  const vignette = document.getElementById('scene-vignette');
+  if (vignette) vignette.hidden = !(LK_.enabled && LK_.vignette);
+
   // ---------- materials ----------
 
-  const steel = new THREE.MeshStandardMaterial({ color: C.steel, ...MT.steel });
-  const craneM = new THREE.MeshStandardMaterial({ color: C.crane, ...MT.crane });
+  const steel = new THREE.MeshStandardMaterial({ color: C.steel, ...MT.steel, ...(LK_.enabled ? LK_.steel : {}) });
+  const craneM = new THREE.MeshStandardMaterial({ color: C.crane, ...MT.crane, ...(LK_.enabled ? LK_.crane : {}) });
   const dark = new THREE.MeshStandardMaterial({ color: C.craneDark, ...MT.craneDark });
   const concrete = new THREE.MeshStandardMaterial({ color: C.craneConcrete, ...MT.craneConcrete });
   const lastM = steel.clone();
   for (const m of [craneM, dark, concrete]) m.transparent = true;
+  if (LK_.enabled) for (const m of [steel, craneM, dark, concrete, lastM]) m.envMapIntensity = LK_.environmentIntensity;
   const ACC = new THREE.Color(C.lastBeamAccent), STEEL = new THREE.Color(C.steel);
 
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -99,8 +112,14 @@ export function initHeroScene({ canvas, track, section2 }) {
   } });
   function placeAll(geom, list) { const im = new THREE.InstancedMesh(geom, steel, list.length); im.castShadow = im.receiveShadow = true; const m = new THREE.Matrix4(); list.forEach((p, i) => im.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z))); scene.add(im); return im; }
   // plinth: one solid base slab under the whole footprint (no ground plane, sky only)
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3 * SP + B.plinth.margin, B.plinth.height, 5 * SP + B.plinth.margin), new THREE.MeshStandardMaterial({ color: C.plinth, ...MT.plinth }));
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3 * SP + B.plinth.margin, B.plinth.height, 5 * SP + B.plinth.margin), new THREE.MeshStandardMaterial({ color: C.plinth, ...MT.plinth, ...(LK_.enabled ? LK_.plinth : {}) }));
   plinth.position.set(CX + 1.5 * SP, -B.plinth.height / 2, (ZS[0] + ZS[ZS.length - 1]) / 2); plinth.receiveShadow = true; scene.add(plinth);
+  plinth.material.envMapIntensity = LK_.enabled ? LK_.environmentIntensity : 1;
+  if (LK_.enabled && LK_.grid.enabled) { // faint ground grid; fog fades it into the sky with distance
+    const G = LK_.grid, grid = new THREE.GridHelper(G.size, G.divisions, G.color, G.color);
+    grid.material.transparent = true; grid.material.opacity = G.opacity; grid.material.depthWrite = false;
+    grid.position.set(plinth.position.x, -B.plinth.height, plinth.position.z); scene.add(grid);
+  }
   const imCol = new THREE.InstancedMesh(colG, steel, cols.length); imCol.castShadow = imCol.receiveShadow = true; scene.add(imCol);
   const _cm = new THREE.Matrix4(), _cs = new THREE.Matrix4();
   cols.forEach(([p, n], i) => imCol.setMatrixAt(i, _cm.makeTranslation(p.x, 0, p.z).multiply(_cs.makeScale(1, n * LV, 1))));
