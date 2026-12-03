@@ -96,6 +96,7 @@ Chi tiết kỹ thuật: [`docs/hero-3d.md`](docs/hero-3d.md). Muốn chỉnh m�
 | Mở menu | cảnh 3D trượt sang trái; đóng menu: panel rơi tự do |
 | Logo | rộng 50vw, thu về cao 64px trong 800px cuộn đầu |
 | Hover nút | hiệu ứng wipe (lớp màu quét trái → phải), icon xoá nét và vẽ lại |
+| Chất liệu | mở trang: chất liệu gốc + ảnh dự án góc trái; bắt đầu scroll: ảnh trượt xuống ẩn đi, chất liệu chuyển dần sang bản sáng hơn (ánh sáng môi trường, thép mờ, lưới mặt đất) |
 
 ## Deploy (Vercel)
 

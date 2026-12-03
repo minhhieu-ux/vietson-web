@@ -51,9 +51,13 @@ Mouse movement orbits the camera ±`mouse.orbitDeg`° and lifts it ±`mouse.lift
 ## Look
 
 - Renderer: `NoToneMapping`, sRGB output, PCF soft shadows (2048 map), pixel ratio capped at 2.
-- Light: hemisphere (`#9fb9d6` / `#04213B`, 1.1) plus one directional key (`#cfe0f2`, 1.0) from behind-left, casting member-on-member shadows.
+- Light: hemisphere (`#9fb9d6` / `#04213B`, 1.1 → 0.3) plus one directional key (`#cfe0f2`, 1.0 → 1.3) from behind-left, casting member-on-member shadows; values after the arrow are the upgraded look (see Look blend).
 - Fog in the sky colour from 90 to 260 so far members melt into the background.
 - Crane materials are transparent so the crane can fade; the building never fades.
+
+## Look blend
+
+The page opens on the original look (no image-based light, the featured photo in the bottom-left corner). As soon as scrolling starts the photo slides out of its frame (`home.js`) and the scene blends, over `look.blend` (0 → 0.15 of the track), into the upgraded look from `config.look`: soft RoomEnvironment light (`environmentIntensity`), matte steel, a stronger key light and a faint ground grid that fog fades into the sky. `applyLook(mix)` in `hero-scene.js` interpolates light intensities, metalness/roughness, environment intensity and grid opacity. Set `look.enabled: false` to keep the original look all the way, or `look.blend: null` to use the upgraded look from the first frame.
 
 ## Reduced motion
 

@@ -85,8 +85,9 @@ export const SCENE = {
 
   mouse: { orbitDeg: 4, lift: 2.2, smoothing: 0.05 },
 
-  // "Look" upgrade (inspired by likova.space): soft image-based light, matte steel, optional ground grid + vignette.
-  // enabled: false restores the original look exactly.
+  // "Look" upgrade (inspired by likova.space): soft image-based light, matte steel, ground grid, optional vignette.
+  // At the top of the page the original look shows (with the featured photo); scrolling blends into this one.
+  // enabled: false keeps the original look all the way.
   look: {
     enabled: true,
     environmentIntensity: 0.4,    // soft sky light from every direction (RoomEnvironment IBL)
@@ -95,8 +96,10 @@ export const SCENE = {
     steel: { metalness: 0.12, roughness: 0.78 },
     crane: { metalness: 0.1, roughness: 0.8 },
     plinth: { metalness: 0.05, roughness: 0.95 },
-    grid: { enabled: false, color: '#2a4a70', opacity: 0.25, size: 600, divisions: 120 },
+    grid: { enabled: true, color: '#2a4a70', opacity: 0.25, size: 600, divisions: 120 },
     vignette: false,
+    // the page opens on the original look and blends to this one over this scroll range (null = always on)
+    blend: { start: 0, end: 0.15 },
   },
 
   // Canvas parallax as section 2 slides over

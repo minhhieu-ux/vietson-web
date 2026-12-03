@@ -4,12 +4,17 @@ import { initHeroScene } from './scene/hero-scene.js';
 
 getSmoother();
 
-// featured photo: pinned bottom-left, then rides up glued to section 2 as it slides over the hero
+// featured photo: shown on the hero at rest; as soon as scrolling starts it slides down out of its frame
+// (the 3D look then blends to the brighter material, see config.look.blend). Scrolling back to the top brings it back.
 const feat = document.querySelector('.feat');
-if (feat) {
-  gsap.to(feat, {
-    y: () => -innerHeight, ease: 'none',
-    scrollTrigger: { trigger: '.s2', start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true },
+const featImg = feat?.querySelector('img');
+if (feat && featImg) {
+  gsap.fromTo(featImg, { yPercent: 0 }, {
+    yPercent: 101, ease: 'power2.in', immediateRender: false,
+    scrollTrigger: {
+      start: 0, end: 240, scrub: 0.6,
+      onUpdate: (self) => { feat.style.pointerEvents = self.progress > 0.5 ? 'none' : ''; },
+    },
   });
 }
 
