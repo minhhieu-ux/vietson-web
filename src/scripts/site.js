@@ -14,7 +14,6 @@ if (rail && btn && pn) {
   const overlay = document.getElementById('menu-overlay');
   const closeBtn = document.getElementById('pn-close');
   const cta = pn.querySelector('.pn-cta');
-  const pieces = [pn.querySelector('.pn-main'), pn.querySelector('.pn-side'), cta];
   const items = pn.querySelectorAll('[data-pn-item]');
   const hasPreloader = !!scene && !prefersReducedMotion();
 
@@ -35,7 +34,7 @@ if (rail && btn && pn) {
     return `polygon(${x(0)}px 0px, ${W}px 0px, ${W}px ${H}px, ${x(L)}px ${H}px, ${x(L)}px ${H - c}px, ${x(0)}px ${H - c}px)`;
   };
 
-  let tl, fall, scrollWasPaused = false;
+  let tl, scrollWasPaused = false;
   const smoother = getSmoother();
   const lockPage = (on) => {
     if (smoother) { if (on) { scrollWasPaused = smoother.paused(); smoother.paused(true); } else smoother.paused(scrollWasPaused); }
@@ -44,8 +43,7 @@ if (rail && btn && pn) {
   const isOpen = () => rail.classList.contains('open');
 
   function open() {
-    fall?.kill(); tl?.kill();
-    gsap.set(pieces, { clearProps: 'transform' });
+    tl?.kill();
     const still = prefersReducedMotion();
     const d = still ? 0.01 : 1;
     tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d } })
@@ -57,17 +55,15 @@ if (rail && btn && pn) {
     closeBtn?.focus({ preventScroll: true });
   }
 
-  // closing: the panel pieces drop under gravity while the overlay fades
+  // closing: the same sweep in reverse — content fades, the panel shape slides back to the right edge, overlay fades
   function close() {
     tl?.kill();
-    const reset = () => { gsap.set(pieces, { clearProps: 'transform' }); gsap.set(pn, { visibility: 'hidden', clipPath: shape(false) }); };
-    if (prefersReducedMotion()) { gsap.set(overlay, { autoAlpha: 0 }); return reset(); }
-    gsap.to(overlay, { autoAlpha: 0, duration: 0.8, delay: 0.15, ease: 'power2.out' });
-    const R = gsap.utils.random;
-    fall = gsap.to([...pieces].reverse(), {
-      y: () => innerHeight * 1.15, x: () => R(-70, 50), rotation: () => R(-24, 18),
-      duration: () => R(0.75, 1), ease: 'power2.in', stagger: 0.06, overwrite: true, onComplete: reset,
-    });
+    const still = prefersReducedMotion();
+    const d = still ? 0.01 : 1;
+    tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d }, onComplete: () => gsap.set(pn, { visibility: 'hidden' }) })
+      .to(items, { autoAlpha: 0, x: still ? 0 : 24, ease: 'power2.in', duration: still ? 0.01 : 0.4, stagger: { each: still ? 0 : 0.03, from: 'end' } }, 0)
+      .fromTo(pn, { clipPath: () => shape(true) }, { clipPath: () => shape(false) }, still ? 0 : 0.2)
+      .to(overlay, { autoAlpha: 0 }, still ? 0 : 0.3);
   }
 
   const setOpen = (o) => {

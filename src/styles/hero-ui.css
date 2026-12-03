@@ -172,6 +172,12 @@
 }
 .pn-row .arw { opacity: 0; transition: opacity .3s; }
 .pn-row:hover .arw, .pn-row:focus-visible .arw { opacity: 1; }
+/* label reveal: the text rolls up and a copy rises from below (two stacked copies in a clipped box) */
+.pn-row .lbl { display: grid; overflow: hidden; padding: .2em 0; margin: -.2em 0; }
+.pn-row .lbl > span { grid-area: 1 / 1; transition: transform .6s var(--ease-out); }
+.pn-row .lbl > span + span { transform: translateY(115%); }
+.pn-row:is(:hover, :focus-visible) .lbl > span:first-child { transform: translateY(-115%); }
+.pn-row:is(:hover, :focus-visible) .lbl > span + span { transform: none; }
 
 .pn-services {
   display: flex; flex-direction: column; justify-content: space-between;
@@ -183,12 +189,18 @@
   letter-spacing: -.12px; text-transform: uppercase; color: rgba(7, 14, 26, .4);
 }
 .pn-services ul { display: flex; flex-direction: column; gap: calc(8 * var(--k)); }
-.pn-services a {
-  display: block; color: var(--ink); text-decoration: none;
-  font-weight: 500; font-size: calc(16 * var(--k)); line-height: 1.1; letter-spacing: -.16px;
-  transition: color .3s;
+.pn-services li { font-weight: 500; font-size: calc(16 * var(--k)); line-height: 1.1; letter-spacing: -.16px; }
+.pn-services a { color: var(--ink); text-decoration: none; }
+
+/* small links: an underline runs in from the left on hover and leaves to the right */
+.uline {
+  background: linear-gradient(currentColor, currentColor) right bottom / 0 1px no-repeat;
+  transition: background-size .4s var(--ease-wipe-out);
 }
-.pn-services a:hover { color: var(--blue); }
+.uline:is(:hover, :focus-visible) {
+  background-position: left bottom; background-size: 100% 1px;
+  transition-duration: .6s; transition-timing-function: var(--ease-out);
+}
 
 .pn-foot {
   display: flex; align-items: center; gap: 8px; padding: 0 calc(24 * var(--k));
@@ -201,23 +213,21 @@
 /* right column: close · contact icons */
 .pn-side { grid-column: 2; grid-row: 1 / 4; display: flex; flex-direction: column; min-height: 0; }
 .pn-close {
-  --wipe: #fff; --wipe-ink: var(--blue);
+  --wipe: var(--blue); --wipe-ink: #fff; /* hover: blue fill, white icon */
   flex: none; height: var(--rail); display: grid; place-items: center;
   border: 0; padding: 0; cursor: pointer; background: var(--green); color: var(--ink);
 }
-.pn-close svg { width: calc(35.18 * var(--k)); height: calc(35.24 * var(--k)); overflow: visible; transition: transform .5s var(--ease-out); }
-.pn-close:hover svg { transform: rotate(90deg); }
+.pn-close svg { width: calc(35.18 * var(--k)); height: calc(35.24 * var(--k)); overflow: visible; }
 .pn-social {
   flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
   background: #fff; border-left: 1px solid var(--line);
 }
 .pn-social a {
+  --wipe: var(--green); /* same fill as the menu / close button */
   display: grid; place-items: center; height: var(--rail);
-  border-top: 1px solid var(--line); transition: background-color .3s;
+  border-top: 1px solid var(--line);
 }
-.pn-social a:hover { background: #f4f6f9; }
-.pn-social svg { width: calc(28 * var(--k)); height: calc(28 * var(--k)); transition: transform .4s var(--ease-out); }
-.pn-social a:hover svg { transform: scale(1.12); }
+.pn-social svg { width: calc(28 * var(--k)); height: calc(28 * var(--k)); }
 
 /* bottom: quote CTA, 414 + 80 wide, blue */
 .pn-cta {
@@ -240,10 +250,10 @@
   100%   { stroke-dashoffset: 0; }
 }
 
-.mbtn .b path, .arw path { stroke-dasharray: 1; }
+.mbtn .b path, .pn-close path, .arw path { stroke-dasharray: 1; }
 
-.mbtn:hover .b path { animation: redraw .7s var(--ease-out) both; }
-.mbtn:hover .b path:nth-child(2) { animation-delay: .08s; }
+:is(.mbtn, .pn-close):is(:hover, :focus-visible) path { animation: redraw .7s var(--ease-out) both; }
+:is(.mbtn, .pn-close):is(:hover, :focus-visible) path:nth-child(2) { animation-delay: .08s; }
 
 :is(.cta, .pn-row, .pn-cta):is(:hover, :focus-visible) .arw path { animation: redraw .8s var(--ease-out) both; }
 :is(.cta, .pn-row, .pn-cta):is(:hover, :focus-visible) .arw path:nth-child(2) { animation-delay: .12s; }

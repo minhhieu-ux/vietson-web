@@ -23,33 +23,33 @@ const arrow = '<svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="cu
     <div class="pn-body">
       <ul>
         {menuMain.map((k) => (
-          <li data-pn-item><a class="pn-row wipe" href={nav[k].href[lang]}><span>{nav[k].menu[lang]}</span><Fragment set:html={arrow} /></a></li>
+          <li data-pn-item><a class="pn-row wipe" href={nav[k].href[lang]}><span class="lbl"><span>{nav[k].menu[lang]}</span><span aria-hidden="true">{nav[k].menu[lang]}</span></span><Fragment set:html={arrow} /></a></li>
         ))}
       </ul>
       <div class="pn-services" data-pn-item>
         <p class="pn-label">{t('menu.services')}</p>
-        <ul>{menuServices.map((l) => <li><a href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
+        <ul>{menuServices.map((l) => <li><a class="uline" href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
       </div>
     </div>
     <div class="pn-foot" data-pn-item>
       {(Object.keys(languages) as Lang[]).map((l) => (
-        <a href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
+        <a class={l === lang ? undefined : 'uline'} href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
       ))}
     </div>
   </div>
 
   <div class="pn-side">
     <button class="pn-close wipe" id="pn-close" type="button" aria-label={t('a11y.menuClose')}>
-      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M.62 34.62 34.56.68"/><path d="M.62.62 34.56 34.56"/></svg>
+      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
     </button>
     <div class="pn-social">
-      <a href={contact.zalo} target="_blank" rel="noopener" aria-label="Zalo" data-pn-item>
+      <a href={contact.zalo} target="_blank" rel="noopener" aria-label="Zalo" class="wipe" data-pn-item>
         <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#fff" stroke="#0068FF" stroke-width="1.6"/><text x="14" y="17.4" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.6" fill="#0068FF">Zalo</text></svg>
       </a>
-      <a href={contact.phoneHref} aria-label={t('menu.call')} data-pn-item>
+      <a href={contact.phoneHref} aria-label={t('menu.call')} class="wipe" data-pn-item>
         <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#0068FF"/><path fill="#fff" d="M10.2 12.6c.9 1.8 2.4 3.3 4.2 4.2l1.4-1.4c.2-.2.45-.25.65-.15.7.25 1.5.4 2.3.4.35 0 .65.3.65.65v2.25c0 .35-.3.65-.65.65A11.05 11.05 0 0 1 7.75 8.15c0-.35.3-.65.65-.65h2.25c.35 0 .65.3.65.65 0 .8.15 1.6.4 2.3.1.2.05.45-.15.65z"/><path fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" d="M15.6 9.2a3.6 3.6 0 0 1 3.2 3.2M15.8 6.9a5.9 5.9 0 0 1 5.3 5.3"/></svg>
       </a>
-      <a href={contact.facebook} target="_blank" rel="noopener" aria-label="Facebook" data-pn-item>
+      <a href={contact.facebook} target="_blank" rel="noopener" aria-label="Facebook" class="wipe" data-pn-item>
         <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#1877F2"/><path fill="#fff" d="M15.4 28V17.6h3.3l.5-3.9h-3.8v-2.5c0-1.1.3-1.9 1.9-1.9h2V5.8a27 27 0 0 0-2.9-.15c-2.9 0-4.9 1.8-4.9 5v2.9H8.2v3.9h3.3V28z"/></svg>
       </a>
     </div>
