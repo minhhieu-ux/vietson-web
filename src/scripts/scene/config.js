@@ -104,5 +104,5 @@ export const SCENE = {
 
   // Section 2 is revealed through a stepped mask (home.js); behind it the canvas is pushed up slightly
   // for depth and only fades once the steps have covered the screen.
-  section2: { pushUpPercent: -6, scrub: 0.6, end: 'top top', fadeStart: 'top 6%' },
+  section2: { pushUpPercent: -6, scrub: 0.6, end: 'top -30%', fadeStart: 'top -26%' }, // end matches home.js FLOOD
 };

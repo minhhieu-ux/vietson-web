@@ -19,19 +19,23 @@ if (feat && featImg) {
 }
 
 // section 2 rises over the hero through a stepped mask: 5 columns like the 5 bays of the building,
-// the middle one first, the outer ones last (3 · 4 · 5 · 4 · 3 silhouette). Scrubbed with the scroll.
+// the middle one highest (3 · 4 · 5 · 4 · 3 silhouette). The steps hold until the middle column reaches
+// the top of the screen, then the outer columns catch up and the section floods the screen.
 const s2 = document.querySelector('.s2');
 if (s2 && !prefersReducedMotion()) {
-  const COLS = 5, LAG = [0.36, 0.18, 0, 0.18, 0.36]; // how far each column trails the middle one (0–1 of the reveal)
-  const easeOut = gsap.parseEase('power2.out');
-  const steps = (t) => {
+  const COLS = 5;
+  const STEP = [0.3, 0.15, 0, 0.15, 0.3]; // how far each column sits below the middle one (share of screen height)
+  const FLOOD = 0.3;                      // extra scroll (share of screen height) for the steps to level out
+  const smooth = gsap.parseEase('power2.inOut');
+  const steps = (p) => {
+    const t = p * (1 + FLOOD);             // 0 → 1: section top travels from the bottom to the top of the screen
+    if (t >= 1 + FLOOD) return 'none';
     const W = s2.offsetWidth, H = s2.offsetHeight, vh = innerHeight;
-    if (t >= 1) return 'none';
+    const keep = t <= 1 ? 1 : 1 - smooth((t - 1) / FLOOD); // steps at full depth, then shrinking to nothing
     const pts = [`0px ${H}px`];
     for (let i = 0; i < COLS; i++) {
-      // f = share of the screen height this column covers; the section itself has risen t × vh
-      const f = Math.min(t, easeOut(Math.max(0, (t - LAG[i]) / (1 - LAG[i]))));
-      const top = Math.max(0, vh * (t - f));
+      const covered = Math.min(1, Math.max(0, t - STEP[i] * keep)); // share of the screen this column covers
+      const top = Math.max(0, vh * (t - covered));                   // in section coordinates (section top = screen y vh·(1−t))
       pts.push(`${(i * W) / COLS}px ${top}px`, `${((i + 1) * W) / COLS}px ${top}px`);
     }
     pts.push(`${W}px ${H}px`);
@@ -39,7 +43,7 @@ if (s2 && !prefersReducedMotion()) {
   };
   s2.style.clipPath = steps(0);
   ScrollTrigger.create({
-    trigger: s2, start: 'top bottom', end: 'top top',
+    trigger: s2, start: 'top bottom', end: () => `top ${-FLOOD * 100}%`,
     onUpdate: (self) => { s2.style.clipPath = steps(self.progress); },
     onRefresh: (self) => { s2.style.clipPath = steps(self.progress); },
   });
