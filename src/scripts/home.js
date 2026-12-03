@@ -32,6 +32,7 @@ if (fp && fpTrack) {
     const prev = cur, dir = next > prev ? 1 : -1;
     cur = next;
     if (links[next]) card.href = links[next];
+    if (arrow && !reduce) { arrow.classList.remove('is-draw'); void arrow.offsetWidth; arrow.classList.add('is-draw'); }
     imgs[next].alt = imgs[prev].alt; imgs[prev].alt = '';
     gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs, ...counters(prev), ...counters(next)]);
     // counter: same place, cross-fade
@@ -65,8 +66,11 @@ if (fp && fpTrack) {
   if (window.__vsContentIn || !document.getElementById('scene') || reduce) startAuto();
   else document.addEventListener('vs:content-in', startAuto, { once: true });
 
-  const out = gsap.to([fp, sdown], { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', stagger: 0.06, paused: true });
-  let gone = false, slot = 0;
+  // the strip leaves once the crane is leaving; the scroll button stays until section 2 starts to rise
+  const SD_END = 0.8;
+  const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
+  const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
+  let gone = false, sdGone = false, slot = 0;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
     onUpdate: (self) => {
@@ -77,7 +81,9 @@ if (fp && fpTrack) {
       if (s !== slot) { slot = s; show(s); }
       if (auto.progress() > 0) restartAuto();
       const g = p >= END;
-      if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; if (sdown) sdown.inert = g; }
+      if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; }
+      const sg = p >= SD_END;
+      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); sdown.inert = sg; }
     },
   });
 

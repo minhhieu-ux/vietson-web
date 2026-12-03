@@ -50,8 +50,10 @@
 .fp-layer:not([data-fp-i="0"]) { visibility: hidden; } /* home.js takes over once it runs */
 .fp-meta {
   width: calc(73 * var(--k)); min-width: 64px; height: calc(160 * var(--k)); white-space: nowrap;
+  overflow: visible;
   display: flex; flex-direction: column; justify-content: space-between;
 }
+.fp-meta > p:first-child { display: flex; gap: .6em; } /* "NỔI BẬT /01" on one line */
 .fp-card {
   display: flex; align-items: center; gap: calc(112 * var(--k));
   color: inherit; text-decoration: none;
@@ -87,19 +89,28 @@
   background: none; color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
   transition: border-color .4s var(--ease-out);
 }
-.sdown:is(:hover, :focus-visible) { border-color: rgba(255, 255, 255, .7); }
-.sdown svg { width: 16px; height: 16px; }
-.sdown svg { animation: sdown 2.2s cubic-bezier(.65, 0, .35, 1) infinite; } /* the arrow keeps dropping through: "scroll" */
-@keyframes sdown {
-  0% { transform: translateY(-200%); }
-  35%, 65% { transform: translateY(0); }
-  100% { transform: translateY(200%); }
+.sdown.wipe { position: fixed; --wipe: var(--blue); --wipe-ink: #fff; } /* hover: blue fill, white icon (like close) */
+.sdown:is(:hover, :focus-visible) { border-color: var(--blue); }
+.sdown svg { position: relative; width: 16px; height: 16px; }
+/* the arrow keeps redrawing line by line (same stroke effect as the menu / close icons) to say "scroll" */
+.sdown path, .fp-arrow path { stroke-dasharray: 1; }
+.sdown path { animation: redraw-loop 2.4s var(--ease-out) infinite; }
+.sdown path + path { animation-delay: .12s; }
+@keyframes redraw-loop {
+  0%      { stroke-dashoffset: 0; }
+  30%     { stroke-dashoffset: -1; }
+  30.01%  { stroke-dashoffset: 1; }
+  70%, 100% { stroke-dashoffset: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .sdown svg { animation: none; } }
+/* project arrow: redraws on hover and whenever the project changes (home.js toggles .is-draw) */
+.fp-card:is(:hover, :focus-visible) .fp-arrow path, .fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; }
+.fp-arrow path + path { animation-delay: .08s !important; }
+@media (prefers-reduced-motion: reduce) { .sdown path, .fp-arrow path { animation: none !important; } }
 
 @media (max-width: 900px) { /* small screens: label + photo + title only */
   .fp { gap: 16px; right: var(--pad); }
-  .fp-card { gap: 16px; }
+  .fp-meta > p:first-child { display: flex; gap: .6em; } /* "NỔI BẬT /01" on one line */
+.fp-card { gap: 16px; }
   .fp-meta, .fp-text > .fp-mono, .fp-arrow, .sdown { display: none; }
   .fp-text { width: auto; justify-content: flex-end; }
 }
