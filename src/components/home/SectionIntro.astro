@@ -36,7 +36,7 @@ const stats = [
       <div class="s2-clients" aria-label={t('s2.clients')} role="group">
         <ul class="s2-stairs" data-s2-stairs>
           {clients.map((row, r) => row.map((c, i) => (
-            <li class="s2-cell" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
+            <li class="s2-cell wipe" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
               <img src={`/assets/clients/${c.src}`} alt={c.name} style={`width:${c.w}%`} loading="lazy" decoding="async" />
             </li>
           )))}
@@ -115,7 +115,16 @@ const stats = [
     aspect-ratio: 298 / 170; display: grid; place-items: center;
     border: 1px solid #c9ced3; margin: -1px 0 0 -1px;
   }
-  .s2-cell img { display: block; height: auto; max-height: 60%; object-fit: contain; }
+  .s2-cell img { display: block; height: auto; max-height: 60%; object-fit: contain; transition: filter .5s var(--ease-out); }
+  /* hover: same language as the all-projects button — primary fill wipes in, two corners notch, logo turns white */
+  .s2-cell {
+    --wipe: var(--blue); --nx: 0px; --ny: 0px; position: relative;
+    clip-path: polygon(var(--nx) 0, 100% 0, 100% calc(100% - var(--ny)), calc(100% - var(--nx)) calc(100% - var(--ny)),
+      calc(100% - var(--nx)) 100%, 0 100%, 0 var(--ny), var(--nx) var(--ny));
+    transition: border-color .5s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
+  }
+  .s2-cell:hover { --nx: 11px; --ny: 20px; z-index: 1; border-color: var(--blue); }
+  .s2-cell:hover img { filter: brightness(0) invert(1); }
 
   .s2-intro { min-height: 258px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 32px; }
   .s2-copy { display: flex; flex-direction: column; gap: 12px; }
