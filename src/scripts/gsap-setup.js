@@ -3,8 +3,9 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollSmoother } from 'gsap/ScrollSmoother';
+import { SplitText } from 'gsap/SplitText';
 
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText);
 
 // a reload always starts the page from the top (its default state), never at the old scroll position
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -35,4 +36,4 @@ export function lockScroll(locked) {
   if (!locked) ScrollTrigger.refresh();
 }
 
-export { gsap, ScrollTrigger };
+export { gsap, ScrollTrigger, SplitText };

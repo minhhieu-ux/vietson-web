@@ -14,22 +14,23 @@ const projectsHref = nav.projects.href[lang];
 ---
 <section class="s2" id="section-2" aria-labelledby="s2-title">
   <div class="s2-top">
-    <h2 class="s2-title" id="s2-title">{t('s2.title1')}<br />{t('s2.title2')}</h2>
+    <h2 class="s2-title" id="s2-title" data-s2-title>{t('s2.title1')}<br />{t('s2.title2')}</h2>
     <div class="s2-intro">
-      <div class="s2-copy">
+      <div class="s2-copy" data-s2-copy>
         <p class="s2-lead">{t('s2.lead')}</p>
         <p>{t('s2.body')}</p>
       </div>
-      <a class="s2-btn wipe" href={projectsHref}><span>{t('s2.allProjects')}</span></a>
+      <a class="s2-btn wipe" href={projectsHref} data-s2-fade><span>{t('s2.allProjects')}</span></a>
     </div>
   </div>
 
-  <div class="s2-bar">
-    <p class="s2-mono">{t('hero.featured')}</p>
-    <a class="s2-mono uline" href={projectsHref}>{t('s2.viewAll')}</a>
+  <div class="s2-bar" data-s2-bar>
+    <p class="s2-mono" data-s2-fade>{t('hero.featured')}</p>
+    <a class="s2-mono uline" href={projectsHref} data-s2-fade>{t('s2.viewAll')}</a>
+    <span class="s2-line" aria-hidden="true"></span>
   </div>
 
-  <ul class="s2-grid">
+  <ul class="s2-grid" data-s2-grid>
     {featuredProjects.map((p) => (
       <li>
         <a class="s2-card" href={p.href[lang]} aria-label={p.title[lang]}>
@@ -73,9 +74,10 @@ const projectsHref = nav.projects.href[lang];
 
   .s2-bar {
     position: relative; display: flex; align-items: flex-end;
-    margin-top: calc(203 / 2039 * 100vw); padding-bottom: 22px; border-bottom: 1px solid #c9ced3;
+    margin-top: calc(203 / 2039 * 100vw); padding-bottom: 22px;
   }
-  .s2-bar > :last-child { position: absolute; left: calc(1320 / 1991 * 100%); bottom: 22px; }
+  .s2-bar > a { position: absolute; left: calc(1320 / 1991 * 100%); bottom: 22px; }
+  .s2-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #c9ced3; transform-origin: 0 50%; }
   .s2-mono {
     font: 500 clamp(13px, .78vw, 16px)/1.1 'JetBrains Mono', ui-monospace, monospace;
     letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none;
@@ -96,7 +98,7 @@ const projectsHref = nav.projects.href[lang];
     .s2-top { flex-direction: column; }
     .s2-intro { width: auto; min-width: 0; margin: 0; }
     .s2-bar { margin-top: 64px; }
-    .s2-bar > :last-child { left: auto; right: 0; }
+    .s2-bar > a { left: auto; right: 0; }
     .s2-grid { grid-template-columns: 1fr; }
   }
 </style>
