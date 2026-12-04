@@ -59,7 +59,7 @@ export function initSection2() {
     const row = s2.querySelector('.s2-row');
     if (sticky && row) {
       gsap.matchMedia().add('(min-width: 901px)', () => {
-        const top = () => parseFloat(getComputedStyle(s2).getPropertyValue('--s2-top')) || 120;
+        const top = () => parseFloat(getComputedStyle(s2).getPropertyValue('--s2-top')) || 136;
         ScrollTrigger.create({
           trigger: sticky, pin: true, pinSpacing: false,
           start: () => `top top+=${top()}`,
