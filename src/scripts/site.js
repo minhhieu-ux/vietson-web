@@ -122,11 +122,12 @@ if (rail && btn && pn) {
     btn.setAttribute('aria-expanded', String(o));
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);
-    // push the 3D scene left while the menu is open, ease it back on close
+    // push the 3D scene and the whole page (every section) left while the menu is open, ease them back on close
     // runs in step with the panel sweep (same 1s ease; on close it starts with the sweep, after the content fades)
-    if (scene) {
+    const shifted = [scene, document.getElementById('smooth-wrapper')].filter(Boolean);
+    if (shifted.length) {
       const still = prefersReducedMotion();
-      gsap.to(scene, {
+      gsap.to(shifted, {
         x: o ? -0.8 * (Math.min(pn.offsetWidth * 0.6, innerWidth * 0.25) + innerWidth * 0.1) : 0,
         duration: still ? 0.01 : 1, delay: o || still ? 0 : 0.2, ease: 'power3.inOut', overwrite: 'auto',
       });
