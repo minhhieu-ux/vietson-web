@@ -13,6 +13,11 @@ const t = useTranslations(lang);
 const n = (i: number) => `/${String(i + 1).padStart(2, '0')}`;
 ---
 <div class="fp" id="fp" aria-label={t('hero.featured')} role="region" data-hrefs={JSON.stringify(featuredProjects.map((p) => p.href[lang]))}>
+  <!-- progress (Figma 379:10227): one segment per project; the current one fills over the 5s auto-advance (home.js) -->
+  <div class="fp-progress" aria-hidden="true" data-feat-in>
+    {featuredProjects.map(() => <span class="fp-seg"><span class="fp-fill"></span></span>)}
+  </div>
+  <div class="fp-row">
   <div class="fp-meta" data-feat-in>
     <p class="fp-mono">
       <span class="ln">{t('hero.featuredLabel')}</span>
@@ -48,6 +53,7 @@ const n = (i: number) => `/${String(i + 1).padStart(2, '0')}`;
       </span>
     </span>
   </a>
+  </div>
 </div>
 
 <!-- custom cursor over the project card (Figma 337:8087): follows the pointer, the system cursor stays -->

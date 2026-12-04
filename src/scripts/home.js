@@ -64,13 +64,21 @@ if (fp && fpTrack) {
       { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1, ease: 'power3.inOut' });
   };
 
-  // no scrolling for 5 s → the next project comes in on its own (loops 01 → 02 → 03 → 01)
+  // no scrolling for 5 s → the next project comes in on its own (loops 01 → 02 → 03 → 01).
+  // The timer IS the progress bar: the current segment fills over AUTO seconds, earlier ones stay full.
   const AUTO = 5;
-  const auto = gsap.delayedCall(AUTO, () => {
-    const busy = gone || document.body.classList.contains('menu-open') || document.hidden;
-    if (busy) restartAuto(); else show((cur + 1) % COUNT);
-  }).pause();
-  function restartAuto() { auto.restart(true); }
+  const fills = [...fp.querySelectorAll('.fp-fill')];
+  const auto = gsap.to({}, { duration: AUTO, ease: 'none', paused: true,
+    onUpdate: () => { if (fills[cur]) gsap.set(fills[cur], { scaleX: auto.progress() }); },
+    onComplete: () => {
+      const busy = gone || document.body.classList.contains('menu-open') || document.hidden;
+      if (busy) restartAuto(); else show((cur + 1) % COUNT);
+    },
+  });
+  function restartAuto() {
+    fills.forEach((f, i) => gsap.set(f, { scaleX: i < cur ? 1 : 0 }));
+    auto.restart();
+  }
   const startAuto = () => restartAuto();
   if (window.__vsContentIn || !document.getElementById('scene') || reduce) startAuto();
   else document.addEventListener('vs:content-in', startAuto, { once: true });

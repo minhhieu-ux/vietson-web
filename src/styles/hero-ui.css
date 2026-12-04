@@ -42,9 +42,14 @@
    label · photo 213×160 · title (+ arrow) over place/area. One project shows at a time (home.js). */
 .fp {
   position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad);
-  display: flex; align-items: center; gap: calc(112 * var(--k));
+  display: flex; flex-direction: column; gap: calc(32 * var(--k));
   color: #fff;
 }
+.fp-row { display: flex; align-items: center; gap: calc(112 * var(--k)); }
+/* progress (379:10227): 3 segments, 4px apart, 2px tall; white fill grows over the auto-advance time (home.js) */
+.fp-progress { display: flex; gap: 4px; }
+.fp-seg { flex: 1 0 0; height: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.fp-fill { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 .fp p { margin: 0; }
 .fp-mono {
   font: 500 max(11px, calc(14 * var(--k)))/1.1 'JetBrains Mono', ui-monospace, monospace;
@@ -125,6 +130,7 @@
 
 @media (max-width: 900px) { /* small screens: label + photo + title only */
   .fp { gap: 16px; right: var(--pad); }
+  .fp-row { gap: 16px; }
   .fp-card { gap: 16px; }
   .fp-meta, .fp-detail, .fp-arrow, .sdown, .fp-cursor { display: none; }
   .fp-info { width: auto; justify-content: flex-end; }
