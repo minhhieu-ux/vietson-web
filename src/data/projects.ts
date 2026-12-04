@@ -9,8 +9,8 @@ export interface FeaturedProject {
   year: string;
   image: string;            // path under public/, landscape (shown 213×160, cropped to fill)
   href: Record<Lang, string>;
-  scope?: Record<Lang, string>;    // optional first mono line, e.g. the contract type
-  location: Record<Lang, string>;  // mono line under it (place · site area)
+  scope?: Record<Lang, string>;    // first mono line: contract type · site area
+  location: Record<Lang, string>;  // second mono line (industrial park, province)
   title: Record<Lang, string>;
 }
 
@@ -27,14 +27,16 @@ export const featuredProjects: FeaturedProject[] = [
     year: '2025',
     image: '/assets/project-02.webp',
     href: { vi: '#', en: '#' },
-    location: { vi: 'KCN Việt Hương II, Bình Dương · 27 ha', en: 'Viet Huong II IP, Binh Duong · 27 ha' },
+    scope: { vi: 'Tổng thầu EPC · 27 ha', en: 'EPC contractor · 27 ha' },
+    location: { vi: 'KCN Việt Hương II, Bình Dương', en: 'Viet Huong II IP, Binh Duong' },
     title: { vi: 'Nhà máy dệt Nam Phương', en: 'Nam Phuong Textile Factory' },
   },
   {
     year: '2025',
     image: '/assets/project-03.webp',
     href: { vi: '#', en: '#' },
-    location: { vi: 'KCN Phú Mỹ II, Bà Rịa – Vũng Tàu · 4,5 ha', en: 'Phu My II IP, Ba Ria – Vung Tau · 4.5 ha' },
+    scope: { vi: 'Tổng thầu EPC · 4,5 ha', en: 'EPC contractor · 4.5 ha' },
+    location: { vi: 'KCN Phú Mỹ II, Bà Rịa – Vũng Tàu', en: 'Phu My II IP, Ba Ria – Vung Tau' },
     title: { vi: 'Behn Meyer Agricare', en: 'Behn Meyer Agricare' },
   },
 ];
