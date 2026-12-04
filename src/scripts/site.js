@@ -60,6 +60,7 @@ if (rail && btn && pn) {
 
   function open() {
     tl?.kill();
+    syncCta();
     const still = prefersReducedMotion();
     const d = still ? 0.01 : 1;
     tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d } })
@@ -143,6 +144,7 @@ if (rail && btn && pn) {
     railShown = v;
     // the white nav slides up under the menu button and the CTA rides up with it; scrolling up slides both back down
     gsap.to([rnav, railCta], { y: () => (v ? 0 : -rnav.offsetHeight), duration: 0.7, ease: 'power3.inOut', overwrite: 'auto' });
+    rail.classList.toggle('is-compact', !v); // Scroll state: the CTA arrow grows 24 → 32
   }
   ScrollTrigger.create({
     start: 0, end: 'max',
@@ -153,6 +155,7 @@ if (rail && btn && pn) {
   });
 
   btn.addEventListener('click', () => setOpen(true));
+  rail.querySelector('[data-open-menu]')?.addEventListener('click', () => setOpen(true)); // the MENU label opens it too
   closeBtn?.addEventListener('click', () => setOpen(false));
   overlay?.addEventListener('click', () => setOpen(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false); });

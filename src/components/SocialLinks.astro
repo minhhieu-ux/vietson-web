@@ -1,0 +1,18 @@
+---
+/** Zalo · hotline · Facebook icons (Figma 346:8741…, SVGs in public/assets/icons). Used on the rail and in the open menu. */
+import { contact } from '../data/contact';
+import { useTranslations, type Lang } from '../i18n';
+interface Props { lang: Lang; item?: boolean; }
+const { lang, item = false } = Astro.props;
+const t = useTranslations(lang);
+const links = [
+  { href: contact.zalo, label: 'Zalo', icon: 'zalo', ext: true },
+  { href: contact.phoneHref, label: t('menu.call'), icon: 'phone', ext: false },
+  { href: contact.facebook, label: 'Facebook', icon: 'facebook', ext: true },
+];
+---
+{links.map((l) => (
+  <a class="soc wipe" href={l.href} aria-label={l.label} {...(l.ext ? { target: '_blank', rel: 'noopener' } : {})} {...(item ? { 'data-pn-item': '' } : {})}>
+    <img src={`/assets/icons/${l.icon}.svg`} width="28" height="28" alt="" />
+  </a>
+))}

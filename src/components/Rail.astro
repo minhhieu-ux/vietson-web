@@ -1,10 +1,10 @@
 ---
 /**
- * Right rail (Figma Megamenu 323:7017 · Default / Scroll): menu button, vertical nav, language, quote CTA.
+ * Right rail (Figma Megamenu 323:7017 · Default / Scroll): menu button, MENU label, language, Zalo/hotline/Facebook, quote CTA.
  * Flush to the screen edge. Behaviour: src/scripts/site.js (ids #rail, #mbtn, #pn are its hooks).
  */
-import Lines from './Lines.astro';
-import { nav, railTop, railGroup } from '../data/navigation';
+import SocialLinks from './SocialLinks.astro';
+import { nav } from '../data/navigation';
 import { useTranslations, otherLang, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
@@ -17,16 +17,14 @@ const swap = otherLang(lang);
     <svg class="b" viewBox="0 0 48 15.75" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M0 .875h48"/><path pathLength="1" d="M0 14.875h48"/></svg>
   </button>
   <div class="rnav">
-    {railTop.map((k) => <a class="vi" href={nav[k].href[lang]}><span class="vt"><Lines lines={nav[k].rail[lang]} /></span></a>)}
-    <div class="grp">
-      <div>
-        {railGroup.map((k) => <a class="vi" href={nav[k].href[lang]}><span class="vt"><Lines lines={nav[k].rail[lang]} /></span></a>)}
-      </div>
+    <button class="vi rmenu" type="button" data-open-menu aria-controls="pn" aria-label={t('a11y.menuOpen')}><span class="vt">{t('menu.label')}</span></button>
+    <div class="rbot">
       <a class="lang" href={swap.href} lang={swap.lang} hreflang={swap.lang}>{swap.label}</a>
+      <div class="rsoc"><SocialLinks lang={lang} /></div>
     </div>
   </div>
   <a class="cta wipe" href={nav.contact.href[lang]}>
     <span class="vt">{t('cta.railLabel')}</span>
-    <svg class="arw" viewBox="0 0 22.83 22.83" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M.62 22.21 21.57 1.28"/><path pathLength="1" d="M21.95 22.21V2.21A1.33 1.33 0 0 0 20.62.88H.62"/></svg>
+    <svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 19.6V5.4A1.4 1.4 0 0 0 18.4 4H4.4"/></svg>
   </a>
 </nav>

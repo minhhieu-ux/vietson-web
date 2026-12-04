@@ -165,20 +165,25 @@
 }
 .mbtn .b { width: calc(48 * var(--k)); aspect-ratio: 48 / 15.75; overflow: visible; display: block; }
 
-/* vertical nav */
+/* white panel (Default 323:7015): MENU label on top; language + Zalo/hotline/Facebook at the bottom */
 .rnav {
   flex: 1; min-height: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: calc(24 * var(--k)) 0;
+  padding-top: calc(24 * var(--k));
   background: #fff;
 }
-.grp, .grp > div { display: flex; flex-direction: column; align-self: stretch; align-items: stretch; }
-.grp { gap: calc(48 * var(--k)); }
-.grp > div { gap: calc(40 * var(--k)); }
+.rbot { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: calc(24 * var(--k)); }
+.rsoc { display: flex; flex-direction: column; }
+.soc {
+  --wipe: var(--green); /* same fill as the menu / close button */
+  display: grid; place-items: center; height: var(--rail);
+  border-top: 1px solid var(--line);
+}
+.soc img { position: relative; display: block; width: calc(28 * var(--k)); height: calc(28 * var(--k)); }
 
 /* rail item (306:5689): label centred in the white panel, lines flush to the top */
 .vi {
-  position: relative; width: 100%; padding: 0;
+  position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
   display: flex; justify-content: center;
   color: var(--ink); text-decoration: none;
 }
@@ -197,6 +202,7 @@
   writing-mode: vertical-rl; text-align: start; white-space: nowrap;
   font-weight: 500; font-size: calc(18 * var(--k)); line-height: 1.1; letter-spacing: -.18px;
 }
+.rmenu .vt { font-size: calc(20 * var(--k)); letter-spacing: -.2px; text-transform: uppercase; }
 .lang {
   display: block; text-align: center; color: var(--ink); text-decoration: none;
   font-weight: 400; font-size: calc(15 * var(--k)); line-height: 1.1; letter-spacing: -.375px;
@@ -206,7 +212,7 @@
 .cta {
   --wipe: var(--green); --wipe-ink: var(--ink);
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: calc(32 * var(--k));
+  gap: calc(32 * var(--k)); height: calc(255 * var(--k)); /* same block height in all three states */
   padding: calc(24 * var(--k)) calc(8 * var(--k)) calc(16 * var(--k));
   background: var(--blue); color: #fff; text-decoration: none;
 }
@@ -214,7 +220,13 @@
   font-size: calc(20 * var(--k)); letter-spacing: .2px; text-transform: uppercase;
   text-box: trim-both cap alphabetic;
 }
-.arw { display: block; overflow: visible; width: calc(22.83 * var(--k)); height: calc(22.83 * var(--k)); margin: calc(4.6 * var(--k)); }
+/* ↗ arrow, one icon in three sizes: rail 24 (Default) → 32 (Scroll, .is-compact) → open menu 64 */
+.arw {
+  display: block; overflow: visible; flex: none;
+  width: calc(24 * var(--k)); height: calc(24 * var(--k)); stroke-width: 1.5;
+  transition: width .7s var(--ease-out), height .7s var(--ease-out), stroke-width .7s var(--ease-out);
+}
+.rail.is-compact .cta .arw { width: calc(32 * var(--k)); height: calc(32 * var(--k)); stroke-width: 1.3125; } /* 1.75px at 32 */
 
 /* ---------- overlay behind the open menu (whole site) ---------- */
 .menu-overlay {
@@ -311,12 +323,6 @@
   flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
   background: #fff; border-left: 1px solid var(--line);
 }
-.pn-social a {
-  --wipe: var(--green); /* same fill as the menu / close button */
-  display: grid; place-items: center; height: var(--rail);
-  border-top: 1px solid var(--line);
-}
-.pn-social svg { width: calc(28 * var(--k)); height: calc(28 * var(--k)); }
 
 /* bottom: quote CTA, full panel width (446 + 80), blue */
 .pn-cta {
@@ -328,7 +334,7 @@
   background: var(--blue); color: #fff; text-decoration: none;
   font-weight: 600; font-size: calc(24 * var(--k)); line-height: 1.1; letter-spacing: -.24px; white-space: nowrap;
 }
-.pn-cta .arw { align-self: flex-end; margin: calc(4.6 * var(--k)) calc(28.6 * var(--k)); }
+.pn-cta .arw { align-self: flex-end; width: calc(64 * var(--k)); height: calc(64 * var(--k)); stroke-width: .65625; margin-right: calc(8 * var(--k)); } /* 64px, 1.75px stroke, centred in the 80 column */
 
 /* ---------- icon motion: strokes erase forward, then redraw (c2mtl style) ----------
    Icon paths carry pathLength="1", so a dash of 1 is the whole stroke. */
