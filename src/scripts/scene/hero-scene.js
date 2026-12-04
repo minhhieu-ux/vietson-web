@@ -6,7 +6,7 @@
 //   scroll 0 → 55% of .track : crane swings to the building and seats the last girder (turns green #59B956).
 //   57 → 77%  : hook lets go, green fades back to steel, crane swings home (60 → 80%).
 //   62 → 100% : camera pulls back to a frontal elevation; crane fades out (gone by ~83%).
-//   section 2 : canvas is pushed up slightly and fades as section 2 slides over (parallax).
+//   section 2 : canvas is pushed up slightly while section 2 rises; home.js hides it once the steps cover the screen.
 //
 // Look: single sky colour #02172A, steel #4f7298 under a soft key light, building on a plinth. Background, not focus.
 //
@@ -24,6 +24,8 @@ const LK_ = SCENE.look; // look upgrade settings (see config.look)
 /**
  * @param {{ canvas: HTMLCanvasElement, track: HTMLElement, section2: HTMLElement }} els
  */
+const MAX_DPR = 1.5; // perf: caps the canvas resolution on retina/4K screens (the scene is a background)
+
 export function initHeroScene({ canvas, track, section2 }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
@@ -31,12 +33,13 @@ export function initHeroScene({ canvas, track, section2 }) {
   const exportMode = __VS_EXPORT__ && new URLSearchParams(location.search).has('export'); // never in production
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: exportMode }); }
   catch (err) { console.warn('[hero-scene] WebGL unavailable, showing the static background instead.', err); canvas.style.display = 'none'; window.__vsContentIn = true; document.dispatchEvent(new Event('vs:content-in')); return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
   // no "Save image as…" / drag-out of the canvas
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('dragstart', (e) => e.preventDefault());
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // perf: sun + building are static; frame() asks for an update only when the crane/beam moves
 
   const scene = new THREE.Scene();
   const HORIZON = new THREE.Color(C.sky);
@@ -284,10 +287,16 @@ export function initHeroScene({ canvas, track, section2 }) {
   const skyTexture = scene.background;
   function frame(now) {
     // canvas fully covered by section 2 (autoAlpha 0 → visibility hidden): skip the GPU work
-    if (!still && introDone && cv.style.visibility === 'hidden') { requestAnimationFrame(frame); return; }
+    if (!still && introDone && cv.style.visibility === 'hidden') { needFirst = true; return; }
+    // menu open: the scene sits blurred under the overlay, nothing to redraw (the slide is a CSS transform)
+    if (!still && introDone && document.body.classList.contains('menu-open')) { needFirst = true; return; }
     const tt = now / 1000;
     if (still) sp = still.sp;
-    else sp += (scrollP() - sp) * (reduce ? 1 : S.followSmoothing); // ScrollSmoother already eases the scroll
+    else { // frame-rate independent follow (same feel at 60 and 120 Hz); ScrollSmoother already eases the scroll
+      const dt = lastT < 0 ? 1 / 60 : Math.min(0.1, tt - lastT);
+      sp += (scrollP() - sp) * (reduce ? 1 : 1 - Math.pow(1 - S.followSmoothing, dt * 60));
+    }
+    lastT = tt;
     const p = pose(sp);
     applyLook(lookAt(sp));
     if (t0 < 0) t0 = tt;
@@ -349,10 +358,22 @@ export function initHeroScene({ canvas, track, section2 }) {
     lastM.color.copy(STEEL).lerp(ACC, g); lastM.emissive.copy(ACC).multiplyScalar(MT.lastBeamGlow * g);
     camera.position.set(tgt.x + Math.cos(ang) * rad, hgt, tgt.z + Math.sin(ang) * rad);
     camera.lookAt(tgt);
-    renderer.render(scene, camera);
-    requestAnimationFrame(frame);
+    // render on demand: skip the GPU work when nothing on screen changed (idle hero, between wheel ticks)
+    const objSig = [beam.position.x, beam.position.y, beam.position.z, beam.rotation.y, hook.position.x, hook.position.y, hook.position.z,
+      slew.rotation.y, nearBeam.position.x, nearBeam.position.y, nearBeam.position.z, show, g];
+    const camSig = [camera.position.x, camera.position.y, camera.position.z, tgt.x, tgt.y, tgt.z];
+    const objMoved = changed(objSig, lastObj), camMoved = changed(camSig, lastCam);
+    if (still || !introDone || craneIntro || objMoved || camMoved || needFirst) {
+      if (still || !introDone || craneIntro || objMoved || needFirst) renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      needFirst = false;
+    }
+    lastObj = objSig; lastCam = camSig;
   }
-  requestAnimationFrame(frame);
+  let lastT = -1, lastObj = [], lastCam = [], needFirst = true;
+  const changed = (a, b) => a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
+  addEventListener('resize', () => { needFirst = true; });
+  gsap.ticker.add((time) => frame(time * 1000));
 
   // ---------- still frames for UI assets (used by export-panel.js on ?export) ----------
   const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -371,7 +392,7 @@ export function initHeroScene({ canvas, track, section2 }) {
     await nextFrame(); await nextFrame(); await nextFrame();
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
     still = null; scene.background = skyTexture; renderer.setClearColor(0x000000, 1);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); resize();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR)); resize();
     return blob;
   }
   return { capture, stills: Object.keys(STILLS) };

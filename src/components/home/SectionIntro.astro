@@ -31,6 +31,8 @@ const stats = [
 ];
 ---
 <section class="s2" id="section-2" aria-labelledby="s2-title" data-theme="light">
+  <!-- stepped top edge (home.js): 5 columns; the outer two stay with the section, the middle three run ahead (parallax) -->
+  <div class="s2-steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="s2-row">
     <div class="s2-left" data-s2-sticky>
       <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
@@ -86,11 +88,17 @@ const stats = [
     --s2-top: 120px; /* sticky offset: logo inset 24 + shrunk logo 48 + 48 air */
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
-    background: #f0f1f2; color: var(--ink); font-family: var(--font);
+    --s2-bg: #f0f1f2; --band: 36vh; /* empty top band where the steps play */
+    background: linear-gradient(to bottom, transparent var(--band), var(--s2-bg) var(--band)); /* band is filled by the steps */
+    color: var(--ink); font-family: var(--font);
     /* top band = transition zone: the stepped mask (home.js) cuts at most ~35vh deep, so the content starts below it */
     padding: calc(36vh + 24px) calc(var(--rail) + 24px) 24px 24px;
   }
   .s2 p, .s2 ul { margin: 0; }
+  /* steps: plain blocks moved with transform only (composited, no repaint while scrolling) */
+  .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 35vh); display: flex; pointer-events: none; }
+  .s2-steps span { flex: 1; height: 100%; background: var(--s2-bg); will-change: transform; }
+  .s2-row { position: relative; z-index: 1; }
   .s2 ul { list-style: none; padding: 0; }
   .s2-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; }
 

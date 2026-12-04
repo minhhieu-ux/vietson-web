@@ -6,6 +6,8 @@ import { ScrollSmoother } from 'gsap/ScrollSmoother';
 import { SplitText } from 'gsap/SplitText';
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText);
+// mobile: showing/hiding the URL bar must not re-layout every trigger (and re-size the canvas)
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 // a reload always starts the page from the top (its default state), never at the old scroll position
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -24,7 +26,7 @@ export function getSmoother() {
   if (smoother !== undefined) return smoother;
   smoother = prefersReducedMotion() || !document.getElementById('smooth-wrapper')
     ? null
-    : ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.2, smoothTouch: 0.1, effects: false });
+    : ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1, smoothTouch: 0.1, effects: false });
   return smoother;
 }
 
@@ -33,7 +35,8 @@ export function lockScroll(locked) {
   document.documentElement.style.overflow = locked ? 'hidden' : '';
   if (locked) scrollTo(0, 0);
   getSmoother()?.paused(locked);
-  if (!locked) ScrollTrigger.refresh();
+  // deferred: a full refresh right at unlock would land on the visitor's first wheel tick (first-scroll hitch)
+  if (!locked) setTimeout(() => ScrollTrigger.refresh(), 300);
 }
 
 export { gsap, ScrollTrigger, SplitText };

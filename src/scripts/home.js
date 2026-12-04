@@ -79,7 +79,7 @@ if (fp && fpTrack) {
   // (it comes back at the very top)
   const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
   const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 16, duration: 0.5, ease: 'power3.inOut', paused: true });
-  let gone = false, sdGone = false, slot = 0;
+  let gone = false, sdGone = false, slot = 0, lastRestart = 0;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
     onUpdate: (self) => {
@@ -88,11 +88,13 @@ if (fp && fpTrack) {
       // so a project the timer brought in stays until the visitor scrolls into another stretch)
       const s = Math.min(COUNT - 1, Math.floor((p / END) * COUNT));
       if (s !== slot) { slot = s; show(s); }
-      if (auto.progress() > 0) restartAuto();
+      // the auto-advance timer restarts on scroll, at most every 250ms (not on every scroll frame)
+      const now = performance.now();
+      if (auto.progress() > 0 && now - lastRestart > 250) { lastRestart = now; restartAuto(); }
       const g = p >= END;
       if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; }
       const sg = self.scroll() - self.start > 8;
-      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); }
+      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); sdown.classList.toggle('is-off', sg); }
     },
   });
 
@@ -114,47 +116,34 @@ if (fp && fpTrack) {
   }
 }
 
-// section 2 rises over the hero through a stepped mask: 5 columns like the 5 bays of the building,
-// the middle one first (3 · 4 · 5 · 4 · 3 silhouette), the outer ones later and faster, all level at the end.
-// Driven straight by the (smoothed) scroll position, like bfv-bp.webflow.io: no extra per-frame easing.
-// The steps only ever cut into the empty band at the top of the section (SectionIntro.astro), never the content.
+// section 2 rises over the hero with a stepped top edge (pattern of primeasialeather.com): 5 columns like the 5 bays
+// of the building. The two outer columns stay with the section; the middle three run ahead of it (parallax, the
+// centre most: 3 · 4 · 5 · 4 · 3 silhouette) and close up into a straight edge when the section top reaches the top
+// of the screen. Columns are .s2-steps spans moved with transform only, so scrolling never repaints the section.
 const s2 = document.querySelector('.s2');
-if (s2 && !prefersReducedMotion()) {
-  const COLS = 5;
-  const START = [0.2, 0.1, 0, 0.1, 0.2];   // when each column starts to rise (share of the transition)
-  const DUR = [0.8, 0.9, 1, 0.9, 0.8];     // how long it takes: all reach the top at the very end
-  const EXTRA = 0.3;                          // scroll after the section top reaches the top of the screen (× vh)
-  const BAND = 0.35;                          // deepest step allowed (× vh): the empty band above the content
-  const ease = gsap.parseEase('power2.inOut');
+const steps = s2 ? [...s2.querySelectorAll('.s2-steps span')] : [];
+if (s2 && steps.length && !prefersReducedMotion()) {
+  const LEAD = [0, 0.55, 1, 0.55, 0]; // how far each column runs ahead, as a share of AHEAD
+  const AHEAD = 0.35;                 // the furthest lead (× viewport height); matches the extra height in .s2-steps
   const scene = document.getElementById('scene');
-  let covered = false, p = 0;
+  let covered = false;
   const setCovered = (v) => { // the 3D stays visible through every gap until the steps have fully covered it
     if (v === covered || !scene) return;
     covered = v;
     scene.style.visibility = v ? 'hidden' : ''; // hidden also pauses the render loop (hero-scene.js)
   };
-  const draw = () => {
-    if (p >= 1) { s2.style.clipPath = 'none'; setCovered(true); return; }
-    setCovered(false);
-    const W = s2.offsetWidth, H = s2.offsetHeight, vh = innerHeight;
-    const cov = (i) => ease(Math.min(1, Math.max(0, (p - START[i]) / DUR[i]))); // 0 → 1 progress of a column
-    const lead = cov(2);
-    const pts = [`0px ${H}px`];
-    for (let i = 0; i < COLS; i++) {
-      // how far this column's edge trails the middle one (= the section top), in section coordinates
-      const top = Math.min(vh * BAND, Math.max(0, vh * (lead - cov(i))));
-      pts.push(`${(i * W) / COLS}px ${top}px`, `${((i + 1) * W) / COLS}px ${top}px`);
-    }
-    pts.push(`${W}px ${H}px`);
-    s2.style.clipPath = `polygon(${pts.join(', ')})`;
+  const setY = steps.map((el) => gsap.quickSetter(el, 'y', 'px'));
+  let vh = innerHeight;
+  const draw = (p) => {
+    const left = (1 - p) * AHEAD * vh;
+    setY.forEach((set, i) => set(-LEAD[i] * left));
+    setCovered(p >= 1);
   };
   ScrollTrigger.create({
-    trigger: s2, start: 'top bottom', end: () => `top ${-EXTRA * 100}%`,
-    onUpdate: (self) => { p = self.progress; draw(); },
-    onRefresh: (self) => { p = self.progress; draw(); },
+    trigger: s2, start: 'top bottom', end: 'top top',
+    onUpdate: (self) => draw(self.progress),
+    onRefresh: (self) => { vh = innerHeight; draw(self.progress); },
   });
-  addEventListener('resize', draw);
-  draw();
 }
 
 initSection2();

@@ -106,7 +106,7 @@ export const SCENE = {
     blend: { start: 0, end: 0.45 }, // linear, so the brightening is even (ends just before the beam seats at 0.55)
   },
 
-  // Section 2 is revealed through a stepped mask (home.js); behind it the canvas is pushed up slightly
+  // Section 2 rises with a stepped top edge (home.js); behind it the canvas is pushed up slightly
   // for depth and only fades once the steps have covered the screen.
-  section2: { pushUpPercent: -6, scrub: 0.6, end: 'top -30%', fadeStart: 'top -26%' }, // end matches home.js FLOOD
+  section2: { pushUpPercent: -6, scrub: 0.6, end: 'top top', fadeStart: 'top 4%' }, // end = when home.js closes the steps
 };

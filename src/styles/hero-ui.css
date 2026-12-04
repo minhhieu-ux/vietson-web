@@ -23,7 +23,7 @@
 }
 
 /* ---------- logo ---------- */
-/* 50vw on the hero; site.js scales it down to 64px tall over the first 800px of scroll */
+/* 50vw on the hero; site.js scales it down to 48px tall over the first 800px of scroll */
 .logo {
   position: fixed; z-index: 6; left: var(--pad); top: var(--pad);
   display: block; width: max(200px, 50vw);
@@ -111,6 +111,7 @@
 .sdown path, .fp-arrow path { stroke-dasharray: 1; }
 .sdown path { animation: redraw-loop 2.4s var(--ease-out) infinite; }
 .sdown path + path { animation-delay: .12s; }
+.sdown.is-off path { animation-play-state: paused; } /* perf: no repaint loop once the scroll hint has gone */
 @keyframes redraw-loop {
   0%      { stroke-dashoffset: 0; }
   30%     { stroke-dashoffset: -1; }
