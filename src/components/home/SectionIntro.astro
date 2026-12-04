@@ -35,7 +35,10 @@ const stats = [
   <div class="s2-steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="s2-row">
     <div class="s2-left" data-s2-sticky>
-      <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <div class="s2-head">
+        <p class="s2-mono" data-s2-fade>{t('s2.label')}</p>
+        <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      </div>
 
       <div class="s2-clients" aria-label={t('s2.clients')} role="group">
         <ul class="s2-stairs" data-s2-stairs>
@@ -85,7 +88,7 @@ const stats = [
   .s2 {
     --display: 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
     --display-mono: 'BT Steinhart SemiBold Mono', 'BT Steinhart Mono', 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif; /* SemiBold Mono is its own family name */
-    --s2-top: 120px; /* sticky offset: logo inset 24 + shrunk logo 48 + 48 air */
+    --s2-top: 136px; /* sticky offset (Figma 341:8384): logo inset 24 + shrunk logo 48 + 64 air */
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
     --s2-bg: #f0f1f2; --band: 36vh; /* empty top band where the steps play */
@@ -118,7 +121,7 @@ const stats = [
 
   .s2-title {
     margin: 0; font-family: var(--display); font-weight: 700; text-transform: uppercase;
-    font-size: clamp(40px, 3.75vw, 72px); line-height: 1.2; letter-spacing: -.025em;
+    font-size: clamp(36px, 3.33vw, 64px); line-height: 1.2; letter-spacing: -.025em;
   }
   @media (min-width: 601px) { .s2-title { white-space: nowrap; } } /* the three lines never wrap */
 
