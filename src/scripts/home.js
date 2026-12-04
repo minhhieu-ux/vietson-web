@@ -141,7 +141,9 @@ if (s2 && !prefersReducedMotion()) {
     const W = s2.offsetWidth, H = s2.offsetHeight, vh = innerHeight;
     const pts = [`0px ${H}px`];
     for (let i = 0; i < COLS; i++) {
-      const top = Math.max(0, vh * (t - cur[i])); // section coordinates (section top sits at screen y vh·(1−t))
+      // section coordinates (section top sits at screen y vh·(1−t)); never deeper than the transition band
+      // at the top of section 2 (36vh, SectionIntro.astro), so the steps never cover the content
+      const top = Math.min(vh * 0.35, Math.max(0, vh * (t - cur[i])));
       pts.push(`${(i * W) / COLS}px ${top}px`, `${((i + 1) * W) / COLS}px ${top}px`);
     }
     pts.push(`${W}px ${H}px`);
