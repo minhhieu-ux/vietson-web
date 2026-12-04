@@ -1,37 +1,37 @@
 // Section motion (markup hooks: data-heading, data-s2-* in SectionIntro.astro).
-// Headings [data-heading]: every line rises out of its own mask with a slight sideways slide, alternating
-// direction, scrubbed with the scroll (pattern of leoparpeix.com). Applies to every section heading.
+// Headings [data-heading] and the milestone numbers use revealText (pattern of edifis.ca).
 // The rest of section 2 reveals once as it comes in, independent of the stepped transition.
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from './gsap-setup.js';
 
-export function initHeadings(root = document) {
-  root.querySelectorAll('[data-heading]').forEach((el) => {
-    const split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'h-line' });
-    gsap.fromTo(split.lines,
-      { yPercent: 130, xPercent: (i) => (i % 2 ? -5 : 5) },
-      {
-        yPercent: 0, xPercent: 0, ease: 'power2.out', stagger: 0.12,
-        scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 55%', scrub: 0.4 },
-      });
+// Text reveal (edifis.ca): per line a primary block scales in from the left (power4.inOut, 1s), flips its origin
+// and scales out to the right while the letters appear and spread from bunched-up (−1.4em × share) to their place.
+// Lines follow each other by 0.1s; the whole thing runs at 1.25× speed.
+export function revealText(el, { replay = false, start = 'top 90%' } = {}) {
+  const split = SplitText.create(el, { type: 'lines,chars', linesClass: 'fx-line', charsClass: 'fx-char' });
+  const tl = gsap.timeline({ paused: true }).timeScale(1.25);
+  split.lines.forEach((line, i) => {
+    const forme = document.createElement('span');
+    forme.className = 'fx-forme'; forme.setAttribute('aria-hidden', 'true');
+    line.prepend(forme);
+    const chars = split.chars.filter((c) => line.contains(c));
+    const o = 0.1 * i;
+    gsap.set(chars, { autoAlpha: 0 });
+    tl.set(forme, { transformOrigin: '0% 0%' }, o)
+      .to(forme, { scaleX: 1, ease: 'power4.inOut', duration: 1 }, o)
+      .set(forme, { transformOrigin: '100% 0%' }, o + 1)
+      .set(chars, { autoAlpha: 1 }, o + 1)
+      .to(forme, { scaleX: 0, ease: 'power4.inOut', duration: 1 }, o + 1);
+    chars.forEach((c, n) => tl.fromTo(c, { x: `${(-1.4 * n) / chars.length}em` }, { x: 0, duration: 1.4, ease: 'power2.out' }, o + 1));
   });
+  const reset = () => { tl.pause(0); gsap.set(split.chars, { autoAlpha: 0 }); };
+  ScrollTrigger.create(replay
+    ? { trigger: el, start: 'top bottom', end: 'bottom top', onEnter: () => tl.restart(), onEnterBack: () => tl.restart(), onLeave: reset, onLeaveBack: reset }
+    : { trigger: el, start, once: true, onEnter: () => tl.play() });
+  return tl;
 }
 
-// numbers count up once: data-count (target), data-suffix (text after it), data-thousands (separator)
-function countUp(el) {
-  const to = Number(el.dataset.count), suffix = el.dataset.suffix || '', sep = el.dataset.thousands || '';
-  const fmt = (n) => {
-    const s = String(Math.round(n));
-    return (sep ? s.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : s) + suffix;
-  };
-  const o = { n: 0 };
-  el.textContent = fmt(0);
-  // plays every time the number comes into view (from below or from above)
-  const tween = gsap.to(o, { n: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out', paused: true, onUpdate: () => { el.textContent = fmt(o.n); } });
-  ScrollTrigger.create({
-    trigger: el, start: 'top bottom', end: 'bottom top',
-    onEnter: () => tween.restart(), onEnterBack: () => tween.restart(),
-    onLeave: () => { tween.pause(0); el.textContent = fmt(0); }, onLeaveBack: () => { tween.pause(0); el.textContent = fmt(0); },
-  });
+export function initHeadings(root = document) {
+  root.querySelectorAll('[data-heading]').forEach((el) => revealText(el));
 }
 
 export function initSection2() {
@@ -83,7 +83,7 @@ export function initSection2() {
     s2.querySelectorAll('.s2-line').forEach((line) => {
       gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top bottom', once: true } });
     });
-    s2.querySelectorAll('[data-count]').forEach(countUp);
+    s2.querySelectorAll('.s2-num').forEach((el) => revealText(el, { replay: true }));
     s2.querySelectorAll('.s2-stat-label').forEach((el) => {
       gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top bottom', once: true } });
     });

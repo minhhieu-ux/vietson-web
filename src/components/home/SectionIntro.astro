@@ -67,7 +67,7 @@ const stats = [
           {stats.map((s) => (
             <li class="s2-stat">
               <span class="s2-line" aria-hidden="true"></span>
-              <p class="s2-num"><span data-count={s.count} data-thousands={s.thousands || ''}>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p>
+              <p class="s2-num"><span>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p>
               <p class="s2-stat-label">{s.label}</p>
             </li>
           ))}
