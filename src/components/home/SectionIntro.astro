@@ -5,7 +5,7 @@
  * Right: intro + "Tất cả dự án →", then the milestones list.
  * It rises over the hero through the stepped mask in home.js (the section itself is .s2); the top band of
  * the section is left empty for that transition. Motion: src/scripts/section2.js.
- * Headline font: "Dinh Tuong" from the design, falling back to Be Vietnam Pro until the web font is added.
+ * Fonts (Figma 362:1250): headline "BT Steinhart" Bold, numbers "BT Steinhart" Bold Mono — Be Vietnam Pro until the web fonts are added.
  */
 import { nav } from '../../data/navigation';
 import { useTranslations, type Lang } from '../../i18n';
@@ -20,12 +20,14 @@ const clients = [
   [{ name: 'Sabeco', src: 'sabeco.svg', w: 33.6 }, { name: 'Thaco', src: 'thaco.svg', w: 61.1 }],
   [{ name: 'Co.opmart', src: 'coopmart.svg', hover: 'coopmart-white.svg', w: 49.3 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 65.8 }, { name: 'GO!', src: 'go.svg', w: 37.2 }],
 ];
-// count-up values (data-count) with the text shown around the number
+// count-up values (data-count); acc = green accent after the number, unit = plain text after it (Figma 362:1250)
+const sep = lang === 'vi' ? '.' : ',';
 const stats = [
-  { count: 20, suffix: '+', label: t('s2.stat1') },
-  { count: 46, suffix: '', label: t('s2.stat2') },
-  { text: t('s2.stat3n'), count: 3, label: t('s2.stat3') },
-  { count: 2000, suffix: '', label: t('s2.stat4'), thousands: lang === 'vi' ? '.' : ',' },
+  { count: 20, acc: '+', label: t('s2.stat1') },
+  { count: 46, acc: '+', label: t('s2.stat2') },
+  { count: 3, unit: t('s2.stat3u'), label: t('s2.stat3') },
+  { count: 2000, thousands: sep, label: t('s2.stat4') },
+  { count: 2000, thousands: sep, acc: 'k', label: t('s2.stat5') },
 ];
 ---
 <section class="s2" id="section-2" aria-labelledby="s2-title" data-theme="light">
@@ -65,9 +67,7 @@ const stats = [
           {stats.map((s) => (
             <li class="s2-stat">
               <span class="s2-line" aria-hidden="true"></span>
-              <p class="s2-num" data-count={s.count} data-suffix={s.text ? s.text.replace(String(s.count), '') : s.suffix} data-thousands={s.thousands || ''}>
-                {s.text ?? (s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count) + (s.suffix ?? '')}
-              </p>
+              <p class="s2-num"><span data-count={s.count} data-thousands={s.thousands || ''}>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p>
               <p class="s2-stat-label">{s.label}</p>
             </li>
           ))}
@@ -81,7 +81,8 @@ const stats = [
 <style>
   /* sizes follow the 1920px-wide Figma frame (362:1250), scaled with the viewport width, capped at the Figma values */
   .s2 {
-    --display: 'Dinh Tuong', 'Be Vietnam Pro', system-ui, sans-serif;
+    --display: 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
+    --display-mono: 'BT Steinhart Mono', 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
     --s2-top: 136px; /* sticky offset: logo inset 24 + shrunk logo 64 + 48 air */
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
@@ -108,8 +109,8 @@ const stats = [
   }
 
   .s2-title {
-    margin: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase;
-    font-size: clamp(40px, 3.75vw, 72px); line-height: 1.05; letter-spacing: -.025em;
+    margin: 0; font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(40px, 3.75vw, 72px); line-height: 1.2; letter-spacing: -.025em;
   }
   @media (min-width: 601px) { .s2-title { white-space: nowrap; } } /* the three lines never wrap */
 
@@ -154,9 +155,10 @@ const stats = [
   .s2-stat-end { padding: 0; }
   .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #c9ced3; transform-origin: 0 50%; }
   .s2-num {
-    font-family: var(--display); font-weight: 600; text-transform: uppercase; white-space: nowrap;
-    font-size: clamp(56px, 7.08vw, 136px); line-height: 1; letter-spacing: -.025em; font-variant-numeric: tabular-nums;
+    font-family: var(--display-mono); font-weight: 700; white-space: nowrap;
+    font-size: clamp(56px, 7.29vw, 140px); line-height: 1.2; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
   }
+  .s2-acc { color: #59b956; }
   .s2-stat-label { font-weight: 700; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
 
   @media (max-width: 900px) {
