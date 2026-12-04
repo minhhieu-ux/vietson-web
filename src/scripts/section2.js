@@ -4,7 +4,7 @@
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from './gsap-setup.js';
 
 // Text reveal (edifis.ca): per line a primary block scales in from the left (power4.inOut, 1s), flips its origin
-// and scales out to the right; once it has fully left, the text wipes in from the left the same way.
+// and scales out to the right; once it has fully left, the text wipes in quickly from the left (0.55s, power3.out).
 // Lines follow each other by 0.1s; the whole thing runs at 1.25× speed.
 export function revealText(el, { start = 'top 90%' } = {}) {
   const split = SplitText.create(el, { type: 'lines', linesClass: 'fx-line' });
@@ -24,8 +24,8 @@ export function revealText(el, { start = 'top 90%' } = {}) {
       .to(forme, { scaleX: 1, ease: 'power4.inOut', duration: 1 }, o)
       .set(forme, { transformOrigin: '100% 0%' }, o + 1)
       .to(forme, { scaleX: 0, ease: 'power4.inOut', duration: 1 }, o + 1)
-      .fromTo(text, { clipPath: hidden }, { clipPath: shown, ease: 'power4.inOut', duration: 1, immediateRender: false }, o + 2)
-      .set(text, { clipPath: 'none' }, o + 3);
+      .fromTo(text, { clipPath: hidden }, { clipPath: shown, ease: 'power3.out', duration: 0.55, immediateRender: false }, o + 2)
+      .set(text, { clipPath: 'none' }, o + 2.55);
   });
   ScrollTrigger.create({ trigger: el, start, once: true, onEnter: () => tl.play() });
   return tl;
