@@ -138,8 +138,15 @@ const stats = [
   .s2-logo-hover { position: absolute; inset: 0; height: 100% !important; opacity: 0; }
   /* hover: primary fill wipes in (global .wipe), logo turns white — Vingroup / Co.opmart swap to drawn white versions
      (Figma 364:2509) so their cut-outs stay visible; the others just go white */
-  .s2-cell { --wipe: var(--blue); position: relative; transition: border-color .5s var(--ease-out); }
-  .s2-cell:hover { z-index: 1; border-color: var(--blue); }
+  /* hover (Figma 368:2511, Variant2): primary fill + a notch cut out of the top-right corner (28 × 72 of the 298 × 170 cell) */
+  .s2-cell {
+    --wipe: var(--blue); --cx: 0%; --cy: 0%; position: relative;
+    clip-path: polygon(0 0, calc(100% - var(--cx)) 0, calc(100% - var(--cx)) var(--cy), 100% var(--cy), 100% 100%, 0 100%);
+    transition: border-color .5s var(--ease-out), --cx .5s var(--ease-out), --cy .5s var(--ease-out);
+  }
+  .s2-cell:hover { z-index: 1; border-color: var(--blue); --cx: 9.4%; --cy: 42.4%; }
+  @property --cx { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+  @property --cy { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
   .s2-cell:hover .s2-logo img:only-child { filter: brightness(0) invert(1); }
   .s2-cell:hover .s2-logo img:first-child:not(:only-child) { opacity: 0; }
   .s2-cell:hover .s2-logo-hover { opacity: 1; }
