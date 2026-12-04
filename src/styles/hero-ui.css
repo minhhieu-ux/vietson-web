@@ -14,6 +14,7 @@
   --pad: 24px;                     /* logo inset */
   --rail: calc(80 * var(--k));     /* rail width = menu button size */
   --line: #e5e9ec;                 /* hairlines inside the open menu */
+  --divider: #c9ced3;              /* color/border/divider (Figma) */
   --ease-out: cubic-bezier(.19, 1, .22, 1);     /* expo-out: things arriving */
   --ease-wipe-out: cubic-bezier(1, 0, .25, .995); /* things leaving */
 }
@@ -177,6 +178,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding-top: calc(24 * var(--k));
   background: #fff;
+  box-shadow: inset 1px 0 0 var(--divider); /* left stroke only, so the white panel stays visible on white sections */
 }
 .rbot { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: calc(24 * var(--k)); }
 .rsoc { display: flex; flex-direction: column; }
