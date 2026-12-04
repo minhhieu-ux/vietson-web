@@ -35,10 +35,9 @@ if (fp && fpTrack) {
 
   for (let i = 1; i < COUNT; i++) gsap.set(lines(i), { yPercent: 110 });
   let cur = 0;
-  const show = (next) => {
+  const show = (next, dir = next > cur ? 1 : -1) => {
     if (next === cur) return;
-    restartAuto();
-    const prev = cur, dir = next > prev ? 1 : -1;
+    const prev = cur;
     cur = next;
     if (links[next]) card.href = links[next];
     redrawArrow();
@@ -64,41 +63,44 @@ if (fp && fpTrack) {
       { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1, ease: 'power3.inOut' });
   };
 
-  // no scrolling for 5 s → the next project comes in on its own (loops 01 → 02 → 03 → 01).
-  // The timer IS the progress bar: the current segment fills over AUTO seconds, earlier ones stay full.
-  const AUTO = 5;
+  // Progress bar (Figma 379:10227) = one continuous position P in [0, COUNT): segment i is filled by P − i (0…1),
+  // the project shown is floor(P). Scrolling moves P with the scroll (fast scroll = fast bar, scrolling up runs it
+  // back); when the page is still, P autoplays at one project per AUTO seconds. Past COUNT it wraps to 0, so the
+  // bars empty again: 1 → 1·2 → 1·2·3 → 1 …
+  const AUTO = 5;           // seconds per project while autoplaying
+  const IDLE = 0.2;         // seconds without scroll before autoplay takes over again
   const fills = [...fp.querySelectorAll('.fp-fill')];
-  const auto = gsap.to({}, { duration: AUTO, ease: 'none', paused: true,
-    onUpdate: () => { if (fills[cur]) gsap.set(fills[cur], { scaleX: auto.progress() }); },
-    onComplete: () => {
-      const busy = gone || document.body.classList.contains('menu-open') || document.hidden;
-      if (busy) restartAuto(); else show((cur + 1) % COUNT);
-    },
+  let P = 0, started = false, lastScroll = -1, lastP = 0;
+  const paint = () => fills.forEach((f, i) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, P - i))})`; });
+  const move = (dP) => {
+    const prevSlot = Math.floor(P);
+    P = (((P + dP) % COUNT) + COUNT) % COUNT;
+    const slot = Math.floor(P);
+    if (slot !== prevSlot) show(slot, dP > 0 ? 1 : -1);
+    paint();
+  };
+  gsap.ticker.add((time, dtMs) => {
+    if (!started || reduce || gone || document.hidden || document.body.classList.contains('menu-open')) return;
+    if (lastScroll >= 0 && time - lastScroll < IDLE) return; // the visitor is scrolling: the scroll drives the bar
+    move(Math.min(dtMs, 100) / 1000 / AUTO);
   });
-  function restartAuto() {
-    fills.forEach((f, i) => gsap.set(f, { scaleX: i < cur ? 1 : 0 }));
-    auto.restart();
-  }
-  const startAuto = () => restartAuto();
+  const startAuto = () => { started = true; };
   if (window.__vsContentIn || !document.getElementById('scene') || reduce) startAuto();
   else document.addEventListener('vs:content-in', startAuto, { once: true });
+  paint();
 
   // the strip leaves once the crane is leaving; the scroll hint has done its job on the first scroll
   // (it comes back at the very top)
   const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
   const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 16, duration: 0.5, ease: 'power3.inOut', paused: true });
-  let gone = false, sdGone = false, slot = 0, lastRestart = 0;
+  let gone = false, sdGone = false;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
     onUpdate: (self) => {
       const p = self.progress;
-      // scrolling picks the project for that stretch of the story (only when the stretch changes,
-      // so a project the timer brought in stays until the visitor scrolls into another stretch)
-      const s = Math.min(COUNT - 1, Math.floor((p / END) * COUNT));
-      if (s !== slot) { slot = s; show(s); }
-      // the auto-advance timer restarts on scroll, at most every 250ms (not on every scroll frame)
-      const now = performance.now();
-      if (auto.progress() > 0 && now - lastRestart > 250) { lastRestart = now; restartAuto(); }
+      // scrolling drives the bar: the strip's stretch of the story (0 → END) is one full round of COUNT projects
+      if (started && p < END) { move(((Math.min(p, END) - lastP) / END) * COUNT); lastScroll = gsap.ticker.time; }
+      lastP = Math.min(p, END);
       const g = p >= END;
       if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; }
       const sg = self.scroll() - self.start > 8;
