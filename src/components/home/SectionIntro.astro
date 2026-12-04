@@ -45,8 +45,11 @@ const projectsHref = nav.projects.href[lang];
   .s2 {
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
+    scroll-margin-top: -36vh;
     background: #f0f1f2; color: var(--ink); font-family: var(--font);
-    padding: 24px 24px calc(472 / 2039 * 100vw);
+    /* top band = transition zone: the stepped mask (home.js) cuts at most ~30vh deep (+ inertia),
+       so the content starts below it and is never covered by the steps */
+    padding: calc(36vh + 24px) 24px calc(472 / 2039 * 100vw);
   }
   .s2 p { margin: 0; }
   .s2-top { display: flex; justify-content: space-between; gap: 40px; }
