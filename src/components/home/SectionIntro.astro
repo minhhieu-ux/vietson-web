@@ -138,7 +138,7 @@ const stats = [
       calc(100% - var(--nx)) 100%, 0 100%, 0 var(--ny), var(--nx) var(--ny));
     transition: color .6s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
   }
-  .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; }
+  .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; color: var(--wipe-ink); } /* scoped .s2-btn colour outranks the global .wipe:hover */
   .s2-btn span, .s2-btn-arrow { position: relative; }
   .s2-btn-arrow { flex: none; transition: transform .5s var(--ease-out); }
   .s2-btn:hover .s2-btn-arrow, .s2-btn:focus-visible .s2-btn-arrow { transform: translateX(4px); }
