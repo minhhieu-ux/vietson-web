@@ -73,7 +73,7 @@ export const SCENE = {
     craneReturnStart: 0.6, craneReturnLength: 0.2, // crane swings back to rest
     zoomStart: 0.62, zoomLength: 0.38,             // camera pulls back to the frontal elevation
     craneFadeStart: 0.1, craneFadeLength: 0.5,     // in zoom progress (0 → 1), not page progress
-    followSmoothing: 0.35,   // 0..1 per frame; 1 = no lag (ScrollSmoother already eases scroll)
+    followSmoothing: 0.5,    // 0..1 per 60Hz frame; 1 = no lag (ScrollSmoother already eases scroll)
   },
 
   camera: {

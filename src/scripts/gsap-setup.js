@@ -26,7 +26,7 @@ export function getSmoother() {
   if (smoother !== undefined) return smoother;
   smoother = prefersReducedMotion() || !document.getElementById('smooth-wrapper')
     ? null
-    : ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1, smoothTouch: 0.1, effects: false });
+    : ScrollSmoother.create({ wrapper: '#smooth-wrapper', content: '#smooth-content', smooth: 1.1, smoothTouch: 0.1, effects: false });
   return smoother;
 }
 
