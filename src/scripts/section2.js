@@ -25,10 +25,12 @@ function countUp(el) {
   };
   const o = { n: 0 };
   el.textContent = fmt(0);
-  gsap.to(o, {
-    n: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out',
-    onUpdate: () => { el.textContent = fmt(o.n); },
-    scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+  // plays every time the number comes into view (from below or from above)
+  const tween = gsap.to(o, { n: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out', paused: true, onUpdate: () => { el.textContent = fmt(o.n); } });
+  ScrollTrigger.create({
+    trigger: el, start: 'top bottom', end: 'bottom top',
+    onEnter: () => tween.restart(), onEnterBack: () => tween.restart(),
+    onLeave: () => { tween.pause(0); el.textContent = fmt(0); }, onLeaveBack: () => { tween.pause(0); el.textContent = fmt(0); },
   });
 }
 
@@ -38,6 +40,20 @@ export function initSection2() {
 
   const run = () => {
     initHeadings(s2);
+
+    // left group stays put while the milestones scroll (ScrollSmoother needs a pin, not position: sticky)
+    const sticky = s2.querySelector('[data-s2-sticky]');
+    const row = s2.querySelector('.s2-row');
+    if (sticky && row) {
+      gsap.matchMedia().add('(min-width: 901px)', () => {
+        const top = () => parseFloat(getComputedStyle(s2).getPropertyValue('--s2-top')) || 136;
+        ScrollTrigger.create({
+          trigger: sticky, pin: true, pinSpacing: false,
+          start: () => `top top+=${top()}`,
+          endTrigger: row, end: () => 'bottom bottom-=24',
+        });
+      });
+    }
 
     // intro copy: line by line out of a mask
     const copy = s2.querySelector('[data-s2-copy]');

@@ -14,11 +14,11 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const projectsHref = nav.projects.href[lang];
 
-// staircase rows, logo width as a share of its 282px cell (Figma sizes)
+// staircase rows, logo width as a share of its 298px cell (Figma 362:1250)
 const clients = [
-  [{ name: 'Vingroup', src: 'vingroup.svg', w: 55.7 }],
-  [{ name: 'Sabeco', src: 'sabeco.svg', w: 44 }, { name: 'Thaco', src: 'thaco.svg', w: 80.5 }],
-  [{ name: 'Co.opmart', src: 'coopmart.svg', w: 72.7 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 80.1 }, { name: 'GO!', src: 'go.webp', w: 48.6 }],
+  [{ name: 'Vingroup', src: 'vingroup.svg', w: 44 }],
+  [{ name: 'Sabeco', src: 'sabeco.svg', w: 33.6 }, { name: 'Thaco', src: 'thaco.svg', w: 61.1 }],
+  [{ name: 'Co.opmart', src: 'coopmart.svg', w: 49.3 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 65.8 }, { name: 'GO!', src: 'go.svg', w: 37.2 }],
 ];
 // count-up values (data-count) with the text shown around the number
 const stats = [
@@ -28,16 +28,12 @@ const stats = [
   { count: 2000, suffix: '', label: t('s2.stat4'), thousands: lang === 'vi' ? '.' : ',' },
 ];
 ---
-<section class="s2" id="section-2" aria-labelledby="s2-title">
+<section class="s2" id="section-2" aria-labelledby="s2-title" data-theme="light">
   <div class="s2-row">
-    <div class="s2-left">
-      <div class="s2-head">
-        <p class="s2-mono s2-muted" data-s2-fade>{t('s2.label')}</p>
-        <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-      </div>
+    <div class="s2-left" data-s2-sticky>
+      <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
 
-      <div class="s2-clients">
-        <p class="s2-mono s2-muted" data-s2-fade>{t('s2.clients')}</p>
+      <div class="s2-clients" aria-label={t('s2.clients')} role="group">
         <ul class="s2-stairs" data-s2-stairs>
           {clients.map((row, r) => row.map((c, i) => (
             <li class="s2-cell" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
@@ -77,46 +73,50 @@ const stats = [
 </section>
 
 <style>
-  /* sizes follow the 2039px-wide Figma frame (×vw), capped at the Figma values */
+  /* sizes follow the 1920px-wide Figma frame (362:1250), scaled with the viewport width, capped at the Figma values */
   .s2 {
     --display: 'Dinh Tuong', 'Be Vietnam Pro', system-ui, sans-serif;
+    --s2-top: 136px; /* sticky offset: logo inset 24 + shrunk logo 64 + 48 air */
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
     background: #f0f1f2; color: var(--ink); font-family: var(--font);
     /* top band = transition zone: the stepped mask (home.js) cuts at most ~35vh deep, so the content starts below it */
-    padding: calc(36vh + 24px) calc(var(--rail) + 24px) min(160px, 7.85vw) 24px;
+    padding: calc(36vh + 24px) calc(var(--rail) + 24px) 24px 24px;
   }
   .s2 p, .s2 ul { margin: 0; }
   .s2 ul { list-style: none; padding: 0; }
-  .s2-row { display: flex; justify-content: space-between; gap: 48px; }
+  .s2-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; }
 
-  .s2-left { width: min(888px, 43.55vw); display: flex; flex-direction: column; gap: min(256px, 12.55vw); }
-  .s2-right { width: min(549px, 26.9vw); min-width: 340px; display: flex; flex-direction: column; gap: min(160px, 7.85vw); }
+  /* left group: pinned while the milestones scroll (section2.js); heading on top, logos at the bottom,
+     with the same 24px at the bottom as on the left */
+  .s2-left {
+    width: min(894px, 46.56vw);
+    height: calc(100vh - var(--s2-top) - 24px); min-height: 560px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
+  }
+  .s2-right { width: min(549px, 28.6vw); min-width: 340px; display: flex; flex-direction: column; gap: min(160px, 8.33vw); }
 
   .s2-mono {
     font: 500 14px/1.1 'JetBrains Mono', ui-monospace, monospace;
     letter-spacing: .1em; text-transform: uppercase; color: var(--ink);
   }
-  .s2-muted { color: rgba(7, 14, 26, .4); }
 
-  .s2-head { display: flex; flex-direction: column; gap: 32px; }
   .s2-title {
     margin: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase;
-    font-size: clamp(40px, 3.92vw, 80px); line-height: 1; letter-spacing: -.025em;
+    font-size: clamp(40px, 3.75vw, 72px); line-height: 1.05; letter-spacing: -.025em;
   }
 
-  .s2-clients { display: flex; flex-direction: column; gap: 32px; }
-  /* 1 · 2 · 3 staircase of logo cells with shared hairlines */
+  /* 1 · 2 · 3 staircase of logo cells (298 × 170) with shared hairlines */
   .s2-stairs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 1px 0 0 1px !important; }
   .s2-cell {
-    aspect-ratio: 282 / 186; display: grid; place-items: center;
+    aspect-ratio: 298 / 170; display: grid; place-items: center;
     border: 1px solid #c9ced3; margin: -1px 0 0 -1px;
   }
-  .s2-cell img { display: block; height: auto; max-height: 66%; object-fit: contain; }
+  .s2-cell img { display: block; height: auto; max-height: 60%; object-fit: contain; }
 
   .s2-intro { min-height: 258px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 32px; }
   .s2-copy { display: flex; flex-direction: column; gap: 12px; }
-  .s2-copy p { font-weight: 600; font-size: clamp(16px, .98vw, 20px); line-height: 1.45; }
+  .s2-copy p { font-weight: 600; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
   .s2-btn {
     --wipe: var(--ink); --wipe-ink: #fff;
     display: inline-flex; padding: 16px 28px; border: 1px solid var(--ink);
@@ -125,20 +125,20 @@ const stats = [
   .s2-btn span { position: relative; }
 
   .s2-stats { display: flex; flex-direction: column; gap: 32px; }
-  .s2-stat { position: relative; padding: min(72px, 3.53vw) 0; display: flex; flex-direction: column; gap: 16px; }
+  .s2-stat { position: relative; padding: min(72px, 3.75vw) 0; display: flex; flex-direction: column; gap: 16px; }
   .s2-stat-end { padding: 0; }
   .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #c9ced3; transform-origin: 0 50%; }
   .s2-num {
     font-family: var(--display); font-weight: 600; text-transform: uppercase; white-space: nowrap;
-    font-size: clamp(56px, 5.89vw, 120px); line-height: 1; letter-spacing: -.025em; font-variant-numeric: tabular-nums;
+    font-size: clamp(56px, 7.08vw, 136px); line-height: 1; letter-spacing: -.025em; font-variant-numeric: tabular-nums;
   }
-  .s2-stat-label { font-weight: 700; font-size: clamp(16px, .98vw, 20px); line-height: 1.45; }
+  .s2-stat-label { font-weight: 700; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
 
   @media (max-width: 900px) {
     .s2 { padding-right: 24px; }
     .s2-row { flex-direction: column; gap: 80px; }
-    .s2-left, .s2-right { width: auto; min-width: 0; }
-    .s2-left { gap: 80px; }
+    .s2-left, .s2-right { width: auto; min-width: 0; height: auto; min-height: 0; }
+    .s2-left { gap: 64px; }
     .s2-right { gap: 64px; }
     .s2-stat { padding: 40px 0; }
   }

@@ -161,6 +161,19 @@ if (rail && btn && pn) {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
 }
 
+// logo colour: primary (blue) while a light section sits under it, white on the dark hero / dark sections.
+// Light sections carry data-theme="light"; the switch happens once the section covers the logo's corner.
+if (logo) {
+  document.querySelectorAll('[data-theme="light"]').forEach((sec) => {
+    ScrollTrigger.create({
+      trigger: sec,
+      start: () => `top+=${innerHeight * 0.3} top+=${logo.getBoundingClientRect().height / 2}`, // past the stepped band
+      end: () => `bottom top+=${logo.getBoundingClientRect().height / 2}`,
+      onToggle: (self) => logo.classList.toggle('logo--primary', self.isActive),
+    });
+  });
+}
+
 // logo: 50vw on the hero, shrinks to 64px tall over the first 800px of scroll
 if (logo) {
   gsap.to(logo, {

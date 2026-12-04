@@ -30,6 +30,12 @@
   transform-origin: 0 0; will-change: transform;
 }
 .logo img { display: block; width: 100%; height: auto; }
+/* two colour types (Figma Logo 362:950): white on dark, primary on light sections (site.js toggles .logo--primary) */
+.logo-art { position: relative; display: block; }
+.logo-art img { transition: opacity .5s var(--ease-out); }
+.logo-primary { position: absolute; inset: 0; opacity: 0; }
+.logo--primary .logo-primary { opacity: 1; }
+.logo--primary .logo-art img:first-child { opacity: 0; }
 
 /* ---------- featured projects strip (home, Figma 337:8086): 24px from the bottom-left, 160 high ----------
    label · photo 213×160 · title (+ arrow) over place/area. One project shows at a time (home.js). */
