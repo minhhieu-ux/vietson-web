@@ -87,23 +87,20 @@ if (fp && fpTrack) {
     },
   });
 
-  // hover over the card: the arrow leaves its place and follows the cursor, then glides back
-  if (card && arrow && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const xTo = gsap.quickTo(arrow, 'x', { duration: 0.5, ease: 'power3.out' });
-    const yTo = gsap.quickTo(arrow, 'y', { duration: 0.5, ease: 'power3.out' });
-    let home = null;
-    card.addEventListener('pointerenter', () => {
-      const r = arrow.getBoundingClientRect(); // its resting centre = current box minus the current offset
-      home = { x: r.left + r.width / 2 - gsap.getProperty(arrow, 'x'), y: r.top + r.height / 2 - gsap.getProperty(arrow, 'y') };
-      card.classList.add('is-follow');
+  // hover over the card: the "Xem chi tiết" label follows the pointer (the normal cursor stays visible)
+  const tag = document.getElementById('fp-cursor');
+  if (card && tag && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const OFF = 18; // label sits below-right of the pointer tip
+    const xTo = gsap.quickTo(tag, 'x', { duration: 0.45, ease: 'power3.out' });
+    const yTo = gsap.quickTo(tag, 'y', { duration: 0.45, ease: 'power3.out' });
+    card.addEventListener('pointerenter', (e) => {
+      gsap.set(tag, { x: e.clientX + OFF, y: e.clientY + OFF });
+      xTo(e.clientX + OFF); yTo(e.clientY + OFF);
+      gsap.to(tag, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'power3.out', overwrite: 'auto', startAt: { scale: 0.7 } });
     });
-    card.addEventListener('pointermove', (e) => {
-      if (!home) return;
-      xTo(e.clientX - home.x); yTo(e.clientY - home.y);
-    });
+    card.addEventListener('pointermove', (e) => { xTo(e.clientX + OFF); yTo(e.clientY + OFF); });
     card.addEventListener('pointerleave', () => {
-      home = null; card.classList.remove('is-follow');
-      xTo(0); yTo(0);
+      gsap.to(tag, { autoAlpha: 0, scale: 0.7, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
     });
   }
 }

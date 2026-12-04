@@ -1,7 +1,7 @@
 /**
  * Featured projects shown on the home hero (Figma 338:8137), in order /01 → /03.
  * They change as the visitor scrolls the 3D story (home.js). Exactly 3 entries are expected.
- * TODO: /02 and /03 have their photos (from Figma 339:8382); names, places and links are still placeholders.
+ * TODO: years of /02 and /03 and the project links (href) are still placeholders.
  */
 import type { Lang } from '../i18n';
 
@@ -9,8 +9,8 @@ export interface FeaturedProject {
   year: string;
   image: string;            // path under public/, landscape (shown 213×160, cropped to fill)
   href: Record<Lang, string>;
-  scope: Record<Lang, string>;     // first mono line, e.g. the contract type
-  location: Record<Lang, string>;  // second mono line
+  scope?: Record<Lang, string>;    // optional first mono line, e.g. the contract type
+  location: Record<Lang, string>;  // mono line under it (place · site area)
   title: Record<Lang, string>;
 }
 
@@ -27,16 +27,14 @@ export const featuredProjects: FeaturedProject[] = [
     year: '2025',
     image: '/assets/project-02.webp',
     href: { vi: '#', en: '#' },
-    scope: { vi: 'Kết cấu thép', en: 'Steel structure' },
-    location: { vi: 'Địa điểm dự án 02', en: 'Project 02 location' },
-    title: { vi: 'Tên dự án 02', en: 'Project 02 name' },
+    location: { vi: 'KCN Việt Hương II, Bình Dương · 27 ha', en: 'Viet Huong II IP, Binh Duong · 27 ha' },
+    title: { vi: 'Nhà máy dệt Nam Phương', en: 'Nam Phuong Textile Factory' },
   },
   {
     year: '2025',
     image: '/assets/project-03.webp',
     href: { vi: '#', en: '#' },
-    scope: { vi: 'Thiết kế & quản lý dự án', en: 'Design & project management' },
-    location: { vi: 'Địa điểm dự án 03', en: 'Project 03 location' },
-    title: { vi: 'Tên dự án 03', en: 'Project 03 name' },
+    location: { vi: 'KCN Phú Mỹ II, Bà Rịa – Vũng Tàu · 4,5 ha', en: 'Phu My II IP, Ba Ria – Vung Tau · 4.5 ha' },
+    title: { vi: 'Behn Meyer Agricare', en: 'Behn Meyer Agricare' },
   },
 ];
