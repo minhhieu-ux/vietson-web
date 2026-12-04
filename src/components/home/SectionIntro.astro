@@ -90,17 +90,18 @@ const stats = [
     --display-mono: 'BT Steinhart SemiBold Mono', 'BT Steinhart Mono', 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif; /* SemiBold Mono is its own family name */
     --s2-top: 136px; /* sticky offset (Figma 341:8384): logo inset 24 + shrunk logo 48 + 64 air */
     position: relative; z-index: 2; margin-top: -70vh;
-    min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
-    --s2-bg: #f0f1f2; --band: 36vh; /* empty top band where the steps play */
+    min-height: 100vh;
+    --s2-bg: #f0f1f2; --band: 0px; /* steps run ahead above the section top, so no empty band is needed */
     background: linear-gradient(to bottom, transparent var(--band), var(--s2-bg) var(--band)); /* band is filled by the steps */
     color: var(--ink); font-family: var(--font);
     /* top band = transition zone: the stepped mask (home.js) cuts at most ~35vh deep, so the content starts below it */
-    padding: calc(36vh + 24px) calc(var(--rail) + 24px) 24px 24px;
+    padding: 48px calc(var(--rail) + 24px) 24px 24px; /* 48px under the outer step columns (= section top) */
   }
   .s2 p, .s2 ul { margin: 0; }
   /* steps: plain blocks moved with transform only (composited, no repaint while scrolling) */
-  .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 35vh); display: flex; pointer-events: none; }
-  .s2-steps span { flex: 1; height: 100%; background: var(--s2-bg); will-change: transform; }
+  .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 35vh + 2px); display: flex; pointer-events: none; }
+  .s2-steps span { flex: 1 0 0; height: 100%; background: var(--s2-bg); will-change: transform; margin-right: -1px; } /* 1px overlap: no hairline between columns */
+  .s2-steps span:last-child { margin-right: 0; }
   .s2-row { position: relative; z-index: 1; }
   .s2 ul { list-style: none; padding: 0; }
   .s2-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; }
