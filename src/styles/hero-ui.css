@@ -107,16 +107,15 @@
   color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
 }
 .sdown svg { position: relative; width: 16px; height: 16px; }
-/* the arrow keeps redrawing line by line (same stroke effect as the menu / close icons) to say "scroll" */
-.sdown path, .fp-arrow path { stroke-dasharray: 1; }
-.sdown path { animation: redraw-loop 2.4s var(--ease-out) infinite; }
-.sdown path + path { animation-delay: .12s; }
-.sdown.is-off path { animation-play-state: paused; } /* perf: no repaint loop once the scroll hint has gone */
-@keyframes redraw-loop {
-  0%      { stroke-dashoffset: 0; }
-  30%     { stroke-dashoffset: -1; }
-  30.01%  { stroke-dashoffset: 1; }
-  70%, 100% { stroke-dashoffset: 0; }
+/* the arrow keeps sliding down out of the box and back in from the top, to say "scroll down" (transform only) */
+.fp-arrow path { stroke-dasharray: 1; }
+.sdown svg { animation: sdown-loop 1.8s var(--ease-out) infinite; }
+.sdown.is-off svg { animation-play-state: paused; } /* perf: no loop once the scroll hint has gone */
+@keyframes sdown-loop {
+  0%      { transform: translateY(0); }
+  45%     { transform: translateY(250%); }   /* out through the bottom of the box (.sdown clips it) */
+  45.01%  { transform: translateY(-250%); }  /* back in from the top */
+  80%, 100% { transform: translateY(0); }
 }
 /* project arrow: redraws on hover and whenever the project changes (home.js toggles .is-draw) */
 .fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; } /* replayed by home.js on hover and on each project change */
