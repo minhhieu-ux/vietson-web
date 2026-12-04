@@ -43,7 +43,8 @@ const projectsHref = nav.projects.href[lang];
 <style>
   /* sizes follow the 2039px-wide Figma frame; type scales with the viewport width */
   .s2 {
-    position: relative; z-index: 2; margin-top: -70vh; min-height: 100vh;
+    position: relative; z-index: 2; margin-top: -70vh;
+    min-height: 135vh; /* tall enough for the stepped mask to finish flooding (home.js: ends at top -30%) */
     background: #f0f1f2; color: var(--ink); font-family: var(--font);
     padding: 24px 24px calc(472 / 2039 * 100vw);
   }
