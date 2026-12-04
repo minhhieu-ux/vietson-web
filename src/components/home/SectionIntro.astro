@@ -25,7 +25,7 @@ const sep = lang === 'vi' ? '.' : ',';
 const stats = [
   { count: 20, acc: '+', label: t('s2.stat1') },
   { count: 46, acc: '+', label: t('s2.stat2') },
-  { count: 3, unit: t('s2.stat3u'), label: t('s2.stat3') },
+  { count: 30, acc: '+', label: t('s2.stat3') },
   { count: 2000, thousands: sep, label: t('s2.stat4') },
   { count: 2000, thousands: sep, acc: 'k', label: t('s2.stat5') },
 ];
@@ -62,7 +62,7 @@ const stats = [
         </div>
         <a class="s2-btn wipe" href={projectsHref} data-s2-fade>
           <span>{t('s2.allProjects')}</span>
-          <svg class="s2-btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true"><path d="M3.5 10h12.5M10.8 4.6 16.2 10l-5.4 5.4" stroke="currentColor" stroke-width="1.5"/></svg>
+          <svg class="s2-btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
         </a>
       </div>
 
@@ -158,8 +158,11 @@ const stats = [
   }
   .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; color: var(--wipe-ink); } /* scoped .s2-btn colour outranks the global .wipe:hover */
   .s2-btn span, .s2-btn-arrow { position: relative; }
-  .s2-btn-arrow { flex: none; transition: transform .5s var(--ease-out); }
-  .s2-btn:hover .s2-btn-arrow, .s2-btn:focus-visible .s2-btn-arrow { transform: translateX(4px); }
+  .s2-btn-arrow { flex: none; }
+  /* hover: the arrow erases and redraws, like every other icon (keyframes "redraw" in hero-ui.css) */
+  .s2-btn-arrow path { stroke-dasharray: 1; }
+  .s2-btn:is(:hover, :focus-visible) .s2-btn-arrow path { animation: redraw .7s var(--ease-out) both; }
+  .s2-btn:is(:hover, :focus-visible) .s2-btn-arrow path + path { animation-delay: .08s; }
   @property --nx { syntax: '<length>'; inherits: false; initial-value: 0px; }
   @property --ny { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
