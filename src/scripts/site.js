@@ -163,13 +163,15 @@ if (rail && btn && pn) {
 }
 
 // logo colour: primary (blue) while a light section sits under it, white on the dark hero / dark sections.
-// Light sections carry data-theme="light"; the switch happens once the section covers the logo's corner.
+// Light sections carry data-theme="light"; the switch happens as soon as the section top passes the logo's middle.
 if (logo) {
   document.querySelectorAll('[data-theme="light"]').forEach((sec) => {
     ScrollTrigger.create({
       trigger: sec,
-      start: () => `top+=${innerHeight * 0.3} top+=${logo.getBoundingClientRect().height / 2}`, // past the stepped band
-      end: () => `bottom top+=${logo.getBoundingClientRect().height / 2}`,
+      // the outer step columns move with the section top, so the logo is on light as soon as that top passes its middle
+      // (logo is shrunk by then: inset 24 + half of 48)
+      start: 'top top+=48',
+      end: 'bottom top+=48',
       onToggle: (self) => logo.classList.toggle('logo--primary', self.isActive),
     });
   });
