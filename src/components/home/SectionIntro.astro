@@ -16,9 +16,9 @@ const projectsHref = nav.projects.href[lang];
 
 // staircase rows, logo width as a share of its 298px cell (Figma 362:1250)
 const clients = [
-  [{ name: 'Vingroup', src: 'vingroup.svg', w: 44 }],
+  [{ name: 'Vingroup', src: 'vingroup.svg', hover: 'vingroup-white.svg', w: 44 }],
   [{ name: 'Sabeco', src: 'sabeco.svg', w: 33.6 }, { name: 'Thaco', src: 'thaco.svg', w: 61.1 }],
-  [{ name: 'Co.opmart', src: 'coopmart.svg', w: 49.3 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 65.8 }, { name: 'GO!', src: 'go.svg', w: 37.2 }],
+  [{ name: 'Co.opmart', src: 'coopmart.svg', hover: 'coopmart-white.svg', w: 49.3 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 65.8 }, { name: 'GO!', src: 'go.svg', w: 37.2 }],
 ];
 // count-up values (data-count) with the text shown around the number
 const stats = [
@@ -37,7 +37,10 @@ const stats = [
         <ul class="s2-stairs" data-s2-stairs>
           {clients.map((row, r) => row.map((c, i) => (
             <li class="s2-cell wipe" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
-              <img src={`/assets/clients/${c.src}`} alt={c.name} style={`width:${c.w}%`} loading="lazy" decoding="async" />
+              <span class="s2-logo" style={`width:${c.w}%`}>
+                <img src={`/assets/clients/${c.src}`} alt={c.name} loading="lazy" decoding="async" />
+                {c.hover && <img class="s2-logo-hover" src={`/assets/clients/${c.hover}`} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+              </span>
             </li>
           )))}
         </ul>
@@ -115,16 +118,16 @@ const stats = [
     aspect-ratio: 298 / 170; display: grid; place-items: center;
     border: 1px solid #c9ced3; margin: -1px 0 0 -1px;
   }
-  .s2-cell img { display: block; height: auto; max-height: 60%; object-fit: contain; transition: filter .5s var(--ease-out); }
-  /* hover: same language as the all-projects button — primary fill wipes in, two corners notch, logo turns white */
-  .s2-cell {
-    --wipe: var(--blue); --nx: 0px; --ny: 0px; position: relative;
-    clip-path: polygon(var(--nx) 0, 100% 0, 100% calc(100% - var(--ny)), calc(100% - var(--nx)) calc(100% - var(--ny)),
-      calc(100% - var(--nx)) 100%, 0 100%, 0 var(--ny), var(--nx) var(--ny));
-    transition: border-color .5s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
-  }
-  .s2-cell:hover { --nx: 11px; --ny: 20px; z-index: 1; border-color: var(--blue); }
-  .s2-cell:hover img { filter: brightness(0) invert(1); }
+  .s2-logo { position: relative; display: block; }
+  .s2-logo img { display: block; width: 100%; height: auto; max-height: 102px; object-fit: contain; transition: filter .5s var(--ease-out), opacity .5s var(--ease-out); }
+  .s2-logo-hover { position: absolute; inset: 0; height: 100% !important; opacity: 0; }
+  /* hover: primary fill wipes in (global .wipe), logo turns white — Vingroup / Co.opmart swap to drawn white versions
+     (Figma 364:2509) so their cut-outs stay visible; the others just go white */
+  .s2-cell { --wipe: var(--blue); position: relative; transition: border-color .5s var(--ease-out); }
+  .s2-cell:hover { z-index: 1; border-color: var(--blue); }
+  .s2-cell:hover .s2-logo img:only-child { filter: brightness(0) invert(1); }
+  .s2-cell:hover .s2-logo img:first-child:not(:only-child) { opacity: 0; }
+  .s2-cell:hover .s2-logo-hover { opacity: 1; }
 
   .s2-intro { min-height: 258px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 32px; }
   .s2-copy { display: flex; flex-direction: column; gap: 12px; }

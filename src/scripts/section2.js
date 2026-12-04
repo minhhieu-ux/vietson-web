@@ -8,10 +8,10 @@ export function initHeadings(root = document) {
   root.querySelectorAll('[data-heading]').forEach((el) => {
     const split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'h-line' });
     gsap.fromTo(split.lines,
-      { yPercent: 100, xPercent: (i) => (i % 2 ? -5 : 5) },
+      { yPercent: 130, xPercent: (i) => (i % 2 ? -5 : 5) },
       {
         yPercent: 0, xPercent: 0, ease: 'power2.out', stagger: 0.12,
-        scrollTrigger: { trigger: el, start: 'top 92%', end: 'bottom 62%', scrub: 0.6 },
+        scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 55%', scrub: 0.4 },
       });
   });
 }
@@ -61,31 +61,31 @@ export function initSection2() {
       const lines = SplitText.create(copy.querySelectorAll('p'), { type: 'lines', mask: 'lines' });
       gsap.from(lines.lines, {
         yPercent: 100, duration: 0.9, ease: 'power3.out', stagger: 0.06,
-        scrollTrigger: { trigger: copy, start: 'top 85%', once: true },
+        scrollTrigger: { trigger: copy, start: 'top bottom', once: true },
       });
     }
 
     // labels and the button: fade up
     s2.querySelectorAll('[data-s2-fade]').forEach((el) => {
-      gsap.from(el, { y: 20, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+      gsap.from(el, { y: 20, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top bottom', once: true } });
     });
 
     // client logos: the staircase builds up cell by cell (row 1 → 3), logos settle in
     const cells = s2.querySelectorAll('[data-s2-stairs] .s2-cell');
     if (cells.length) {
-      const tl = gsap.timeline({ scrollTrigger: { trigger: cells[0], start: 'top 85%', once: true } });
+      const tl = gsap.timeline({ scrollTrigger: { trigger: cells[0], start: 'top bottom', once: true } });
       tl.from(cells, { clipPath: 'inset(100% 0% 0% 0%)', duration: 0.9, ease: 'power3.inOut', stagger: 0.09 })
-        .from(s2.querySelectorAll('[data-s2-stairs] img'), { autoAlpha: 0, scale: 0.85, duration: 0.8, ease: 'power3.out', stagger: 0.09 }, 0.35)
+        .from(s2.querySelectorAll('[data-s2-stairs] .s2-logo'), { autoAlpha: 0, scale: 0.85, duration: 0.8, ease: 'power3.out', stagger: 0.09 }, 0.35)
         .set(cells, { clearProps: 'clipPath' });
     }
 
     // milestones: dividers draw from the left, numbers count up
     s2.querySelectorAll('.s2-line').forEach((line) => {
-      gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top 92%', once: true } });
+      gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top bottom', once: true } });
     });
     s2.querySelectorAll('[data-count]').forEach(countUp);
     s2.querySelectorAll('.s2-stat-label').forEach((el) => {
-      gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
+      gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top bottom', once: true } });
     });
 
     ScrollTrigger.refresh();

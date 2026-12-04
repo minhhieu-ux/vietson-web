@@ -34,3 +34,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* heading line masks (section2.js initHeadings): grown above and below so accents and descenders are never cut */
+.h-line-mask { padding-block: .28em; margin-block: -.28em; }
