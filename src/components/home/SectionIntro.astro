@@ -111,6 +111,7 @@ const stats = [
     margin: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase;
     font-size: clamp(40px, 3.75vw, 72px); line-height: 1.05; letter-spacing: -.025em;
   }
+  @media (min-width: 601px) { .s2-title { white-space: nowrap; } } /* the three lines never wrap */
 
   /* 1 · 2 · 3 staircase of logo cells (298 × 170) with shared hairlines */
   .s2-stairs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 1px 0 0 1px !important; }
