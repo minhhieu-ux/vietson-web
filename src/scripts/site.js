@@ -27,8 +27,11 @@ if (rail && btn && pn) {
     // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
     const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : 0.2, defaults: { ease: 'power3.out' } })
       // 1 logo → 2 menu rail → 3 featured projects, piece by piece from left to right
-      .from(logo, { y: -24, autoAlpha: 0, duration: 0.8 })
-      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, '>-0.35');
+      // logo grows from its smallest scrolled size (64px tall) to the hero size, pinned at its top-left corner
+      // (animates the inner image so it never fights the scroll shrink on .logo)
+      .from(logo.firstElementChild, { scale: () => Math.min(1, 64 / logo.offsetHeight), transformOrigin: '0 0', duration: 1.1, ease: 'power3.inOut' })
+      .from(logo, { autoAlpha: 0, duration: 0.3, ease: 'none' }, '<')
+      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, 0.75); // as the logo settles
     const featIn = document.querySelectorAll('[data-feat-in]');
     if (featIn.length) entrance.from(featIn, { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, '>-0.25');
     if (hasPreloader) {
