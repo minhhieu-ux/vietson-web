@@ -112,7 +112,7 @@
   70%, 100% { stroke-dashoffset: 0; }
 }
 /* project arrow: redraws on hover and whenever the project changes (home.js toggles .is-draw) */
-.fp-card:is(:hover, :focus-visible) .fp-arrow path, .fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; }
+.fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; } /* replayed by home.js on hover and on each project change */
 .fp-arrow path + path { animation-delay: .08s !important; }
 @media (prefers-reduced-motion: reduce) { .sdown path, .fp-arrow path { animation: none !important; } }
 

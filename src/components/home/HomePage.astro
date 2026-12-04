@@ -8,6 +8,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HeroScene from './HeroScene.astro';
 import FeaturedProjects from './FeaturedProjects.astro';
+import SectionIntro from './SectionIntro.astro';
 import type { Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
@@ -19,8 +20,7 @@ const { lang } = Astro.props;
 
   <div class="track" id="track" aria-hidden="true"></div>
 
-  <!-- Section 2: placeholder until the design arrives -->
-  <section class="s2" id="section-2">Section 2</section>
+  <SectionIntro lang={lang} />
 </BaseLayout>
 
 <script>
@@ -30,10 +30,4 @@ const { lang } = Astro.props;
 <style>
   /* scroll length of the 3D story; hero-scene.js maps this element's progress to the animation */
   .track { height: 520vh; }
-  /* starts rising once the crane has faded (~83% of the track) */
-  .s2 {
-    position: relative; z-index: 2; margin-top: -70vh; min-height: 100vh;
-    background: #f4f6f9; display: grid; place-items: center;
-    color: #8a97a8; font: 500 15px/1 var(--font);
-  }
 </style>

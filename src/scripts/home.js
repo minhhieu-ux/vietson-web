@@ -24,6 +24,14 @@ if (fp && fpTrack) {
   const lines = (i) => layers(i).filter((l) => !fading(l)).flatMap((l) => [...l.querySelectorAll('span')].filter((s) => !s.children.length));
   const counters = (i) => layers(i).filter(fading);
 
+  // the arrow redraws line by line every time it is triggered (project change, hover / focus on the card)
+  const redrawArrow = () => {
+    if (!arrow || reduce) return;
+    arrow.classList.remove('is-draw'); void arrow.getBoundingClientRect(); arrow.classList.add('is-draw');
+  };
+  card?.addEventListener('pointerenter', redrawArrow);
+  card?.addEventListener('focus', redrawArrow);
+
   for (let i = 1; i < COUNT; i++) gsap.set(lines(i), { yPercent: 110 });
   let cur = 0;
   const show = (next) => {
@@ -32,7 +40,7 @@ if (fp && fpTrack) {
     const prev = cur, dir = next > prev ? 1 : -1;
     cur = next;
     if (links[next]) card.href = links[next];
-    if (arrow && !reduce) { arrow.classList.remove('is-draw'); void arrow.offsetWidth; arrow.classList.add('is-draw'); }
+    redrawArrow();
     imgs[next].alt = imgs[prev].alt; imgs[prev].alt = '';
     gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs, ...counters(prev), ...counters(next)]);
     // counter: same place, cross-fade
