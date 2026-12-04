@@ -237,7 +237,8 @@
 /* ---------- overlay behind the open menu (whole site) ---------- */
 .menu-overlay {
   position: fixed; inset: 0; z-index: 5;
-  background: rgb(2, 9, 20); opacity: 0; visibility: hidden; /* site.js fades it to .08 */
+  background: rgba(2, 9, 20, .2); opacity: 0; visibility: hidden; /* 20% tint + blur; site.js fades it in */
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 /* hero: the featured projects, and the logo while still full size, step back while the menu is open.
    Once the logo has shrunk on scroll it stays visible (site.js decides via .menu-hide-logo). */
