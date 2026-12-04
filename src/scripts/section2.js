@@ -4,7 +4,7 @@
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from './gsap-setup.js';
 
 // Text reveal (edifis.ca): per line a primary block scales in from the left (power4.inOut, 1s), flips its origin
-// and scales out to the right while the letters appear and spread from bunched-up (−1.4em × share) to their place.
+// and scales out to the right; then the letters appear and spread from bunched-up (−1.4em × share) to their place.
 // Lines follow each other by 0.1s; the whole thing runs at 1.25× speed.
 export function revealText(el, { replay = false, start = 'top 90%' } = {}) {
   const split = SplitText.create(el, { type: 'lines,chars', linesClass: 'fx-line', charsClass: 'fx-char' });
@@ -19,9 +19,9 @@ export function revealText(el, { replay = false, start = 'top 90%' } = {}) {
     tl.set(forme, { transformOrigin: '0% 0%' }, o)
       .to(forme, { scaleX: 1, ease: 'power4.inOut', duration: 1 }, o)
       .set(forme, { transformOrigin: '100% 0%' }, o + 1)
-      .set(chars, { autoAlpha: 1 }, o + 1)
-      .to(forme, { scaleX: 0, ease: 'power4.inOut', duration: 1 }, o + 1);
-    chars.forEach((c, n) => tl.fromTo(c, { x: `${(-1.4 * n) / chars.length}em` }, { x: 0, duration: 1.4, ease: 'power2.out' }, o + 1));
+      .to(forme, { scaleX: 0, ease: 'power4.inOut', duration: 1 }, o + 1)
+      .set(chars, { autoAlpha: 1 }, o + 2); // letters only come out once the block has fully left
+    chars.forEach((c, n) => tl.fromTo(c, { x: `${(-1.4 * n) / chars.length}em` }, { x: 0, duration: 1.4, ease: 'power2.out' }, o + 2));
   });
   const reset = () => { tl.pause(0); gsap.set(split.chars, { autoAlpha: 0 }); };
   ScrollTrigger.create(replay
@@ -83,7 +83,7 @@ export function initSection2() {
     s2.querySelectorAll('.s2-line').forEach((line) => {
       gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top bottom', once: true } });
     });
-    s2.querySelectorAll('.s2-num').forEach((el) => revealText(el, { replay: true }));
+    s2.querySelectorAll('.s2-num').forEach((el) => revealText(el, { start: 'top bottom' })); // once, as soon as it enters
     s2.querySelectorAll('.s2-stat-label').forEach((el) => {
       gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top bottom', once: true } });
     });
