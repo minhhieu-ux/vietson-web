@@ -44,3 +44,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 /* text selection: primary with white text; on primary surfaces it flips to white with primary text */
 ::selection { background: var(--blue); color: #fff; }
 :is(.cta, .pn-cta, .wipe:hover, .s2-cell:hover) ::selection, :is(.cta, .pn-cta)::selection { background: #fff; color: var(--blue); }
+
+/* hover cursor: anything that reacts to the pointer shows the hand, clickable or not (buttons default to an arrow) */
+a[href], button, [role="button"], label[for], select, summary, .wipe, .s2-cell, .vi, .uline, .fp-card { cursor: pointer; }

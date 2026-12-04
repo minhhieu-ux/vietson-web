@@ -156,14 +156,15 @@ const stats = [
   .s2-copy p { font-weight: 600; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
   /* Figma 362:1985 — 60px tall, 32px sides, label + 20px arrow; hover fills ink and notches two corners (12 × 21) */
   .s2-btn {
-    --wipe: var(--ink); --wipe-ink: #fff; --nx: 0px; --ny: 0px;
+    --wipe: var(--blue); --wipe-ink: #fff; --nx: 0px; --ny: 0px; /* hover: primary fill + primary stroke */
     display: inline-flex; align-items: center; gap: 8px; height: 60px; padding: 0 32px; border: 1px solid var(--ink);
     color: var(--ink); text-decoration: none; font-weight: 500; font-size: 16px; line-height: 1.45; white-space: nowrap;
-    clip-path: polygon(var(--nx) 0, 100% 0, 100% calc(100% - var(--ny)), calc(100% - var(--nx)) calc(100% - var(--ny)),
-      calc(100% - var(--nx)) 100%, 0 100%, 0 var(--ny), var(--nx) var(--ny));
-    transition: color .6s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
+    /* notches top-right + bottom-left (12 × 21) */
+    clip-path: polygon(0 0, calc(100% - var(--nx)) 0, calc(100% - var(--nx)) var(--ny), 100% var(--ny),
+      100% 100%, var(--nx) 100%, var(--nx) calc(100% - var(--ny)), 0 calc(100% - var(--ny)));
+    transition: color .6s var(--ease-out), border-color .6s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
   }
-  .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; color: var(--wipe-ink); } /* scoped .s2-btn colour outranks the global .wipe:hover */
+  .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; color: var(--wipe-ink); border-color: var(--blue); } /* scoped .s2-btn colour outranks the global .wipe:hover */
   .s2-btn span, .s2-btn-arrow { position: relative; }
   .s2-btn-arrow { flex: none; }
   /* hover: the arrow erases and redraws, like every other icon (keyframes "redraw" in hero-ui.css) */
