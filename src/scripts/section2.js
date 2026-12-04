@@ -1,25 +1,43 @@
-// Section 2 content reveals (pattern of bfv-bp.webflow.io "philo"): runs once as each part comes in,
-// independent of the stepped transition. Markup hooks: data-s2-* in SectionIntro.astro.
+// Section motion (markup hooks: data-heading, data-s2-* in SectionIntro.astro).
+// Headings [data-heading]: every line rises out of its own mask with a slight sideways slide, alternating
+// direction, scrubbed with the scroll (pattern of leoparpeix.com). Applies to every section heading.
+// The rest of section 2 reveals once as it comes in, independent of the stepped transition.
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion } from './gsap-setup.js';
+
+export function initHeadings(root = document) {
+  root.querySelectorAll('[data-heading]').forEach((el) => {
+    const split = SplitText.create(el, { type: 'lines', mask: 'lines', linesClass: 'h-line' });
+    gsap.fromTo(split.lines,
+      { yPercent: 100, xPercent: (i) => (i % 2 ? -5 : 5) },
+      {
+        yPercent: 0, xPercent: 0, ease: 'power2.out', stagger: 0.12,
+        scrollTrigger: { trigger: el, start: 'top 92%', end: 'bottom 62%', scrub: 0.6 },
+      });
+  });
+}
+
+// numbers count up once: data-count (target), data-suffix (text after it), data-thousands (separator)
+function countUp(el) {
+  const to = Number(el.dataset.count), suffix = el.dataset.suffix || '', sep = el.dataset.thousands || '';
+  const fmt = (n) => {
+    const s = String(Math.round(n));
+    return (sep ? s.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : s) + suffix;
+  };
+  const o = { n: 0 };
+  el.textContent = fmt(0);
+  gsap.to(o, {
+    n: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out',
+    onUpdate: () => { el.textContent = fmt(o.n); },
+    scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+  });
+}
 
 export function initSection2() {
   const s2 = document.querySelector('.s2');
   if (!s2 || prefersReducedMotion()) return;
 
   const run = () => {
-    // headline: words rise out of a mask one after another, then the letters brighten with the scroll
-    const title = s2.querySelector('[data-s2-title]');
-    if (title) {
-      const split = SplitText.create(title, { type: 'words,chars', mask: 'words' });
-      gsap.from(split.words, {
-        yPercent: 100, autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.03,
-        scrollTrigger: { trigger: title, start: 'top 82%', once: true },
-      });
-      gsap.fromTo(split.chars, { opacity: 0.2 }, {
-        opacity: 1, ease: 'power1.inOut', stagger: 0.2,
-        scrollTrigger: { trigger: title, start: 'top 75%', end: 'top 30%', scrub: true },
-      });
-    }
+    initHeadings(s2);
 
     // intro copy: line by line out of a mask
     const copy = s2.querySelector('[data-s2-copy]');
@@ -31,30 +49,29 @@ export function initSection2() {
       });
     }
 
-    // small items: fade up
+    // labels and the button: fade up
     s2.querySelectorAll('[data-s2-fade]').forEach((el) => {
-      gsap.from(el, {
-        y: 24, autoAlpha: 0, duration: 0.8, ease: 'power2.out',
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-      });
+      gsap.from(el, { y: 20, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
     });
 
-    // divider draws from the left
-    const line = s2.querySelector('.s2-line');
-    if (line) gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top 90%', once: true } });
-
-    // photos: rise and settle, the picture inside eases back from a slight zoom
-    const cards = s2.querySelectorAll('[data-s2-grid] .s2-card');
-    if (cards.length) {
-      gsap.from(cards, {
-        yPercent: 30, autoAlpha: 0, duration: 1.1, ease: 'power3.out', stagger: 0.12,
-        scrollTrigger: { trigger: cards[0], start: 'top 92%', once: true },
-      });
-      gsap.from(s2.querySelectorAll('[data-s2-grid] img'), {
-        scale: 1.25, duration: 1.6, ease: 'power3.out', stagger: 0.12, clearProps: 'transform',
-        scrollTrigger: { trigger: cards[0], start: 'top 92%', once: true },
-      });
+    // client logos: the staircase builds up cell by cell (row 1 → 3), logos settle in
+    const cells = s2.querySelectorAll('[data-s2-stairs] .s2-cell');
+    if (cells.length) {
+      const tl = gsap.timeline({ scrollTrigger: { trigger: cells[0], start: 'top 85%', once: true } });
+      tl.from(cells, { clipPath: 'inset(100% 0% 0% 0%)', duration: 0.9, ease: 'power3.inOut', stagger: 0.09 })
+        .from(s2.querySelectorAll('[data-s2-stairs] img'), { autoAlpha: 0, scale: 0.85, duration: 0.8, ease: 'power3.out', stagger: 0.09 }, 0.35)
+        .set(cells, { clearProps: 'clipPath' });
     }
+
+    // milestones: dividers draw from the left, numbers count up
+    s2.querySelectorAll('.s2-line').forEach((line) => {
+      gsap.from(line, { scaleX: 0, duration: 1.2, ease: 'power3.inOut', scrollTrigger: { trigger: line, start: 'top 92%', once: true } });
+    });
+    s2.querySelectorAll('[data-count]').forEach(countUp);
+    s2.querySelectorAll('.s2-stat-label').forEach((el) => {
+      gsap.from(el, { y: 16, autoAlpha: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
+    });
+
     ScrollTrigger.refresh();
   };
   (document.fonts?.ready || Promise.resolve()).then(run); // split after the web fonts so lines break right
