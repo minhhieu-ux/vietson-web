@@ -11,7 +11,7 @@
 //    inner .s3-in moves back down by the same amount, overflow hidden), so nothing re-lays out while scrolling. Sizes
 //    are measured once per refresh (inside the pin's start, after the pin is undone). The section's height is trimmed to the end state (negative margin, set before the
 //    pin measures), so section 4 follows the last card with no gap.
-//    The name and description slide in from the left (masked) the first time a card comes on screen scrolling down.
+//    The name and description fade up the first time a card comes on screen scrolling down.
 //    Clicking (or tabbing to) a folded card scrolls back to where it is open.
 // 3. Every width: each photo drifts inside its box as the card moves (parallax); the heading reveals once (revealText, as in section 2) and the ↙ icon redraws on a loop (CSS); each
 //    hairline draws in from the left the first time it shows on screen (IntersectionObserver: works through transforms).
@@ -59,19 +59,19 @@ export function initSection3() {
   const ioHead = watch('0px 0px -25% 0px'), ioCards = watch('0px');
   lines.forEach((l) => (l.closest('.s3-card') ? ioCards : ioHead).observe(l));
 
-  // name lines, then the description, slide in from the left out of their masks, once, scrolling down
+  // name lines, then the description, fade up, once, scrolling down
   const cardEls = [...s3.querySelectorAll('.s3-card')];
   let lastY = window.scrollY, dir = 1;
   window.addEventListener('scroll', () => { const y = window.scrollY; if (y !== lastY) { dir = y > lastY ? 1 : -1; lastY = y; } }, { passive: true });
   cardEls.forEach((el) => {
     const texts = [...el.querySelectorAll('.s3-lt')];
-    gsap.set(texts, { xPercent: -101 });
+    gsap.set(texts, { autoAlpha: 0, y: 24 });
     const seen = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       seen.disconnect();
       // first seen coming in from the top while scrolling up (a jump past the section): just show it
-      if (dir < 0 && e.boundingClientRect.top < 0) { gsap.set(texts, { xPercent: 0 }); return; }
-      gsap.to(texts, { xPercent: 0, ease: 'power3.out', duration: 0.9, stagger: 0.08 });
+      if (dir < 0 && e.boundingClientRect.top < 0) { gsap.set(texts, { autoAlpha: 1, y: 0 }); return; }
+      gsap.to(texts, { autoAlpha: 1, y: 0, ease: 'power3.out', duration: 0.9, stagger: 0.08 });
     }, { rootMargin: '0px 0px -10% 0px' });
     seen.observe(el.querySelector('.s3-name'));
   });
