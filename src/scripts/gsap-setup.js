@@ -39,4 +39,15 @@ export function lockScroll(locked) {
   if (!locked) setTimeout(() => ScrollTrigger.refresh(), 300);
 }
 
+/** Layout breakpoints shared by the scroll scripts (CSS uses the same 900 / 901 split). */
+export const WIDE = '(min-width: 901px)';
+export const NARROW = '(max-width: 900px)';
+
+/** One ScrollTrigger.refresh on the next frame, however many callers ask in the same frame (fonts ready, etc.). */
+let refreshQueued = 0;
+export function refreshSoon() {
+  cancelAnimationFrame(refreshQueued);
+  refreshQueued = requestAnimationFrame(() => ScrollTrigger.refresh());
+}
+
 export { gsap, ScrollTrigger, SplitText };

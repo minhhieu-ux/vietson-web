@@ -1,0 +1,28 @@
+---
+/**
+ * Section 4 (Figma 404:20633). For now: a full-screen photo, darkened 60%, that sits under the end of section 3 and
+ * holds still (pinned) while section 3 scrolls off it. Its content comes with the next design. Dark section: the
+ * logo turns white once section 3 has passed it. Motion: src/scripts/section4.js (pin + slow photo parallax).
+ */
+import { useTranslations, type Lang } from '../../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<section class="s4" id="section-4" data-s4>
+  <div class="s4-stage">
+    <img class="s4-bg" src="/assets/section4.jpg" width="1376" height="768" alt={t('s4.imageAlt')} loading="lazy" decoding="async" />
+    <span class="s4-shade" aria-hidden="true"></span>
+  </div>
+</section>
+
+<style>
+  /* overlaps the last screen of section 3 (z-index 1), so it is already in place underneath as section 3 leaves */
+  .s4 { position: relative; z-index: 0; margin-top: -100vh; }
+  @media (prefers-reduced-motion: reduce) { .s4 { margin-top: 0; } } /* no pin then (section4.js): don't hide under section 3 */
+  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-canvas); }
+  /* the photo is a little taller than the screen (Figma 2009 × 1121 for 1920 × 1080, anchored to the bottom),
+     so it can drift up while section 3 leaves (section4.js) */
+  .s4-bg { position: absolute; left: 50%; bottom: 0; width: 104.7%; height: 110%; max-width: none; object-fit: cover; object-position: 50% 100%; transform: translateX(-50%); }
+  .s4-shade { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg-black) 60%, transparent); } /* Figma: rgba(6, 15, 23, .6) */
+</style>

@@ -1,6 +1,7 @@
 // Site-wide chrome motion: menu open/close, entrance, logo shrink, rail hide on scroll.
 // Markup: src/components/{Logo,Rail,MenuPanel}.astro. Styles: src/styles/hero-ui.css.
-import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-setup.js';
+import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
+import { SCENE } from './scene/config.js';
 
 getSmoother(); // must exist before the ScrollTriggers below
 
@@ -17,26 +18,46 @@ if (rail && btn && pn) {
   const items = pn.querySelectorAll('[data-pn-item]');
   // the open panel's quote block is exactly as tall as the quote block on the collapsed rail
   const railCtaEl = rail.querySelector('.cta');
-  const syncCta = () => railCtaEl && document.documentElement.style.setProperty('--cta-h', `${railCtaEl.offsetHeight}px`);
+  let ctaH = -1;
+  const syncCta = () => { // only when it changes: a :root write restyles the whole page
+    const h = railCtaEl?.offsetHeight ?? -1;
+    if (h < 0 || h === ctaH) return;
+    ctaH = h; document.documentElement.style.setProperty('--cta-h', `${h}px`);
+  };
   syncCta(); addEventListener('resize', syncCta); document.fonts?.ready.then(syncCta);
   const hasPreloader = !!scene && !prefersReducedMotion();
 
   let entrancePending = null; // entrance held back while the menu is open
   // entrance: on the home page when the preloader crane seats its girder, almost at once elsewhere
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    // preloader: no logo while it runs (hidden from the first frame, CSS + the from-tween below). When the crane is
+    // back at rest it fades in as it scales up into the hero, and the rail and the featured projects follow it
+    // (entrance below, started by 'vs:content-in' and held HOLD seconds).
+    const art = logo.firstElementChild;
+    const { seatAt, returnEnd } = SCENE.intro.crane;
+    // girder seated → logo scales: 1s before the crane is back at rest, so the hero is ready as scrolling unlocks
+    const HOLD = hasPreloader ? Math.max(0, returnEnd - seatAt - 1) : 0;
+    const GROW = hasPreloader ? 1.3 : 1.1; // logo scale-up time (s)
+
     // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
     const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : 0.2, defaults: { ease: 'power3.out' } })
       // 1 logo → 2 menu rail → 3 featured projects, piece by piece from left to right
       // logo grows from its smallest scrolled size (48px tall) to the hero size, pinned at its top-left corner
       // (animates the inner image so it never fights the scroll shrink on .logo)
-      .from(logo.firstElementChild, { scale: () => Math.min(1, 48 / logo.offsetHeight), transformOrigin: '0 0', duration: 1.1, ease: 'power3.inOut' })
+      // (on the home page it waits HOLD seconds: until the crane is back at rest, then a little slower and softer)
+      .from(art, { scale: () => Math.min(1, 48 / logo.offsetHeight), transformOrigin: '0 0', duration: GROW, ease: hasPreloader ? 'power1.inOut' : 'power3.inOut' }, HOLD)
+      // it fades in as it grows (hidden until then, preloader included)
       .from(logo, { autoAlpha: 0, duration: 0.3, ease: 'none' }, '<')
-      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, 0.75); // as the logo settles
+      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, HOLD + GROW * 0.68); // as the logo settles
     const featIn = document.querySelectorAll('[data-feat-in]');
     if (featIn.length) entrance.from(featIn, { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, '>-0.25');
     if (hasPreloader) {
       // if the menu is open when the preloader finishes, the hero waits until it has closed
-      const play = () => { if (rail.classList.contains('open')) entrancePending = entrance; else entrance.play(); };
+      let started = false;
+      const play = () => {
+        if (started) return; started = true;
+        if (rail.classList.contains('open')) entrancePending = entrance; else entrance.play();
+      };
       if (window.__vsContentIn) play(); else document.addEventListener('vs:content-in', play, { once: true });
       setTimeout(play, 10000); // safety net if the scene never reports
     }
@@ -107,9 +128,21 @@ if (rail && btn && pn) {
     });
   }
 
+  // menu footer clock (MenuPanel.astro): Ho Chi Minh City time, ticking only while the menu is open
+  const timeEl = document.getElementById('pn-time');
+  const fmtTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  let clock = 0;
+  const tick = () => { if (timeEl) { const d = new Date(); timeEl.textContent = fmtTime.format(d); timeEl.dateTime = d.toISOString(); } };
+  const runClock = (on) => {
+    clearInterval(clock); clock = 0;
+    if (on && timeEl) { tick(); clock = setInterval(tick, 1000); }
+  };
+  tick();
+
   const setOpen = (o) => {
     if (o === isOpen()) return;
     rail.classList.toggle('open', o);
+    runClock(o);
     if (o) {
       const targets = [logo, ...heroItems()].filter(Boolean);
       gsap.killTweensOf(targets, 'clipPath,--hero-y');
@@ -165,15 +198,20 @@ if (rail && btn && pn) {
 // logo colour: primary (blue) while a light section sits under it, white on the dark hero / dark sections.
 // Light sections carry data-theme="light"; the switch happens as soon as the section top passes the logo's middle.
 if (logo) {
+  // light sections can overlap (section 3 starts under the end of section 2): the logo is primary while any is active
+  const lights = [];
+  const syncLogo = () => logo.classList.toggle('logo--primary', lights.some((st) => st.isActive));
   document.querySelectorAll('[data-theme="light"]').forEach((sec) => {
-    ScrollTrigger.create({
+    lights.push(ScrollTrigger.create({
       trigger: sec,
       // the outer step columns move with the section top, so the logo is on light as soon as that top passes its middle
       // (logo is shrunk by then: inset 24 + half of 48)
-      start: 'top top+=48',
+      // a section whose top band runs ahead of it (section 2's lead columns) sets data-theme-start to switch earlier
+      start: () => `top top+=${Number(sec.dataset.themeStart) || 48}`,
       end: 'bottom top+=48',
-      onToggle: (self) => logo.classList.toggle('logo--primary', self.isActive),
-    });
+      refreshPriority: -1, // measured after the pins inside the sections (section 3), so their spacing counts
+      onToggle: syncLogo,
+    }));
   });
 }
 
@@ -186,4 +224,4 @@ if (logo) {
 }
 
 // fonts change text metrics: re-measure once they are in
-document.fonts?.ready.then(() => ScrollTrigger.refresh());
+document.fonts?.ready.then(refreshSoon);

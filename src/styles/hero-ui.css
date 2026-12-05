@@ -13,8 +13,9 @@
   --k: min(1px, calc(100vh / 1148));
   --pad: 24px;                     /* logo inset */
   --rail: calc(80 * var(--k));     /* rail width = menu button size */
-  --line: #e5e9ec;                 /* hairlines inside the open menu */
-  --divider: #c9ced3;              /* color/border/divider (Figma) */
+  /* layout grid (Figma hero 338:8109): 16 columns, 16px gutter, --pad margins, left of the rail */
+  --gut: 16px;
+  --col: calc((100vw - var(--rail) - 2 * var(--pad) - 15 * var(--gut)) / 16);
   --ease-out: cubic-bezier(.19, 1, .22, 1);     /* expo-out: things arriving */
   --ease-wipe-out: cubic-bezier(1, 0, .25, .995); /* things leaving */
 }
@@ -32,7 +33,9 @@
 }
 .logo img { display: block; width: 100%; height: auto; }
 /* two colour types (Figma Logo 362:950): white on dark, primary on light sections (site.js toggles .logo--primary) */
-.logo-art { position: relative; display: block; }
+.logo-art { position: relative; display: block; isolation: isolate; }
+/* home page with the 3D preloader: no logo until the preloader is done (site.js fades it in as it scales up) */
+@media (prefers-reduced-motion: no-preference) { body:has(#scene) .logo { visibility: hidden; } }
 .logo-art img { transition: opacity .5s var(--ease-out); }
 .logo-primary { position: absolute; inset: 0; opacity: 0; }
 .logo--primary .logo-primary { opacity: 1; }
@@ -43,13 +46,13 @@
 .fp {
   position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad);
   display: flex; flex-direction: column; gap: calc(32 * var(--k));
-  color: #fff;
+  color: var(--color-text-inverse);
 }
 .fp-row { display: flex; align-items: center; gap: calc(112 * var(--k)); }
 /* progress (379:10227): 3 segments, 4px apart, 2px tall; white fill grows over the auto-advance time (home.js) */
 .fp-progress { display: flex; gap: 4px; }
-.fp-seg { flex: 1 0 0; height: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.fp-fill { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+.fp-seg { flex: 1 0 0; height: 2px; background: var(--color-bg-glass); overflow: hidden; }
+.fp-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 .fp p { margin: 0; }
 .fp-mono {
   font: 500 max(11px, calc(14 * var(--k)))/1.1 'JetBrains Mono', ui-monospace, monospace;
@@ -70,7 +73,7 @@
   color: inherit; text-decoration: none;
 }
 .fp-photo {
-  position: relative; display: block; overflow: hidden; background: #0b1a2b;
+  position: relative; display: block; overflow: hidden; background: var(--color-bg-black);
   width: calc(213 * var(--k)); height: calc(160 * var(--k));
 }
 .fp-zoom { position: absolute; inset: 0; transition: transform 1s var(--ease-out); }
@@ -99,18 +102,18 @@
 /* "Xem chi tiết" cursor: frosted label that follows the pointer over the card (home.js) */
 .fp-cursor {
   position: fixed; z-index: 8; left: 0; top: 0; pointer-events: none;
-  padding: 8px 10px; background: rgba(255, 255, 255, .2);
+  padding: 8px 10px; background: var(--color-bg-glass);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font: 500 12px/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase;
-  color: #fff; white-space: nowrap; opacity: 0; visibility: hidden;
+  color: var(--color-text-inverse); white-space: nowrap; opacity: 0; visibility: hidden;
 }
 
-/* scroll-down hint (Figma 338:8135): 50×50 dashed, 24px from the bottom; leaves on the first scroll */
+/* scroll-down hint (Figma 338:8135): 50×50 dashed, 24px from the bottom, at the start of grid column 14; leaves on the first scroll */
 .sdown {
-  position: fixed; z-index: 3; left: calc(1344 * var(--k)); bottom: var(--pad);
+  position: fixed; z-index: 3; left: calc(var(--pad) + 13 * (var(--col) + var(--gut))); bottom: var(--pad);
   width: max(40px, calc(50 * var(--k))); height: max(40px, calc(50 * var(--k)));
   display: grid; place-items: center; overflow: hidden; pointer-events: none; /* indicator only, no interaction */
-  color: #fff; border: 1px dashed rgba(255, 255, 255, .2);
+  color: var(--color-border-inverse); border: 1px dashed var(--color-border-dashed-inverse); /* arrow stroke = currentColor */
 }
 .sdown svg { position: relative; width: 16px; height: 16px; }
 /* the arrow keeps sliding down out of the box and back in from the top, to say "scroll down" (transform only) */
@@ -143,15 +146,41 @@
 .wipe { position: relative; overflow: hidden; isolation: isolate; transition: color .6s var(--ease-out); }
 .wipe::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--wipe, var(--blue));
+  background: var(--wipe, var(--color-bg-primary));
   transform: scaleX(0); transform-origin: right center;
   transition: transform .4s var(--ease-wipe-out);
 }
-.wipe:hover, .wipe:focus-visible { color: var(--wipe-ink, #fff); }
+.wipe:hover, .wipe:focus-visible { color: var(--wipe-ink, var(--color-text-inverse)); }
 .wipe:hover::before, .wipe:focus-visible::before {
   transform: scaleX(1); transform-origin: left center;
   transition-duration: .6s; transition-timing-function: var(--ease-out);
 }
+
+/* ---------- line button (Figma Button 362:1985, used in sections 2 and 3) ----------
+   60px tall, 32px sides, JetBrains Mono Medium 16 / 110%, letter-spacing 6%, uppercase, label + 20px arrow at 1920;
+   every size scales with the viewport width below that (as the section text does), 44px tall at least (tap target).
+   Hover: primary fill wipes in (.wipe), primary stroke, notches top-right + bottom-left (12 × 21), arrow redraws.
+   Markup: <a class="btn wipe"><span>…</span><svg class="btn-arrow">…</svg></a> */
+.btn {
+  --wipe: var(--color-bg-primary); --wipe-ink: var(--color-text-inverse); --nx: 0px; --ny: 0px;
+  display: inline-flex; align-items: center; gap: clamp(10px, .833vw, 16px);
+  height: clamp(44px, 3.125vw, 60px); padding: 0 clamp(20px, 1.667vw, 32px); border: 1px solid var(--color-border-strong);
+  color: var(--color-text-paragraph); text-decoration: none; white-space: nowrap;
+  font: 500 clamp(13px, .833vw, 16px)/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - var(--nx)) 0, calc(100% - var(--nx)) var(--ny), 100% var(--ny),
+    100% 100%, var(--nx) 100%, var(--nx) calc(100% - var(--ny)), 0 calc(100% - var(--ny)));
+  transition: color .6s var(--ease-out), border-color .6s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
+}
+.btn:is(:hover, :focus-visible) {
+  --nx: clamp(8px, .573vw, 11px); --ny: clamp(15px, 1.042vw, 20px); color: var(--wipe-ink); border-color: var(--color-border-primary);
+}
+.btn > * { position: relative; }
+.btn-arrow { flex: none; width: clamp(16px, 1.042vw, 20px); height: auto; }
+.btn-arrow path { stroke-dasharray: 1; }
+.btn:is(:hover, :focus-visible) .btn-arrow path { animation: redraw .7s var(--ease-out) both; }
+.btn:is(:hover, :focus-visible) .btn-arrow path + path { animation-delay: .08s; }
+@property --nx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ny { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 /* ---------- right rail (Megamenu · Default 323:7015 / Scroll 323:7413) ----------
    Flush to the top, right and bottom edges, no corner radius.
@@ -164,17 +193,17 @@
 .rnav, .cta { will-change: transform; }
 
 .mbtn:focus-visible, .vi:focus-visible, .cta:focus-visible, .pn a:focus-visible, .pn button:focus-visible {
-  outline: 2px solid var(--blue); outline-offset: -4px;
+  outline: 2px solid var(--color-border-primary); outline-offset: -4px;
 }
 
 /* menu button: green, two-line burger */
 .mbtn {
-  --wipe: var(--blue); --wipe-ink: #fff; /* hover: primary blue like the quote CTA, white icon */
+  --wipe: var(--color-bg-primary); --wipe-ink: var(--color-border-inverse); /* hover: primary blue like the quote CTA, white icon */
   position: relative; z-index: 2; /* the white nav slides up underneath it on scroll */
   flex: none; height: var(--rail);
   display: grid; place-items: center;
   border: 0; padding: 0; cursor: pointer;
-  background: var(--green); color: var(--ink);
+  background: var(--color-bg-accent); color: var(--color-border-strong); /* burger stroke = currentColor */
 }
 .mbtn .b { width: calc(48 * var(--k)); aspect-ratio: 48 / 15.75; overflow: visible; display: block; }
 
@@ -183,15 +212,15 @@
   flex: 1; min-height: 0; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding-top: calc(24 * var(--k));
-  background: #fff;
-  box-shadow: inset 1px 0 0 var(--divider); /* left stroke only, so the white panel stays visible on white sections */
+  background: var(--color-bg-surface);
+  box-shadow: inset 1px 0 0 var(--color-border-default); /* left stroke only, so the white panel stays visible on white sections */
 }
 .rbot { align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: calc(24 * var(--k)); }
 .rsoc { display: flex; flex-direction: column; }
 .soc {
-  --wipe: var(--green); /* same fill as the menu / close button */
+  --wipe: var(--color-bg-accent); /* same fill as the menu / close button */
   display: grid; place-items: center; height: var(--rail);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-border-default);
 }
 .soc img { position: relative; display: block; width: calc(28 * var(--k)); height: calc(28 * var(--k)); }
 
@@ -199,12 +228,12 @@
 .vi {
   position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
   display: flex; justify-content: center;
-  color: var(--ink); text-decoration: none;
+  color: var(--color-text-heading); text-decoration: none;
 }
 /* hover: a 4px stroke draws down the left edge, then leaves out of the bottom */
 .vi::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-  background: var(--blue);
+  background: var(--color-border-primary); /* Figma rail item hover: border/primary */
   transform: scaleY(0); transform-origin: center bottom;
   transition: transform .4s var(--ease-wipe-out);
 }
@@ -218,17 +247,17 @@
 }
 .rmenu .vt { font-size: calc(20 * var(--k)); letter-spacing: -.2px; text-transform: uppercase; }
 .lang {
-  display: block; text-align: center; color: var(--ink); text-decoration: none;
+  display: block; text-align: center; color: var(--color-text-heading); text-decoration: none;
   font-weight: 400; font-size: calc(15 * var(--k)); line-height: 1.1; letter-spacing: -.375px;
 }
 
 /* quote CTA: blue, vertical uppercase label + arrow */
 .cta {
-  --wipe: var(--green); --wipe-ink: var(--ink);
+  --wipe: var(--color-bg-accent); --wipe-ink: var(--color-text-heading);
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: calc(32 * var(--k)); height: calc(255 * var(--k)); /* same block height in all three states */
   padding: calc(24 * var(--k)) calc(8 * var(--k)) calc(16 * var(--k));
-  background: var(--blue); color: #fff; text-decoration: none;
+  background: var(--color-bg-primary); color: var(--color-text-inverse); text-decoration: none;
 }
 .cta .vt {
   font-size: calc(20 * var(--k)); letter-spacing: .2px; text-transform: uppercase;
@@ -245,7 +274,7 @@
 /* ---------- overlay behind the open menu (whole site) ---------- */
 .menu-overlay {
   position: fixed; inset: 0; z-index: 5;
-  background: rgba(2, 9, 20, .2); opacity: 0; visibility: hidden; /* 20% tint + blur; site.js fades it in */
+  background: var(--color-bg-overlay); opacity: 0; visibility: hidden; /* 20% tint + blur; site.js fades it in */
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 /* hero: the featured projects, and the logo while still full size, step back while the menu is open.
@@ -262,15 +291,15 @@
   grid-template-columns: 1fr var(--rail);
   grid-template-rows: var(--rail) 1fr var(--rail) var(--cta-h, calc(255 * var(--k))); /* last row = rail CTA height (site.js) */
   visibility: hidden; /* site.js reveals it */
-  font-family: var(--font); color: var(--ink);
+  font-family: var(--font); color: var(--color-text-heading);
 }
 .pn ul { list-style: none; margin: 0; padding: 0; }
 
 /* left column: logo · links · services · language */
-.pn-main { grid-column: 1; grid-row: 1 / 4; display: grid; grid-template-rows: subgrid; background: #fff; min-height: 0; }
+.pn-main { grid-column: 1; grid-row: 1 / 4; display: grid; grid-template-rows: subgrid; background: var(--color-bg-surface); min-height: 0; }
 .pn-head {
   display: flex; align-items: center; padding: 0 calc(24 * var(--k));
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-border-default);
 }
 .pn-head img { width: calc(163.833 * var(--k)); height: auto; display: block; }
 .pn-body { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow: hidden; }
@@ -280,8 +309,8 @@
 .pn-row {
   display: flex; align-items: center;
   height: var(--rail); padding: 0 calc(24 * var(--k));
-  border-bottom: 1px solid var(--line);
-  color: var(--ink); text-decoration: none;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-heading); text-decoration: none;
   font-weight: 600; font-size: calc(24 * var(--k)); line-height: 1.1; letter-spacing: -.24px; white-space: nowrap;
 }
 .pn-row .ar {
@@ -298,15 +327,15 @@
 .pn-services {
   display: flex; flex-direction: column; justify-content: space-between;
   height: calc(161 * var(--k)); padding: calc(16 * var(--k)) calc(24 * var(--k));
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-border-default);
 }
 .pn-label {
   margin: 0; font: 500 calc(12 * var(--k)) / 1.1 "JetBrains Mono", ui-monospace, monospace;
-  letter-spacing: -.12px; text-transform: uppercase; color: rgba(7, 14, 26, .4);
+  letter-spacing: -.12px; text-transform: uppercase; color: var(--color-text-disabled);
 }
 .pn-services ul { display: flex; flex-direction: column; gap: calc(8 * var(--k)); }
 .pn-services li { font-weight: 500; font-size: calc(16 * var(--k)); line-height: 1.1; letter-spacing: -.16px; }
-.pn-services a { color: var(--ink); text-decoration: none; }
+.pn-services a { color: var(--color-text-paragraph); text-decoration: none; }
 
 /* small links: an underline runs in from the left on hover and leaves to the right */
 .uline {
@@ -318,35 +347,44 @@
   transition-duration: .6s; transition-timing-function: var(--ease-out);
 }
 
-.pn-foot {
-  display: flex; align-items: center; gap: 8px; padding: 0 calc(24 * var(--k));
-  border-top: 1px solid var(--line);
+.pn-foot { /* Figma 323:6924: clock left, languages right */
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 calc(24 * var(--k));
+  border-top: 1px solid var(--color-border-default);
   font-weight: 400; font-size: calc(15 * var(--k)); line-height: 1.1; letter-spacing: -.375px;
 }
-.pn-foot a { color: var(--ink); text-decoration: none; }
+.pn-foot a { color: var(--color-text-heading); text-decoration: none; }
 .pn-foot a[aria-current="true"] { text-decoration: underline; text-underline-position: from-font; }
+.pn-foot p { margin: 0; display: flex; align-items: center; white-space: nowrap; }
+.pn-clock { gap: 4px; color: var(--color-text-heading); }
+.pn-dot { width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--color-bg-accent); flex: none; } /* 8px gap to the text */
+.pn-clock time { /* fixed 70px box (Figma 70 × 17, scales with the menu like the 15px text) + even digits: never jumps as the seconds tick */
+  display: inline-block; width: calc(70 * var(--k)); flex: none; font-variant-numeric: tabular-nums;
+}
+.pn-muted { color: var(--color-text-disabled); }
+.pn-lang { gap: 8px; }
+.pn-sep { color: var(--color-text-disabled); }
 
 /* right column: close · contact icons */
 .pn-side { grid-column: 2; grid-row: 1 / 4; display: flex; flex-direction: column; min-height: 0; }
 .pn-close {
-  --wipe: var(--blue); --wipe-ink: #fff; /* hover: blue fill, white icon */
+  --wipe: var(--color-bg-primary); --wipe-ink: var(--color-border-inverse); /* hover: blue fill, white icon */
   flex: none; height: var(--rail); display: grid; place-items: center;
-  border: 0; padding: 0; cursor: pointer; background: var(--green); color: var(--ink);
+  border: 0; padding: 0; cursor: pointer; background: var(--color-bg-accent); color: var(--color-border-strong); /* close icon stroke */
 }
 .pn-close svg { width: calc(35.18 * var(--k)); height: calc(35.24 * var(--k)); overflow: visible; }
 .pn-social {
   flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
-  background: #fff; border-left: 1px solid var(--line);
+  background: var(--color-bg-surface); border-left: 1px solid var(--color-border-default);
 }
 
 /* bottom: quote CTA, full panel width (446 + 80), blue */
 .pn-cta {
-  --wipe: var(--green); --wipe-ink: var(--ink);
+  --wipe: var(--color-bg-accent); --wipe-ink: var(--color-text-heading);
   grid-column: 1 / 3; grid-row: 4; justify-self: end;
   width: calc(526 * var(--k)); /* 446 + 80: full width of the panel */
   display: flex; justify-content: space-between;
   padding: calc(24 * var(--k)) 0 calc(16 * var(--k)) calc(24 * var(--k));
-  background: var(--blue); color: #fff; text-decoration: none;
+  background: var(--color-bg-primary); color: var(--color-text-inverse); text-decoration: none;
   font-weight: 600; font-size: calc(24 * var(--k)); line-height: 1.1; letter-spacing: -.24px; white-space: nowrap;
 }
 .pn-cta .arw { align-self: flex-end; width: calc(64 * var(--k)); height: calc(64 * var(--k)); stroke-width: .65625; margin-right: calc(8 * var(--k)); } /* 64px, 1.75px stroke, centred in the 80 column */

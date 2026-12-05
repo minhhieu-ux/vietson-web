@@ -1,19 +1,46 @@
 /* Global base: colour tokens, reset, hidden scrollbars, reduced motion. */
+
+/* Colour tokens = Figma variables, collection "Color" (file fpEPVYD1AwuSLVel6dZ2wq): color/bg/canvas → --color-bg-canvas.
+   Use these everywhere instead of raw colours; change a value here (and in Figma) to restyle the site.
+   Brand artwork keeps its own colours (logo SVGs, client logos, Zalo / phone / Facebook icons). */
 :root {
   color-scheme: dark;
-  --bg: #02172A;      /* sky / page background behind the WebGL scene */
-  --ink: #070e1a;     /* text on white and green */
-  --blue: #0e68b2;    /* primary */
-  --green: #5adb56;   /* accent (CTA) */
-  --steel-green: #59B956; /* the last beam in the 3D scene */
+  /* background */
+  --color-bg-canvas: #e9ebec;
+  --color-bg-surface: #ffffff;
+  --color-bg-black: #070e1a;
+  --color-bg-primary: #0e68b2;
+  --color-bg-accent: #5adb56;
+  --color-bg-overlay: rgba(2, 9, 20, .2);
+  --color-bg-glass: rgba(255, 255, 255, .2);
+  /* text */
+  --color-text-heading: #063255;
+  --color-text-paragraph: #063255;
+  --color-text-disabled: rgba(6, 50, 85, .4);
+  --color-text-highlight: #5adb56;
+  --color-text-inverse: #ffffff;
+  /* border */
+  --color-border-default: #d9dfe3;
+  --color-border-strong: #063255;
+  --color-border-primary: #0e68b2;
+  --color-border-highlight: #5adb56;
+  --color-border-inverse: #ffffff;
+  --color-border-dashed-inverse: rgba(255, 255, 255, .2);
+
+  /* not a Figma variable: the sky of the 3D hero (= SCENE colour in scene/config.js), shown before the canvas draws */
+  --scene-sky: #02172A;
+
   --font: "Be Vietnam Pro", system-ui, sans-serif;
+  /* display faces (Figma): BT Steinhart, Be Vietnam Pro until the web fonts are added; SemiBold Mono is its own family name */
+  --display: 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
+  --display-mono: 'BT Steinhart SemiBold Mono', 'BT Steinhart Mono', 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--scene-sky);
   overflow-x: clip;
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
@@ -39,11 +66,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
    from the left and out to the right, uncovering the letters as they spread into place */
 .fx-line { position: relative; width: fit-content; }
 .fx-text { display: inline-block; }
-.fx-forme { position: absolute; left: 0; top: 0; width: 100%; height: 95%; background: var(--blue); transform: scaleX(0); transform-origin: 0 0; pointer-events: none; }
+.fx-forme { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 1px); /* full line + 1px overlap: the blocks of stacked lines touch, no seam */ background: var(--color-bg-primary); transform: scaleX(0); transform-origin: 0 0; pointer-events: none; }
 
 /* text selection: primary with white text; on primary surfaces it flips to white with primary text */
-::selection { background: var(--blue); color: #fff; }
-:is(.cta, .pn-cta, .wipe:hover, .s2-cell:hover) ::selection, :is(.cta, .pn-cta)::selection { background: #fff; color: var(--blue); }
+::selection { background: var(--color-bg-primary); color: var(--color-text-inverse); }
+:is(.cta, .pn-cta, .wipe:hover, .s2-cell:hover) ::selection, :is(.cta, .pn-cta)::selection { background: var(--color-bg-surface); color: var(--color-bg-primary); }
 
 /* hover cursor: anything that reacts to the pointer shows the hand, clickable or not (buttons default to an arrow) */
-a[href], button, [role="button"], label[for], select, summary, .wipe, .s2-cell, .vi, .uline, .fp-card { cursor: pointer; }
+a[href], button, [role="button"], label[for], select, summary, .wipe, .s2-cell, .vi, .uline, .fp-card, .s3-card { cursor: pointer; }

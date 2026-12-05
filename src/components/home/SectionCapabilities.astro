@@ -1,0 +1,170 @@
+---
+/**
+ * Section 3 · Dịch vụ (Figma 404:22519, frames 1 → 8; card component 403:18414).
+ * Follows section 2 and rises a little faster than the page (1 → 3), then holds (pinned) while the four cards take
+ * turns: card 1 is open (4); each next one opens while the previous folds into a bar (80px at 1920) and the list
+ * moves up to the top (5 → 7); then the section scrolls on (8).
+ * The markup / CSS is the "all open" layout (Figma "Section 3 - full"), which is what reduced motion shows; at every
+ * width section3.js draws the other states with transforms only (.s3-clip / .s3-in: a transform mask).
+ * Card (Expand On): 880 × 660 photo, 24, text column 888: number; name (40, 436 wide) | description (323) side by side;
+ * button; 48 below + hairline (none on the last). Closed: 323 × 242 photo, same name / description.
+ * Hover: the photo (or the button) shows a canvas notch on the photo; the card links to the service (hand cursor);
+ * the button's own look changes only on its own hover.
+ */
+import { menuServices } from '../../data/navigation';
+import { useTranslations, type Lang } from '../../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const descs = [t('s3.desc1'), t('s3.desc2'), t('s3.desc3'), t('s3.desc4')];
+const names = [t('s3.name1'), t('s3.name2'), t('s3.name3'), t('s3.name4')]; // line breaks intended (\n)
+// one photo for all four until each service has its own (Figma uses the same image)
+const cards = menuServices.map((s, i) => ({
+  lines: (names[i] || s.label[lang].join(' ')).split('\n'), href: s.href[lang], desc: descs[i], img: '/assets/services/service-01.jpg',
+}));
+---
+<section class="s3" id="section-3" aria-labelledby="s3-title" data-s3 data-theme="light">
+  <!-- s3-inner: pinned (inside the section, so the section itself grows by the pin length: the logo theme trigger
+       spans it) · s3-rise: entry parallax · s3-track: moves the list up (section3.js) -->
+  <div class="s3-inner">
+    <div class="s3-rise">
+    <div class="s3-track">
+      <header class="s3-head">
+        <div class="s3-tag">
+          <p class="s3-mono">{t('s3.label')}</p>
+          <!-- Figma's ↙ asset, inline so its strokes can redraw on a loop (CSS) -->
+          <svg class="s3-tag-arrow" viewBox="0 0 53.2752 53.2821" width="53" height="53" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M51.6056 51.5541L0.53006 0.5306"/><path pathLength="1" d="M52.5252 0.536887V49.2824C52.5252 50.1442 52.1829 50.9708 51.5734 51.5803C50.964 52.1897 50.1374 52.5321 49.2755 52.5321H0.53006"/></svg>
+        </div>
+        <h2 class="s3-title" id="s3-title" data-s3-heading>{t('s3.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <span class="s3-line" aria-hidden="true"></span>
+      </header>
+
+      <ul class="s3-list">
+        {cards.map((c, i) => (
+          <li class="s3-card">
+            <!-- s3-clip / s3-in: the card's cut-off bottom edge as a transform mask (section3.js) -->
+            <div class="s3-clip"><div class="s3-in">
+              <div class="s3-media">
+                <!-- the photo is its own (duplicate) link so it can take the hover above the card's link layer -->
+                <a class="s3-img" href={c.href} tabindex="-1" aria-hidden="true">
+                  <img src={c.img} width="1024" height="1024" alt="" loading="lazy" decoding="async" />
+                  <span class="s3-notch"><i></i></span>
+                </a>
+              </div>
+              <div class="s3-body">
+                <p class="s3-num">{String(i + 1).padStart(2, '0')}/</p>
+                <div class="s3-bottom">
+                  <!-- name (set line breaks, kept open or closed) and description side by side, bottom-aligned.
+                       When a card opens, each line's text slides in from the left out of its mask (section3.js) -->
+                  <div class="s3-row">
+                    <!-- the name's link covers the card (hand cursor); the photo and the button sit above it -->
+                    <h3 class="s3-name"><a class="s3-link" href={c.href}>{c.lines.map((l, j) => <>{j > 0 && <br />}<span class="s3-ln"><span class="s3-lt">{l}</span></span></>)}</a></h3>
+                    <div class="s3-desc"><p><span class="s3-lt">{c.desc}</span></p></div>
+                  </div>
+                  <!-- duplicate of the name's link: out of the tab order and hidden from screen readers -->
+                  <a class="btn wipe s3-btn" href={c.href} tabindex="-1" aria-hidden="true">
+                    <span>{t('s3.more')}</span>
+                    <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+                  </a>
+                </div>
+              </div>
+            </div></div>
+            <span class="s3-line" aria-hidden="true"></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .s3 { position: relative; z-index: 1; background: var(--color-bg-canvas); color: var(--color-text-heading); font-family: var(--font); }
+  .s3 p, .s3 h2, .s3 h3, .s3 ul { margin: 0; }
+  .s3 ul { list-style: none; padding: 0; }
+  /* Figma: 24px sides (the lines run under the rail), 136px from the top (logo 24 + 48 + 64) */
+  .s3-inner { padding: 136px 24px 24px; } /* bottom = sides (24) into section 4 */
+  .s3-track { display: flex; flex-direction: column; gap: 48px; }
+  /* the cards stop short of the rail (Figma 411:26188: 1792 wide), the heading row runs the full width */
+  .s3 .s3-list { margin-right: var(--rail); } /* .s3 …: above the `.s3 ul` reset */
+
+  /* head (404:19728): tag + down-left arrow on the left, heading from column 9; 48 below, then a hairline */
+  .s3-head { position: relative; display: flex; justify-content: space-between; align-items: stretch; gap: 24px; padding-bottom: 49px; }
+  .s3-tag { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+  .s3-mono { font: 500 14px/1.1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .s3-tag-arrow { display: block; width: calc(52 * var(--k)); height: auto; transform: scaleX(-1); color: var(--color-border-strong); } /* Figma: the asset flipped (↙), left-aligned */
+  /* the ↙ icon redraws on a loop (CSS, no JS needed): the shared erase → redraw; section3.js only pauses it off screen */
+  .s3-tag-arrow path { stroke-dasharray: 1; animation: s3-arrow 2.4s var(--ease-out) infinite; }
+  .s3-tag-arrow path + path { animation-delay: .08s; }
+  .s3-tag-arrow.is-off path { animation-play-state: paused; }
+  @keyframes s3-arrow {
+    0%       { stroke-dashoffset: 0; }
+    25%      { stroke-dashoffset: -1; }
+    25.01%   { stroke-dashoffset: 1; }
+    60%, 100% { stroke-dashoffset: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .s3-tag-arrow path { animation: none; } }
+  .s3-title {
+    width: calc(100% - 8 * (var(--col) + var(--gut))); flex: none;
+    font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(36px, 3.33vw, 64px); line-height: 1.2; letter-spacing: -.025em;
+  }
+
+  /* cards (403:18414), 48 apart; each: content, 48 + 1 below, hairline at the bottom (709 tall at 1920); the last one ends flush, no hairline */
+  .s3-list { display: flex; flex-direction: column; gap: 48px; }
+  .s3-card { position: relative; }
+  /* the mask for the card's cut-off bottom edge (section3.js moves .s3-clip up and .s3-in back down by the same amount) */
+  /* the moved-up mask box itself must not take the pointer over the card above it; only what shows through does */
+  .s3-clip { position: relative; overflow: hidden; pointer-events: none; }
+  .s3-in { pointer-events: auto; display: flex; align-items: flex-start; gap: 24px; padding-bottom: 49px; } /* open: 24 between photo and text */
+  .s3-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--color-border-strong); transform-origin: 0 50%; } /* draws in from the left (section3.js) */
+  .s3-card:last-child .s3-in { padding-bottom: 0; }
+  .s3-card:last-child .s3-line { display: none; }
+  /* photo: what is left of the row (880 × 660 at 1920), 4:3; the photo frame is 164% of the box tall, centred
+     (Figma inset -32.13%). Closed it is 323 wide, and the text still starts at the same x (888 + 16 = 880 + 24) */
+  .s3-media { flex: 1 0 0; min-width: 0; display: flex; align-items: center; }
+  .s3-img { position: relative; z-index: 2; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; transform-origin: 0 0; } /* scales from its top-left (section3.js) */
+  .s3-img img { position: absolute; left: 0; top: 50%; width: 100%; height: 164.26%; max-width: none; object-fit: cover; transform: translateY(-50%); }
+  /* hover (Figma State=Hover) on the photo or the button: a canvas notch at the bottom right; 45 × 333 of 960 × 720
+     open (4.69% × 46.25%), 24 × 121 of 323 × 242 closed (7.43% × 50%; the closed photo is this box scaled, so the same
+     shares). Outer box follows the photo's open amount --o (section3.js, no delay); inner fill shows on hover */
+  .s3-notch { position: absolute; right: -1px; bottom: -1px; width: calc(4.69% + 1px); height: calc(46.25% + 1px); scale: calc(1 + .584 * (1 - var(--o, 1))) calc(1 + .081 * (1 - var(--o, 1))); transform-origin: 100% 100%; pointer-events: none; }
+  .s3-notch i { position: absolute; inset: 0; background: var(--color-bg-canvas); scale: 0; transform-origin: 100% 100%; transition: scale .5s var(--ease-out); }
+  .s3-img:hover .s3-notch i, .s3-card:has(.s3-btn:hover) .s3-notch i { scale: 1; }
+
+  /* text: number on top, name / description / button at the bottom, as tall as the photo */
+  .s3-body { flex: none; width: calc(8 * var(--col) + 7 * var(--gut)); align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; } /* 888 */
+  .s3-num { font-family: var(--display-mono); font-weight: 600; font-size: clamp(20px, 1.67vw, 32px); line-height: 1.2; letter-spacing: -.025em; text-transform: uppercase; }
+  .s3-bottom { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; }
+  .s3-row { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: var(--gut); }
+  /* Figma: 40 / -1px; lines break where set (i18n s3.nameN), same open or closed */
+  .s3-name { min-width: 0; font-family: var(--display); font-weight: 600; font-size: clamp(26px, 2.08vw, 40px); line-height: 1.2; letter-spacing: -.025em; }
+  /* each line is a mask (room above / below for the accents) its text slides in from (section3.js); the <br>
+     between lines makes the breaks, so they hold whatever the CSS */
+  .s3-ln { display: inline-block; vertical-align: top; white-space: nowrap; clip-path: inset(-.3em 0 -.3em 0); }
+  .s3-lt { display: block; }
+  .s3-link { color: inherit; text-decoration: none; }
+  .s3-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .s3-link:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: 4px; }
+  .s3-desc { width: calc(3 * var(--col) + 2 * var(--gut)); flex: none; } /* 323 */
+  .s3-desc p { clip-path: inset(-.3em 0 -.3em 0); font-weight: 600; font-size: 16px; line-height: 1.3; letter-spacing: -.01em; } /* Figma: SemiBold 16 / 130% */
+  .s3-btn { position: relative; z-index: 2; } /* its own hover only (global .btn) */
+
+  @media (max-width: 900px) {
+    .s3-inner { padding: 96px 24px 24px; }
+    .s3-track, .s3-list { gap: 32px; }
+    .s3-head { flex-direction: column; padding-bottom: 32px; }
+    .s3-tag-arrow { display: none; }
+    .s3-title { width: auto; }
+    /* number on top, then the photo, then the text (a closed card shows the number and a strip of the photo) */
+    .s3-in { flex-direction: column; align-items: stretch; gap: 16px; padding-bottom: 33px; }
+    .s3-body { display: contents; }
+    .s3-num { order: -1; }
+    .s3 .s3-list { margin-right: 0; }
+    .s3-media { width: 100%; flex: none; }
+    .s3-bottom { gap: 32px; }
+    .s3-row { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .s3-desc { width: auto; }
+    .s3-ln { white-space: normal; }
+  }
+</style>

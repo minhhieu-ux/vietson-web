@@ -31,10 +31,19 @@ const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentC
         <ul>{menuServices.map((l) => <li><a class="uline" href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
       </div>
     </div>
+    <!-- Figma 323:6924: live local time on the left (site.js ticks it while the menu is open), VN / EN on the right -->
     <div class="pn-foot" data-pn-item>
-      {(Object.keys(languages) as Lang[]).map((l) => (
-        <a class={l === lang ? undefined : 'uline'} href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a>
-      ))}
+      <p class="pn-clock">
+        <span class="pn-dot" aria-hidden="true"></span>
+        <span>{t('menu.city')}</span>
+        <time id="pn-time">--:--:--</time>
+        <span class="pn-muted">GMT+7</span>
+      </p>
+      <p class="pn-lang">
+        {(Object.keys(languages) as Lang[]).map((l, i) => (
+          <>{i > 0 && <span class="pn-sep" aria-hidden="true">/</span>}<a class={l === lang ? undefined : 'uline'} href={homeHref(l)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{l === 'vi' ? 'VN' : 'EN'}</a></>
+        ))}
+      </p>
     </div>
   </div>
 

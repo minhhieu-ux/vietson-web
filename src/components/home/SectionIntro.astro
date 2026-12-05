@@ -30,9 +30,13 @@ const stats = [
   { count: 2000, thousands: sep, acc: 'k', label: t('s2.stat5') },
 ];
 ---
-<section class="s2" id="section-2" aria-labelledby="s2-title" data-theme="light">
-  <!-- stepped top edge (home.js): 5 columns; the outer two stay with the section, the middle three run ahead (parallax) -->
+<!-- data-theme-start: the first step column leads the section top by 0.3 × 0.35 of the distance left (home.js), so its
+     top passes the logo's middle (48px) when the section top is at 48 / (1 − 0.105) ≈ 54px -->
+<section class="s2" id="section-2" aria-labelledby="s2-title" data-theme="light" data-theme-start="54">
+  <!-- stepped top edge (home.js): 5 columns, all running ahead of the section (parallax), the centre one most -->
   <div class="s2-steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <!-- bottom-right step into section 3 (section2.js pulls it up flush while the section leaves) -->
+  <span class="s2-tail" aria-hidden="true"></span>
   <div class="s2-row">
     <div class="s2-left" data-s2-sticky>
       <div class="s2-head">
@@ -44,6 +48,7 @@ const stats = [
         <ul class="s2-stairs" data-s2-stairs>
           {clients.map((row, r) => row.map((c, i) => (
             <li class="s2-cell wipe" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
+              <span class="s2-edges" aria-hidden="true"><span class="s2-edge s2-edge-t"></span><span class="s2-edge s2-edge-r"></span><span class="s2-edge s2-edge-b"></span><span class="s2-edge s2-edge-l"></span></span>
               <span class="s2-logo" style={`width:${c.w}%`}>
                 <img src={`/assets/clients/${c.src}`} alt={c.name} loading="lazy" decoding="async" />
                 {c.hover && <img class="s2-logo-hover" src={`/assets/clients/${c.hover}`} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
@@ -60,9 +65,9 @@ const stats = [
           <p>{t('s2.lead')}</p>
           <p>{t('s2.body')}</p>
         </div>
-        <a class="s2-btn wipe" href={aboutHref} data-s2-fade>
+        <a class="btn wipe" href={aboutHref} data-s2-fade>
           <span>{t('s2.aboutUs')}</span>
-          <svg class="s2-btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+          <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
         </a>
       </div>
 
@@ -72,11 +77,10 @@ const stats = [
           {stats.map((s) => (
             <li class="s2-stat">
               <span class="s2-line" aria-hidden="true"></span>
-              <p class="s2-num"><span data-count={s.count} data-thousands={s.thousands || ''}>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p>
-              <p class="s2-stat-label">{s.label}</p>
+              <div class="s2-mask"><p class="s2-num"><span data-count={s.count} data-thousands={s.thousands || ''}>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p></div>
+              <div class="s2-mask"><p class="s2-stat-label">{s.label}</p></div>
             </li>
           ))}
-          <li class="s2-stat s2-stat-end" aria-hidden="true"><span class="s2-line"></span></li>
         </ul>
       </div>
     </div>
@@ -86,23 +90,32 @@ const stats = [
 <style>
   /* sizes follow the 1920px-wide Figma frame (362:1250), scaled with the viewport width, capped at the Figma values */
   .s2 {
-    --display: 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif;
-    --display-mono: 'BT Steinhart SemiBold Mono', 'BT Steinhart Mono', 'BT Steinhart', 'Be Vietnam Pro', system-ui, sans-serif; /* SemiBold Mono is its own family name */
     --s2-top: 136px; /* sticky offset (Figma 341:8384): logo inset 24 + shrunk logo 48 + 64 air */
     position: relative; z-index: 2; margin-top: -70vh;
     min-height: 100vh;
-    --s2-bg: #ffffff; /* surface */ --band: 0px; /* steps run ahead above the section top, so no empty band is needed */
-    background: linear-gradient(to bottom, transparent var(--band), var(--s2-bg) var(--band)); /* band is filled by the steps */
-    color: var(--ink); font-family: var(--font);
+    --band: 0px; /* steps run ahead above the section top, so no empty band is needed */
+    background: linear-gradient(to bottom, transparent var(--band), var(--color-bg-surface) var(--band)); /* band is filled by the steps */
+    color: var(--color-text-heading); font-family: var(--font);
     /* top band = transition zone: the stepped mask (home.js) cuts at most ~35vh deep, so the content starts below it */
-    padding: 48px calc(var(--rail) + 24px) 24px 24px; /* 48px under the outer step columns (= section top) */
+    /* content sits lower than the steps: the outer columns lead by up to 0.3 × 35vh (home.js), so the white comes
+       in first and the text follows; 48px + 10vh above the tagline once the edge has closed up */
+    --s2-pad-top: calc(48px + 10vh);
+    --s2-pad-bottom: 80px; /* space under the logos / last figure once everything has settled */
+    padding: var(--s2-pad-top) calc(var(--rail) + 24px) var(--s2-pad-bottom) 24px;
   }
   .s2 p, .s2 ul { margin: 0; }
   /* steps: plain blocks moved with transform only (composited, no repaint while scrolling) */
   .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 35vh + 2px); display: flex; pointer-events: none; }
-  .s2-steps span { flex: 1 0 0; height: 100%; background: var(--s2-bg); will-change: transform; margin-right: -1px; } /* 1px overlap: no hairline between columns */
+  .s2-steps span { flex: 1 0 0; height: 100%; background: var(--color-bg-surface); will-change: transform; margin-right: -1px; } /* 1px overlap: no hairline between columns */
   .s2-steps span:last-child { margin-right: 0; }
   .s2-row { position: relative; z-index: 1; }
+  /* bottom edge steps down on the right (Figma 404:22072: 124 tall, its left edge on column 9 = the left edge of the
+     section 3 heading below); as section 2 scrolls off it rises (parallax, transform only) until the bottom edge is
+     level (section2.js) */
+  .s2-tail {
+    position: absolute; right: 0; top: 100%; z-index: 0;
+    width: calc(100% - 24px - 8 * (var(--col) + var(--gut))); height: calc(124 * var(--k)); background: var(--color-bg-surface); will-change: transform;
+  }
   .s2 ul { list-style: none; padding: 0; }
   .s2-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; }
 
@@ -114,11 +127,16 @@ const stats = [
     display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
   }
   .s2-head { display: flex; flex-direction: column; gap: 24px; } /* tagline + heading */
-  .s2-right { width: min(549px, 28.6vw); min-width: 340px; display: flex; flex-direction: column; gap: min(160px, 8.33vw); }
+  /* right group: the last 6 of the 16 grid columns (--col / --gut in hero-ui.css); intro copy spans 5 of them, left-aligned */
+  /* starts level with the heading, not the tagline: tagline line (14px × 1.1) + the 24px head gap */
+  /* bottom: the column hangs into the bottom-right step, its last label 48px above the step's bottom edge
+     (overhang = step height + bottom padding − 48px); section2.js lifts it back by that overhang with the step,
+     ending level with the client logos */
+  .s2-right { margin-top: calc(14px * 1.1 + 24px); margin-bottom: calc(48px - var(--s2-pad-bottom) - 124 * var(--k)); width: calc(6 * var(--col) + 5 * var(--gut)); min-width: 340px; display: flex; flex-direction: column; gap: min(160px, 8.33vw); }
 
   .s2-mono {
     font: 500 14px/1.1 'JetBrains Mono', ui-monospace, monospace;
-    letter-spacing: .1em; text-transform: uppercase; color: var(--ink);
+    letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-heading);
   }
 
   .s2-title {
@@ -131,8 +149,16 @@ const stats = [
   .s2-stairs { display: grid; grid-template-columns: repeat(3, 1fr); padding: 1px 0 0 1px !important; }
   .s2-cell {
     aspect-ratio: 298 / 170; display: grid; place-items: center;
-    border: 1px solid #c9ced3; margin: -1px 0 0 -1px;
+    border: 0; padding: 1px; margin: -1px 0 0 -1px; /* 1px ring kept as padding: .wipe clips at the padding box, so the hairline (.s2-edge) has to sit inside it */
   }
+  /* hairline as 4 strips round the cell, so it can be drawn in with transforms (left → right, section2.js) */
+  .s2-edges { position: absolute; inset: 0; pointer-events: none; }
+  .s2-edge { position: absolute; background: var(--color-border-default); transition: background-color .5s var(--ease-out); }
+  .s2-edge-t { left: 0; right: 0; top: 0; height: 1px; transform-origin: 0 50%; }
+  .s2-edge-r { top: 0; bottom: 0; right: 0; width: 1px; transform-origin: 50% 0; }
+  .s2-edge-b { left: 0; right: 0; bottom: 0; height: 1px; transform-origin: 0 50%; }
+  .s2-edge-l { top: 0; bottom: 0; left: 0; width: 1px; transform-origin: 50% 0; }
+  .s2-cell:hover .s2-edge { background: var(--color-border-primary); }
   .s2-logo { position: relative; display: block; }
   .s2-logo img { display: block; width: 100%; height: auto; max-height: 102px; object-fit: contain; transition: filter .5s var(--ease-out), opacity .5s var(--ease-out); }
   .s2-logo-hover { position: absolute; inset: 0; height: 100% !important; opacity: 0; }
@@ -140,11 +166,11 @@ const stats = [
      (Figma 364:2509) so their cut-outs stay visible; the others just go white */
   /* hover (Figma 368:2511, Variant2): primary fill + a notch cut out of the top-right corner (28 × 72 of the 298 × 170 cell) */
   .s2-cell {
-    --wipe: var(--blue); --cx: 0%; --cy: 0%; position: relative;
+    --wipe: var(--color-bg-primary); --cx: 0%; --cy: 0%; position: relative;
     clip-path: polygon(0 0, calc(100% - var(--cx)) 0, calc(100% - var(--cx)) var(--cy), 100% var(--cy), 100% 100%, 0 100%);
-    transition: border-color .5s var(--ease-out), --cx .5s var(--ease-out), --cy .5s var(--ease-out);
+    transition: --cx .5s var(--ease-out), --cy .5s var(--ease-out);
   }
-  .s2-cell:hover { z-index: 1; border-color: var(--blue); --cx: 9.4%; --cy: 42.4%; }
+  .s2-cell:hover { z-index: 1; --cx: 9.4%; --cy: 42.4%; }
   @property --cx { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
   @property --cy { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
   .s2-cell:hover .s2-logo img:only-child { filter: brightness(0) invert(1); }
@@ -152,43 +178,30 @@ const stats = [
   .s2-cell:hover .s2-logo-hover { opacity: 1; }
 
   .s2-intro { min-height: 274px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 48px; } /* Figma 258 + 16 */
-  .s2-copy { display: flex; flex-direction: column; gap: 20px; } /* Figma 12 + 8 */
-  .s2-copy p { font-weight: 600; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
-  /* Figma 362:1985 — 60px tall, 32px sides, label + 20px arrow; hover fills ink and notches two corners (12 × 21) */
-  .s2-btn {
-    --wipe: var(--blue); --wipe-ink: #fff; --nx: 0px; --ny: 0px; /* hover: primary fill + primary stroke */
-    display: inline-flex; align-items: center; gap: 8px; height: 60px; padding: 0 32px; border: 1px solid var(--ink);
-    color: var(--ink); text-decoration: none; font-weight: 500; font-size: 16px; line-height: 1.45; white-space: nowrap;
-    /* notches top-right + bottom-left (12 × 21) */
-    clip-path: polygon(0 0, calc(100% - var(--nx)) 0, calc(100% - var(--nx)) var(--ny), 100% var(--ny),
-      100% 100%, var(--nx) 100%, var(--nx) calc(100% - var(--ny)), 0 calc(100% - var(--ny)));
-    transition: color .6s var(--ease-out), border-color .6s var(--ease-out), --nx .5s var(--ease-out), --ny .5s var(--ease-out);
-  }
-  .s2-btn:hover, .s2-btn:focus-visible { --nx: 11px; --ny: 20px; color: var(--wipe-ink); border-color: var(--blue); } /* scoped .s2-btn colour outranks the global .wipe:hover */
-  .s2-btn span, .s2-btn-arrow { position: relative; }
-  .s2-btn-arrow { flex: none; }
-  /* hover: the arrow erases and redraws, like every other icon (keyframes "redraw" in hero-ui.css) */
-  .s2-btn-arrow path { stroke-dasharray: 1; }
-  .s2-btn:is(:hover, :focus-visible) .s2-btn-arrow path { animation: redraw .7s var(--ease-out) both; }
-  .s2-btn:is(:hover, :focus-visible) .s2-btn-arrow path + path { animation-delay: .08s; }
-  @property --nx { syntax: '<length>'; inherits: false; initial-value: 0px; }
-  @property --ny { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  .s2-copy { display: flex; flex-direction: column; gap: 16px; width: calc(5 * var(--col) + 4 * var(--gut)); max-width: 100%; } /* Figma 392:11751 */
+  /* Figma 392:11752: Be Vietnam Pro SemiBold 28 / 130%, letter-spacing -1% (scales down with the viewport width below 1920) */
+  .s2-copy p { font-weight: 600; font-size: clamp(20px, 1.46vw, 28px); line-height: 1.3; letter-spacing: -.01em; }
 
   .s2-stats { display: flex; flex-direction: column; gap: 16px; }
   .s2-stat { position: relative; padding: min(72px, 3.75vw) 0; display: flex; flex-direction: column; gap: 16px; }
-  .s2-stat-end { padding: 0; }
-  .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #c9ced3; transform-origin: 0 50%; }
+  /* last figure: no bottom padding and no closing divider, so its label ends level with the bottom of the client
+     logos on the left when the pinned column lets go (pin end = bottom of this list, section2.js) */
+  .s2-stat:last-child { padding-bottom: 0; } /* (also under 900px) */
+  .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--color-border-default); transform-origin: 0 50%; }
   .s2-num {
     font-family: var(--display-mono); font-weight: 600; white-space: nowrap;
     font-size: clamp(56px, 7.29vw, 140px); line-height: 1.2; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
   }
-  .s2-acc { color: #59b956; }
+  .s2-acc { color: var(--color-text-highlight); }
+  .s2-mask { overflow: hidden; } /* number / label slide up out of it (section2.js) */
   .s2-stat-label { font-weight: 700; font-size: clamp(16px, 1.04vw, 20px); line-height: 1.45; }
 
   @media (max-width: 900px) {
     .s2 { padding-right: 24px; }
     .s2-row { flex-direction: column; gap: 80px; }
     .s2-left, .s2-right { width: auto; min-width: 0; height: auto; min-height: 0; }
+    .s2-copy { width: auto; }
+    .s2-right { margin-top: 0; margin-bottom: 0; }
     .s2-left { gap: 64px; }
     .s2-right { gap: 64px; }
     .s2-stat { padding: 40px 0; }

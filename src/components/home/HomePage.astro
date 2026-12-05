@@ -3,12 +3,15 @@
  * Home page, shared by / (vi) and /en/ (en).
  * The empty .track gives the 3D story its scroll length; section 2 overlaps the end of it
  * (negative margin) so it starts rising once the crane has faded out.
- * New sections from the design go after section 2.
+ * Section 3 follows section 2 and pins while its cards take turns; section 4 sits under the end of section 3 and
+ * holds still while section 3 scrolls off it. New sections from the design go after section 4.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HeroScene from './HeroScene.astro';
 import FeaturedProjects from './FeaturedProjects.astro';
 import SectionIntro from './SectionIntro.astro';
+import SectionCapabilities from './SectionCapabilities.astro';
+import Section4 from './Section4.astro';
 import type { Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
@@ -21,6 +24,8 @@ const { lang } = Astro.props;
   <div class="track" id="track" aria-hidden="true"></div>
 
   <SectionIntro lang={lang} />
+  <SectionCapabilities lang={lang} />
+  <Section4 lang={lang} />
 </BaseLayout>
 
 <script>

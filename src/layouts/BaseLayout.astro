@@ -34,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <meta property="og:description" content={pageDescription} />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content={lang === 'vi' ? 'vi_VN' : 'en_US'} />
-  <meta name="theme-color" content="#02172A" />
+  <meta name="theme-color" content="#02172A" /> <!-- = --scene-sky (a meta tag cannot read CSS variables) -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

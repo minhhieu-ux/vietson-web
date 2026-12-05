@@ -3,6 +3,8 @@ import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-s
 import { initHeroScene } from './scene/hero-scene.js';
 import { SCENE } from './scene/config.js';
 import { initSection2 } from './section2.js';
+import { initSection3 } from './section3.js';
+import { initSection4 } from './section4.js';
 
 getSmoother();
 
@@ -127,13 +129,15 @@ if (fp && fpTrack) {
 }
 
 // section 2 rises over the hero with a stepped top edge (pattern of primeasialeather.com): 5 columns like the 5 bays
-// of the building. The two outer columns stay with the section; the middle three run ahead of it (parallax, the
-// centre most: 3 · 4 · 5 · 4 · 3 silhouette) and close up into a straight edge when the section top reaches the top
-// of the screen. Columns are .s2-steps spans moved with transform only, so scrolling never repaints the section.
+// of the building. All five run ahead of the section (parallax): the outer two a little, the centre most
+// (3 · 4 · 5 · 4 · 3 silhouette), and they close up into a straight edge when the section top reaches the top of the
+// screen. Since even the outer columns lead, the white arrives first and the content (which moves with the section,
+// below a taller top padding) follows a beat later, so it is not skimmed past. Columns are .s2-steps spans moved
+// with transform only, so scrolling never repaints the section.
 const s2 = document.querySelector('.s2');
 const steps = s2 ? [...s2.querySelectorAll('.s2-steps span')] : [];
 if (s2 && steps.length && !prefersReducedMotion()) {
-  const LEAD = [0, 0.55, 1, 0.55, 0]; // how far each column runs ahead, as a share of AHEAD
+  const LEAD = [0.3, 0.65, 1, 0.65, 0.3]; // how far each column runs ahead, as a share of AHEAD
   const AHEAD = 0.35;                 // the furthest lead (× viewport height); matches the extra height in .s2-steps
   const scene = document.getElementById('scene');
   let covered = false;
@@ -157,6 +161,8 @@ if (s2 && steps.length && !prefersReducedMotion()) {
 }
 
 initSection2();
+initSection3();
+initSection4();
 
 const canvas = document.getElementById('scene');
 const track = document.getElementById('track');
