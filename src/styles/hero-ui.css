@@ -227,6 +227,7 @@ main { margin-right: var(--rail); }
 .rnav {
   flex: 1; min-height: 0; clip-path: inset(0 0 0 -1px); /* clips like overflow: hidden, but lets the MENU hover bar cover the stroke left of the rail */
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding-top: calc(24 * var(--k));
   background: var(--color-bg-surface);
 }
 /* the rail's left stroke, only next to white (surface) sections: a 1px line down their right edge, under the rail's
@@ -266,22 +267,9 @@ main { margin-right: var(--rail); }
   writing-mode: vertical-rl; text-align: start; white-space: nowrap;
   font: 700 max(15px, calc(var(--size-body-md) * var(--k)))/var(--lh-body-md) var(--font-body); letter-spacing: var(--ls-body-md); /* body/md (rail CTA, Figma 323:7017) */
 }
-/* MENU / ĐÓNG (Figma 323:6680, 421:29111): body/md like the CTA label. The 24 above the label belongs to the tab,
-   so it meets the menu / close button with no gap: one hover area for the pair (they hover together, below) */
-.rmenu { padding-top: calc(24 * var(--k)); }
+/* MENU / ĐÓNG (Figma 323:6680, 421:29111): body/md like the CTA label. Its own button: it hovers on its own, apart
+   from the menu / close button above it */
 .rmenu .vt { text-transform: uppercase; }
-/* the menu button and its MENU tab hover together (same for the close X and ĐÓNG): the button fills, the tab gets its
-   side stroke */
-.rail:has(.mbtn:is(:hover, :focus-visible)) .rmenu::before,
-.pn-side:has(.pn-close:is(:hover, :focus-visible)) .pn-closetxt::before {
-  transform: scaleY(1); transform-origin: center top; transition-duration: .6s; transition-timing-function: var(--ease-out);
-}
-.rail:has(.rmenu:hover) .mbtn, .pn-side:has(.pn-closetxt:hover) .pn-close { color: var(--wipe-ink, var(--color-text-inverse)); }
-.rail:has(.rmenu:hover) .mbtn::before, .pn-side:has(.pn-closetxt:hover) .pn-close::before {
-  transform: scaleX(1); transform-origin: left center; transition-duration: .6s; transition-timing-function: var(--ease-out);
-}
-.rail:has(.rmenu:hover) .mbtn path, .pn-side:has(.pn-closetxt:hover) .pn-close path { animation: redraw .7s var(--ease-out) both; }
-.rail:has(.rmenu:hover) .mbtn path:nth-child(2), .pn-side:has(.pn-closetxt:hover) .pn-close path:nth-child(2) { animation-delay: .08s; }
 .lang {
   display: grid; place-items: center; height: var(--rail); border-top: 1px solid var(--color-border-default); color: var(--color-text-heading); text-decoration: none;
   font: 400 max(12px, calc(var(--size-caption-lg) * var(--k)))/1.1 var(--font-caption); letter-spacing: var(--ls-caption); text-transform: uppercase; /* caption/lg/regular, as the menu's VN / EN */
@@ -376,7 +364,7 @@ main { margin-right: var(--rail); }
 }
 .pn-services ul { display: flex; flex-direction: column; gap: calc(2 * var(--k)); } /* Figma 323:7019: 2 apart, so the label keeps its room above */
 .pn-services li { font: 700 max(14px, calc(var(--size-body-sm) * var(--k)))/var(--lh-body-sm) var(--font-body); letter-spacing: var(--ls-body-sm); } /* body/sm */
-.pn-services a { color: var(--color-text-paragraph); text-decoration: none; transition: opacity .4s var(--ease-out); }
+.pn-services a { color: var(--color-text-paragraph); text-decoration: none; transition: opacity .4s var(--ease-out), background-size .4s var(--ease-wipe-out); } /* keeps .uline's underline draw */
 /* hovering one service: it gets the underline (.uline), the others drop to 40% */
 .pn-services ul:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) { opacity: .4; }
 
@@ -417,7 +405,7 @@ main { margin-right: var(--rail); }
 }
 .pn-close svg { width: calc(32 * var(--k)); height: calc(32 * var(--k)); overflow: visible; } /* Figma 459:50050: 32 */
 .pn-social { /* "Đóng" on top (like the rail's MENU), contact icons at the bottom */
-  flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+  flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: calc(24 * var(--k));
   background: var(--color-bg-surface); border-left: 1px solid var(--color-border-default);
 }
 
