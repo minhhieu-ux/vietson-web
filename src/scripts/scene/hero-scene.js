@@ -5,16 +5,20 @@
 //                        scrolling is locked meanwhile.
 //   scroll 0 → 55% of .track : crane swings to the building and seats the last girder (turns green #59B956).
 //   57 → 77%  : hook lets go, green fades back to steel, crane swings home (60 → 80%).
-//   62 → 100% : camera pulls back to a frontal elevation; crane fades out (gone by ~83%).
-//   section 2 : canvas is pushed up slightly while section 2 rises; home.js hides it once the steps cover the screen.
+//   58 → 83%  : camera moves evenly to a frontal elevation that fits the screen; crane fades out.
+//   section 2 : the building moves up and shrinks while section 2 rises; home.js hides the canvas once the steps cover it.
+//   section 4 : the canvas is the background again and the preloader replays, driven by the scroll instead of the
+//               clock (setReplay(t), section4.js): empty site → frame assembled → crane sets the girder and swings
+//               back to rest with the last beam on the hook (= the hero at rest).
 //
 // Look: single sky colour #02172A, steel #4f7298 under a soft key light, building on a plinth. Background, not focus.
 //
 // All tunable values (colours, sizes, timings, scroll marks, camera) live in ./config.js.
 // The scroll marks above are config.scroll defaults. Full walkthrough: docs/hero-3d.md.
-// Returns { capture, stills } for the asset export panel (open the page with ?export).
+// Returns { capture, stills } for the asset export panel (open the page with ?export), setReplay for section 4
+// and REPLAY_END (virtual preloader time at which the crane is back at rest).
 import * as THREE from 'three';
-import { gsap, ScrollTrigger, lockScroll } from '../gsap-setup.js';
+import { gsap, ScrollTrigger, lockScroll, prefersReducedMotion } from '../gsap-setup.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SCENE } from './config.js';
 
@@ -257,19 +261,25 @@ export function initHeroScene({ canvas, track, section2 }) {
     return { th, r, y, yaw: lerp(TH0, 0, swing), carrying, hookY };
   }
   let craneIntro = INTRO > 0; // true while the preloader crane is running
+  // section 4: virtual preloader time set by the scroll (null = normal scroll story)
+  let replay = null, replayShown = null;
+  const REPLAY_END = IC.returnEnd;
+  function setReplay(t) { replay = t === null ? null : clamp(t, 0, REPLAY_END); }
   let contentIn = false;
   if (craneIntro) beam.visible = false; // the last girder appears on the hook once the crane is back at rest (off screen)
 
   const cv = canvas;
+  const away = { p: 0 }; // 0 → 1 while section 2 rises: the camera backs off (SCENE.section2.shrink)
   if (INTRO) lockScroll(true);
   let t0 = -1, introDone = !INTRO;
   const st = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom' });
   const mm = gsap.matchMedia();
   mm.add({ motion: '(prefers-reduced-motion: no-preference)', still: '(prefers-reduced-motion: reduce)' }, ctx => {
     const S2 = SCENE.section2, scrub = ctx.conditions.motion ? S2.scrub : true;
-    // slight push up for depth while the steps of section 2 rise over the scene
-    gsap.fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: 'none',
-      scrollTrigger: { trigger: section2, start: 'top bottom', end: S2.end, scrub } });
+    // while the steps of section 2 rise over the scene the building moves up (canvas) and shrinks (camera, away.p)
+    gsap.timeline({ scrollTrigger: { trigger: section2, start: 'top bottom', end: S2.end, scrub } })
+      .fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: 'none' }, 0)
+      .fromTo(away, { p: 0 }, { p: ctx.conditions.motion ? 1 : 0, ease: 'none' }, 0);
     // hiding the canvas is left to home.js: it hides it only once every column of section 2 covers the screen
     if (!ctx.conditions.motion) gsap.fromTo(cv, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false,
       scrollTrigger: { trigger: section2, start: S2.fadeStart, end: S2.end, scrub: true } });
@@ -278,7 +288,26 @@ export function initHeroScene({ canvas, track, section2 }) {
 
   let mx = 0, my = 0, smx = 0, smy = 0, sp = scrollP();
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < CAM.mobileBreakpoint ? CAM.fovMobile : CAM.fov; camera.updateProjectionMatrix(); }
+  // main viewport = the screen less the right rail. The canvas stays full screen (no buffer resize while it moves);
+  // the camera frames the view for the area left of the rail (aspect of that area, view offset spilling the extra
+  // width under the rail), so the composition shifts over as the rail comes in (site.js 'vs:rail-in').
+  const view = { r: 0 }; // px of the right edge given to the rail
+  const railW = () => document.getElementById('rail')?.offsetWidth || 0;
+  function applyView() {
+    const w = innerWidth, h = innerHeight, vw = Math.max(1, w - view.r);
+    camera.aspect = vw / h; camera.fov = w < CAM.mobileBreakpoint ? CAM.fovMobile : CAM.fov;
+    if (view.r > 0) camera.setViewOffset(vw, h, 0, 0, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); if (railIn) view.r = railW(); applyView(); }
+  let railIn = false;
+  const onRailIn = (e) => {
+    if (railIn) return; railIn = true;
+    const d = e?.detail?.duration ?? 0;
+    if (!d || prefersReducedMotion()) { view.r = railW(); applyView(); return; }
+    gsap.to(view, { r: railW(), duration: d, ease: 'power3.inOut', onUpdate: applyView });
+  };
+  if (window.__vsRailIn) onRailIn(); else document.addEventListener('vs:rail-in', onRailIn, { once: true });
   addEventListener('resize', resize); resize();
 
   const tgt = V();
@@ -297,16 +326,26 @@ export function initHeroScene({ canvas, track, section2 }) {
       sp += (scrollP() - sp) * (reduce ? 1 : 1 - Math.pow(1 - S.followSmoothing, dt * 60));
     }
     lastT = tt;
-    const p = pose(sp);
-    applyLook(lookAt(sp));
     if (t0 < 0) t0 = tt;
     const it = tt - t0;
+    // section 4 replay: the story is held at its start (sp 0, hero framing) and the preloader runs on replay time
+    const rp = !still && introDone && replay !== null;
+    let replayMoved = false;
+    if (rp && replay !== replayShown) { introUpdate(replay); replayShown = replay; replayMoved = true; }
+    else if (!rp && replayShown !== null) { // back to the scroll story: frame complete, near girder in place
+      replayShown = null; introUpdate(99); beam.visible = true; nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; replayMoved = true;
+    }
+    const spv = rp ? 0 : sp, itE = rp ? replay : it;
+    const craneOn = rp ? replay < REPLAY_END : craneIntro; // the preloader crane is working
+    if (rp) beam.visible = !craneOn; // the last girder hangs on the hook once the crane is back at rest
+    const p = pose(spv);
+    applyLook(lookAt(spv));
 
     // page content comes in as the crane seats the girder (site.js listens)
     if (!contentIn && (!craneIntro || it >= IC.seatAt)) { contentIn = true; window.__vsContentIn = true; document.dispatchEvent(new Event('vs:content-in')); }
     if (craneIntro && (still || it >= IC.returnEnd)) { craneIntro = false; beam.visible = true; nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; }
-    if (craneIntro) {
-      const c = introCrane(it);
+    if (craneOn) {
+      const c = introCrane(itE);
       slew.rotation.y = c.th;
       trolley.position.set(c.r, yb - .35, 0);
       const tx = CXc + c.r * Math.cos(c.th), tz = CZc - c.r * Math.sin(c.th), ty = MAST + yb - .65;
@@ -342,29 +381,32 @@ export function initHeroScene({ canvas, track, section2 }) {
 
     if (still) { smx = smy = 0; } else { smx += (mx - smx) * MS.smoothing; smy += (my - smy) * MS.smoothing; }
     if (!introDone) { introUpdate(it); if (it > INTRO_END + .2) { introDone = true; introUpdate(99); lockScroll(false); } }
-    const iv = still ? still.iv : INTRO ? ease(clamp((it - IN.cameraStart) / (INTRO + IN.cameraEndExtra - IN.cameraStart))) : 1; // 0 = overview, 1 = hero view
-    const e = ease(clamp(sp / S.assemblyEnd)), z = Math.max(ease(clamp((sp - S.zoomStart) / S.zoomLength)), 1 - iv); // z: zoom-out to centre the building
-    // z = 1: frontal elevation, square-on to the long facade; crane hidden, last girder back to steel
-    const H = CAM.hero, F = CAM.frontal;
+    const ivAt = (x) => ease(clamp((x - IN.cameraStart) / (IN.duration + IN.cameraEndExtra - IN.cameraStart)));
+    const iv = still ? still.iv : rp ? ivAt(itE) : INTRO ? ivAt(it) : 1; // 0 = overview, 1 = hero view
+    // z: 0 hero view → 1 square-on elevation. During the preloader it is the intro camera (1 - iv, from the wide
+    // overview); after it, the scroll zoom to the frontal view, linear so it moves evenly with the scroll.
+    const zs = clamp((spv - S.zoomStart) / S.zoomLength), e = ease(clamp(spv / S.assemblyEnd)), z = Math.max(zs, 1 - iv);
+    const H = CAM.hero, F = zs >= 1 - iv ? CAM.frontal : CAM.overview;
+    const fitR = F.refAspect ? F.radius * Math.max(1, F.refAspect / camera.aspect) : F.radius;
     const ang = (lerp(lerp(H.angle[0], H.angle[1], e), F.angle, z) + smx * MS.orbitDeg) * Math.PI / 180;
-    const rad = lerp(lerp(H.radius[0], H.radius[1], e), F.radius, z), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
+    const rad = lerp(lerp(H.radius[0], H.radius[1], e), fitR, z) * (1 + SCENE.section2.shrink * (rp ? 0 : away.p)), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
     tgt.set(lerp(CX, CX + F.targetX, z), lerp(lerp(CH + H.targetAboveRoof[0], CH + H.targetAboveRoof[1], e), HMAX * F.targetHeightRatio, z), lerp(lerp(GZ + H.targetZOffset[0], GZ + H.targetZOffset[1], e), F.targetZ, z));
     // the crane fades with the scroll zoom; during the preloader it stays visible (it is working)
-    const zc = craneIntro ? ease(clamp((sp - S.zoomStart) / S.zoomLength)) : z;
+    const zc = craneOn ? zs : z;
     const show = still?.hideCrane ? 0 : 1 - clamp((zc - S.craneFadeStart) / S.craneFadeLength);
     for (const m of [craneM, dark, concrete, cableMat]) m.opacity = show;
     base.visible = slew.visible = hook.visible = show > .02; for (const r of rods) if (show <= .02) r.visible = false; else if (r === rods[0] || r === rods[1]) r.visible = true;
-    const g = p.seat * (1 - ease(clamp((sp - S.greenFadeStart) / S.greenFadeLength))); // green fades back to steel as the hook lets go
+    const g = p.seat * (1 - ease(clamp((spv - S.greenFadeStart) / S.greenFadeLength))); // green fades back to steel as the hook lets go
     lastM.color.copy(STEEL).lerp(ACC, g); lastM.emissive.copy(ACC).multiplyScalar(MT.lastBeamGlow * g);
     camera.position.set(tgt.x + Math.cos(ang) * rad, hgt, tgt.z + Math.sin(ang) * rad);
     camera.lookAt(tgt);
     // render on demand: skip the GPU work when nothing on screen changed (idle hero, between wheel ticks)
     const objSig = [beam.position.x, beam.position.y, beam.position.z, beam.rotation.y, hook.position.x, hook.position.y, hook.position.z,
       slew.rotation.y, nearBeam.position.x, nearBeam.position.y, nearBeam.position.z, show, g];
-    const camSig = [camera.position.x, camera.position.y, camera.position.z, tgt.x, tgt.y, tgt.z];
+    const camSig = [camera.position.x, camera.position.y, camera.position.z, tgt.x, tgt.y, tgt.z, view.r]; // view.r: the rail's share (applyView)
     const objMoved = changed(objSig, lastObj), camMoved = changed(camSig, lastCam);
-    if (still || !introDone || craneIntro || objMoved || camMoved || needFirst) {
-      if (still || !introDone || craneIntro || objMoved || needFirst) renderer.shadowMap.needsUpdate = true;
+    if (still || !introDone || craneIntro || replayMoved || objMoved || camMoved || needFirst) {
+      if (still || !introDone || craneIntro || replayMoved || objMoved || needFirst) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
       needFirst = false;
     }
@@ -388,12 +430,12 @@ export function initHeroScene({ canvas, track, section2 }) {
     scene.background = transparent ? null : skyTexture;
     renderer.setClearColor(0x000000, transparent ? 0 : 1);
     renderer.setPixelRatio(1); renderer.setSize(width, height, false);
-    camera.aspect = width / height; camera.fov = CAM.fov; camera.updateProjectionMatrix();
+    camera.clearViewOffset(); camera.aspect = width / height; camera.fov = CAM.fov; camera.updateProjectionMatrix();
     await nextFrame(); await nextFrame(); await nextFrame();
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
     still = null; scene.background = skyTexture; renderer.setClearColor(0x000000, 1);
     renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR)); resize();
     return blob;
   }
-  return { capture, stills: Object.keys(STILLS) };
+  return { capture, stills: Object.keys(STILLS), setReplay, REPLAY_END };
 }

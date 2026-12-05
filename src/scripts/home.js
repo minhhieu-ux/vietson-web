@@ -1,12 +1,17 @@
-// Home page only: the 3D hero, the featured projects and the section 2 transition.
+// Home page only: the 3D hero, the featured projects, the section 2 transition and the wiring of sections 3–5.
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion } from './gsap-setup.js';
 import { initHeroScene } from './scene/hero-scene.js';
 import { SCENE } from './scene/config.js';
 import { initSection2 } from './section2.js';
 import { initSection3 } from './section3.js';
 import { initSection4 } from './section4.js';
+import { initSection5 } from './section5.js';
+import { viewCursor } from './view-cursor.js';
 
 getSmoother();
+
+// the 3D canvas is hidden (which also pauses its render loop, hero-scene.js) once section 2's steps cover it
+const sceneEl = document.getElementById('scene');
 
 // featured projects strip (FeaturedProjects.astro): the 3 projects take turns over the first part of the
 // 3D story, from the end of the preloader until the crane has seated the last girder and starts to leave;
@@ -111,27 +116,14 @@ if (fp && fpTrack) {
   });
 
   // hover over the card: the "Xem chi tiết" label follows the pointer (the normal cursor stays visible)
-  const tag = document.getElementById('fp-cursor');
-  if (card && tag && !reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const OFF = 18; // label sits below-right of the pointer tip
-    const xTo = gsap.quickTo(tag, 'x', { duration: 0.45, ease: 'power3.out' });
-    const yTo = gsap.quickTo(tag, 'y', { duration: 0.45, ease: 'power3.out' });
-    card.addEventListener('pointerenter', (e) => {
-      gsap.set(tag, { x: e.clientX + OFF, y: e.clientY + OFF });
-      xTo(e.clientX + OFF); yTo(e.clientY + OFF);
-      gsap.to(tag, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'power3.out', overwrite: 'auto', startAt: { scale: 0.7 } });
-    });
-    card.addEventListener('pointermove', (e) => { xTo(e.clientX + OFF); yTo(e.clientY + OFF); });
-    card.addEventListener('pointerleave', () => {
-      gsap.to(tag, { autoAlpha: 0, scale: 0.7, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
-    });
-  }
+  viewCursor(card);
 }
 
 // section 2 rises over the hero with a stepped top edge (pattern of primeasialeather.com): 5 columns like the 5 bays
 // of the building. All five run ahead of the section (parallax): the outer two a little, the centre most
-// (3 · 4 · 5 · 4 · 3 silhouette). They start flush with the section's edge and pull ahead from the first pixel of
-// scroll (no ready-made step popping in), lead most about a third of the way, then close up into a straight edge when
+// (3 · 4 · 5 · 4 · 3 silhouette). They start flush with the section's edge while it is still below the screen and
+// pull ahead from there, so they slide into view from below (no step popping in at the bottom edge), lead most
+// about a third of the way, then close up into a straight edge when
 // the section top reaches the top of the screen. Since even the outer columns lead, the white arrives first and the content (which moves with the section,
 // below a taller top padding) follows a beat later, so it is not skimmed past. Columns are .s2-steps spans moved
 // with transform only, so scrolling never repaints the section.
@@ -140,12 +132,11 @@ const steps = s2 ? [...s2.querySelectorAll('.s2-steps span')] : [];
 if (s2 && steps.length && !prefersReducedMotion()) {
   const LEAD = [0.3, 0.65, 1, 0.65, 0.3]; // how far each column runs ahead, as a share of AHEAD
   const AHEAD = 0.35;                 // the furthest lead (× viewport height); matches the extra height in .s2-steps
-  const scene = document.getElementById('scene');
   let covered = false;
   const setCovered = (v) => { // the 3D stays visible through every gap until the steps have fully covered it
-    if (v === covered || !scene) return;
+    if (v === covered || !sceneEl) return;
     covered = v;
-    scene.style.visibility = v ? 'hidden' : ''; // hidden also pauses the render loop (hero-scene.js)
+    sceneEl.style.visibility = v ? 'hidden' : '';
   };
   const setY = steps.map((el) => gsap.quickSetter(el, 'y', 'px'));
   let vh = innerHeight;
@@ -157,7 +148,9 @@ if (s2 && steps.length && !prefersReducedMotion()) {
     setCovered(p >= 1);
   };
   ScrollTrigger.create({
-    trigger: s2, start: 'top bottom', end: 'top top',
+    // starts while the section is still AHEAD × vh below the screen: the columns are already moving when they come
+    // into view, so they slide in from below instead of popping out of the bottom edge
+    trigger: s2, start: () => `top bottom+=${AHEAD * innerHeight}`, end: 'top top', invalidateOnRefresh: true,
     onUpdate: (self) => draw(self.progress),
     onRefresh: (self) => { vh = innerHeight; draw(self.progress); },
   });
@@ -166,6 +159,7 @@ if (s2 && steps.length && !prefersReducedMotion()) {
 initSection2();
 initSection3();
 initSection4();
+initSection5();
 
 const canvas = document.getElementById('scene');
 const track = document.getElementById('track');

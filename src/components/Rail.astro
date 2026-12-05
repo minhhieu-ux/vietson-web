@@ -1,6 +1,6 @@
 ---
 /**
- * Right rail (Figma Megamenu 323:7017 · Default / Scroll): menu button, MENU label, language, Zalo/hotline/Facebook, quote CTA.
+ * Right rail (Figma Menu 459:50063, Megamenu 323:7017 · Default): menu button, MENU label, language, Zalo/hotline/Facebook, quote CTA.
  * Flush to the screen edge. Behaviour: src/scripts/site.js (ids #rail, #mbtn, #pn are its hooks).
  */
 import SocialLinks from './SocialLinks.astro';
@@ -14,7 +14,7 @@ const swap = otherLang(lang);
 ---
 <nav class="rail" id="rail" aria-label={t('a11y.mainNav')}>
   <button class="mbtn wipe" id="mbtn" type="button" aria-label={t('a11y.menuOpen')} aria-expanded="false" aria-controls="pn">
-    <svg class="b" viewBox="0 0 48 15.75" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M0 .875h48"/><path pathLength="1" d="M0 14.875h48"/></svg>
+    <svg class="b" viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M0 2h40"/><path pathLength="1" d="M0 14h40"/></svg>
   </button>
   <div class="rnav">
     <button class="vi rmenu" type="button" data-open-menu aria-controls="pn" aria-label={t('a11y.menuOpen')}><span class="vt">{t('menu.label')}</span></button>
@@ -25,6 +25,6 @@ const swap = otherLang(lang);
   </div>
   <a class="cta wipe" href={nav.contact.href[lang]}>
     <span class="vt">{t('cta.railLabel')}</span>
-    <svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 19.6V5.4A1.4 1.4 0 0 0 18.4 4H4.4"/></svg>
+    <svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 5.4A1.4 1.4 0 0 0 18.4 4H4.4"/><path pathLength="1" d="M19.8 5.4V19.6"/></svg>
   </a>
 </nav>

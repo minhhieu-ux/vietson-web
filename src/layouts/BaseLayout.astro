@@ -38,7 +38,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@600;700&family=Space+Grotesk:wght@400;700&family=Space+Mono:wght@400;700&display=swap" />
 </head>
 <body>
   <slot name="fixed" />
@@ -51,6 +51,9 @@ const canonical = new URL(Astro.url.pathname, site);
       <main><slot /></main>
     </div>
   </div>
+
+  <!-- layout grid overlay for checking alignment: Shift+G toggles it, ?grid in the URL shows it on load (hero-ui.css) -->
+  <div class="grid-overlay" aria-hidden="true">{Array.from({ length: 12 }, () => <span />)}</div>
 
   <script>
     import '../scripts/site.js';

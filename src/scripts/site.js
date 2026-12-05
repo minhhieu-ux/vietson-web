@@ -1,7 +1,9 @@
-// Site-wide chrome motion: menu open/close, entrance, logo shrink, rail hide on scroll.
+// Site-wide chrome motion: menu open/close, entrance, logo shrink, logo hide on scroll down.
 // Markup: src/components/{Logo,Rail,MenuPanel}.astro. Styles: src/styles/hero-ui.css.
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
 import { SCENE } from './scene/config.js';
+// the scrolled logo's height: 48 up to 1920 wide, growing with the width above (as --u, hero-ui.css)
+const LOGO_H = () => 48 * Math.max(1, innerWidth / 1920);
 
 getSmoother(); // must exist before the ScrollTriggers below
 
@@ -15,19 +17,15 @@ if (rail && btn && pn) {
   const overlay = document.getElementById('menu-overlay');
   const closeBtn = document.getElementById('pn-close');
   const cta = pn.querySelector('.pn-cta');
-  const items = pn.querySelectorAll('[data-pn-item]');
-  // the open panel's quote block is exactly as tall as the quote block on the collapsed rail
-  const railCtaEl = rail.querySelector('.cta');
-  let ctaH = -1;
-  const syncCta = () => { // only when it changes: a :root write restyles the whole page
-    const h = railCtaEl?.offsetHeight ?? -1;
-    if (h < 0 || h === ctaH) return;
-    ctaH = h; document.documentElement.style.setProperty('--cta-h', `${h}px`);
-  };
-  syncCta(); addEventListener('resize', syncCta); document.fonts?.ready.then(syncCta);
   const hasPreloader = !!scene && !prefersReducedMotion();
+  // the quote CTA's ↗: drawn once as the rail comes in; opening the menu erases it and the panel's big ↗ draws itself
+  // fresh at the top right, closing does the reverse (paths have pathLength 1, stroke-dasharray 1: hero-ui.css)
+  const railArw = [...rail.querySelectorAll('.cta .arw path')];
+  const pnArw = [...pn.querySelectorAll('.pn-cta .arw path')];
 
   let entrancePending = null; // entrance held back while the menu is open
+  // reduced motion: no entrance timeline, the rail is there from the start, so the 3D view makes room at once
+  if (prefersReducedMotion()) { window.__vsRailIn = true; document.dispatchEvent(new CustomEvent('vs:rail-in')); }
   // entrance: on the home page when the preloader crane seats its girder, almost at once elsewhere
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     // preloader: no logo while it runs (hidden from the first frame, CSS + the from-tween below). When the crane is
@@ -45,10 +43,13 @@ if (rail && btn && pn) {
       // logo grows from its smallest scrolled size (48px tall) to the hero size, pinned at its top-left corner
       // (animates the inner image so it never fights the scroll shrink on .logo)
       // (on the home page it waits HOLD seconds: until the crane is back at rest, then a little slower and softer)
-      .from(art, { scale: () => Math.min(1, 48 / logo.offsetHeight), transformOrigin: '0 0', duration: GROW, ease: hasPreloader ? 'power1.inOut' : 'power3.inOut' }, HOLD)
+      .from(art, { scale: () => Math.min(1, LOGO_H() / logo.offsetHeight), transformOrigin: '0 0', duration: GROW, ease: hasPreloader ? 'power1.inOut' : 'power3.inOut' }, HOLD)
       // it fades in as it grows (hidden until then, preloader included)
       .from(logo, { autoAlpha: 0, duration: 0.3, ease: 'none' }, '<')
-      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, HOLD + GROW * 0.68); // as the logo settles
+      .from(rail.children, { x: 40, autoAlpha: 0, duration: 0.6, stagger: 0.08 }, HOLD + GROW * 0.68) // as the logo settles
+      // the 3D view shifts over to the main viewport (screen less the rail) as the rail comes in (hero-scene.js)
+      .call(() => { window.__vsRailIn = true; document.dispatchEvent(new CustomEvent('vs:rail-in', { detail: { duration: 0.9 } })); }, null, HOLD + GROW * 0.68)
+      .fromTo(railArw, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out' }, '>-0.2');
     const featIn = document.querySelectorAll('[data-feat-in]');
     if (featIn.length) entrance.from(featIn, { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, '>-0.25');
     if (hasPreloader) {
@@ -63,15 +64,38 @@ if (rail && btn && pn) {
     }
   });
 
-  // Panel shape for the reveal: full width on top, the CTA block (narrower) at the bottom.
-  // Opening sweeps this shape in from the right edge, like likova.space.
-  const shape = (open) => {
-    const W = pn.offsetWidth, H = pn.offsetHeight, c = cta.offsetHeight, L = W - cta.offsetWidth;
-    const x = (v) => (open ? v : W);
-    return `polygon(${x(0)}px 0px, ${W}px 0px, ${W}px ${H}px, ${x(L)}px ${H}px, ${x(L)}px ${H - c}px, ${x(0)}px ${H - c}px)`;
+  // Panel reveal (stepped, from the right): the panel is cut into its 9 rows — logo, the 4 page links, the gap, services,
+  // clock / languages, quote CTA — each a band of a clip-path polygon whose left edge slides in from the right edge.
+  // The rows start one after another from the top, so mid-way the panel is a staircase; each row's content slides in
+  // a little behind its band (parallax).
+  const rowBands = () => { // [top, bottom, final left] of each row, in panel px (the last two rows end stepped in)
+    const top = pn.getBoundingClientRect().top, W = pn.offsetWidth, H = pn.offsetHeight, c = cta.offsetHeight;
+    const y = (el, edge) => el.getBoundingClientRect()[edge] - top;
+    const head = pn.querySelector('.pn-head'), lis = [...pn.querySelectorAll('.pn-body > ul > li')];
+    const svc = pn.querySelector('.pn-services'), foot = pn.querySelector('.pn-foot');
+    const cuts = [0, y(head, 'bottom'), ...lis.map((li) => y(li, 'bottom')), y(svc, 'top'), y(foot, 'top'), H - c, H];
+    // the CTA sits 100 in, the clock row above it one step (the rail width, 60) in (hero-ui.css .pn-main clip)
+    const inset = W - cta.offsetWidth, step = pn.querySelector('.pn-side').offsetWidth, n = cuts.length - 1;
+    return { W, bands: cuts.slice(0, -1).map((t, i) => [t, cuts[i + 1], i === n - 1 ? inset : i === n - 2 ? step : 0]) };
   };
-
-  let tl, scrollWasPaused = false;
+  // p[i]: 0 = row i hidden at the right edge, 1 = in place
+  const stairs = ({ W, bands }, p) => {
+    const pts = [`${W}px 0px`, `${W}px ${bands[bands.length - 1][1]}px`];
+    for (let i = bands.length - 1; i >= 0; i--) {
+      const [t, b, x0] = bands[i], x = x0 + (W - x0) * (1 - p[i]);
+      pts.push(`${x}px ${b}px`, `${x}px ${t}px`);
+    }
+    return `polygon(${pts.join(',')})`;
+  };
+  const ROW_IN = 0.5, ROW_GAP = 0.04; // per row (s), and between rows: the whole panel is in within ~0.9s
+  const OUT_IN = 0.4, OUT_GAP = 0.03; // the same when closing (bottom row first)
+  // each row's content (rows in the same order as the bands; the gap row has none)
+  const rowItems = () => {
+    const lis = [...pn.querySelectorAll('.pn-body > ul > li')];
+    return [[pn.querySelector('.pn-head'), closeBtn], ...lis.map((li, i) => (i ? [li] : [li, pn.querySelector('.pn-closetxt')])), [], [pn.querySelector('.pn-services')],
+      [pn.querySelector('.pn-foot')], [cta.querySelector('[data-pn-item]')]].map((r) => r.filter(Boolean));
+  };
+  let tl, rowP = null, scrollWasPaused = false; // rowP: each row's reveal (0 closed → 1 open), shared by open / close
   const smoother = getSmoother();
   const lockPage = (on) => {
     if (smoother) { if (on) { scrollWasPaused = smoother.paused(); smoother.paused(true); } else smoother.paused(scrollWasPaused); }
@@ -81,27 +105,58 @@ if (rail && btn && pn) {
 
   function open() {
     tl?.kill();
-    syncCta();
     const still = prefersReducedMotion();
-    const d = still ? 0.01 : 1;
-    tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d } })
-      .set(pn, { visibility: 'visible' })
-      .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 1 }, 0)
-      .fromTo(pn, { clipPath: () => shape(false) }, { clipPath: () => shape(true) }, 0)
-      .fromTo(items, { autoAlpha: 0, x: still ? 0 : 24 }, { autoAlpha: 1, x: 0, ease: 'power3.out', duration: still ? 0.01 : 0.7, stagger: still ? 0 : 0.04 }, still ? 0 : 0.35)
-      .add(() => gsap.set(pn, { clearProps: 'clipPath' })); // let it follow resizes once open
+    gsap.set(pn, { visibility: 'visible' });
+    if (still) {
+      rowP = null;
+      tl = gsap.timeline().fromTo([overlay, pn], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 });
+      closeBtn?.focus({ preventScroll: true });
+      return;
+    }
+    // from where the rows are now (a close cut short leaves them part way), else from closed
+    const geo = rowBands(), p = rowP && rowP.length === geo.bands.length ? rowP : geo.bands.map(() => 0);
+    rowP = p;
+    const draw = () => { pn.style.clipPath = stairs(geo, p); };
+    draw();
+    // the staircase is drawn once per frame from the timeline (the row tweens overlap)
+    tl = gsap.timeline({ onUpdate: draw, onComplete: () => gsap.set(pn, { clearProps: 'clipPath' }) }) // follows resizes once open
+      .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power2.out' }, 0);
+    // the rail's ↗ erases (forward), the panel's draws itself once its band is in
+    tl.to(railArw, { strokeDashoffset: -1, duration: 0.3, stagger: 0.06, ease: 'power2.in' }, 0)
+      .fromTo(pnArw, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out' }, 0.45);
+    rowItems().forEach((row, i) => {
+      const at = i * ROW_GAP;
+      // the band: quick start, soft landing
+      tl.to(p, { [i]: 1, duration: ROW_IN, ease: 'power3.out' }, at);
+      // its content: from further right and a touch slower, so it settles just after the band (parallax)
+      if (row.length) tl.fromTo(row, { x: () => 0.25 * geo.W }, { x: 0, duration: ROW_IN + 0.15, ease: 'power3.out' }, at);
+    });
     closeBtn?.focus({ preventScroll: true });
   }
 
-  // closing: the same sweep in reverse — content fades, the panel shape slides back to the right edge, overlay fades
+  // after a finished open the rows are all at 1, after a finished close all at 0 (open() / close() keep it)
+  // closing: the same staircase back to the right, bottom row first, quicker; then the overlay fades
   function close() {
     tl?.kill();
     const still = prefersReducedMotion();
-    const d = still ? 0.01 : 1;
-    tl = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: d }, onComplete: () => { gsap.set(pn, { visibility: 'hidden' }); heroBack(); } })
-      .to(items, { autoAlpha: 0, x: still ? 0 : 24, ease: 'power2.in', duration: still ? 0.01 : 0.4, stagger: { each: still ? 0 : 0.03, from: 'end' } }, 0)
-      .fromTo(pn, { clipPath: () => shape(true) }, { clipPath: () => shape(false) }, still ? 0 : 0.2)
-      .to(overlay, { autoAlpha: 0 }, still ? 0 : 0.3);
+    const done = () => {
+      gsap.set(pn, { visibility: 'hidden', clearProps: 'clipPath' }); gsap.set(rowItems().flat(), { clearProps: 'transform' }); heroBack();
+      // the rail's ↗ draws itself again
+      if (!still) gsap.fromTo(railArw, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out' });
+    };
+    if (still) { rowP = null; tl = gsap.timeline({ onComplete: done }).to([overlay], { autoAlpha: 0, duration: 0.01 }); return; }
+    // from where the rows are now (an open cut short leaves them part way), else from fully open
+    const geo = rowBands(), p = rowP && rowP.length === geo.bands.length ? rowP : geo.bands.map(() => 1), n = p.length;
+    rowP = p;
+    const draw = () => { pn.style.clipPath = stairs(geo, p); };
+    tl = gsap.timeline({ onUpdate: draw, onComplete: done });
+    tl.to(pnArw, { strokeDashoffset: -1, duration: 0.25, stagger: 0.05, ease: 'power2.in' }, 0); // the panel's ↗ erases first
+    rowItems().forEach((row, i) => {
+      const at = (n - 1 - i) * OUT_GAP;
+      tl.to(p, { [i]: 0, duration: OUT_IN, ease: 'power3.in' }, at);
+      if (row.length) tl.to(row, { x: () => 0.2 * geo.W, duration: OUT_IN, ease: 'power3.in' }, at);
+    });
+    tl.to(overlay, { autoAlpha: 0, duration: 0.4, ease: 'power2.out' }, 0.25);
   }
 
   // hero content (featured projects, the full-size logo) steps back while the menu is open and only comes
@@ -147,7 +202,8 @@ if (rail && btn && pn) {
       const targets = [logo, ...heroItems()].filter(Boolean);
       gsap.killTweensOf(targets, 'clipPath,--hero-y');
       gsap.set(targets, { clearProps: 'clipPath,transition', '--hero-y': '0px' });
-      gsap.set([fpEl, sdEl].filter(Boolean), { clearProps: 'transition' });
+      const hero = [fpEl, sdEl].filter(Boolean); // none on pages without the hero (404): skip, no GSAP warning
+      if (hero.length) gsap.set(hero, { clearProps: 'transition' });
       document.body.classList.add('menu-open'); // hides the featured projects (hero-ui.css)
       // the logo always steps back while the menu is open (the panel carries its own logo)
       document.body.classList.toggle('menu-hide-logo', !!logo);
@@ -155,44 +211,58 @@ if (rail && btn && pn) {
     btn.setAttribute('aria-expanded', String(o));
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);
-    // push the 3D scene and the whole page (every section) left while the menu is open, ease them back on close
-    // runs in step with the panel sweep (same 1s ease; on close it starts with the sweep, after the content fades)
+    // push the 3D scene and the whole page (every section) left while the menu is open, ease them back on close.
+    // Parallax: it starts with the panel but travels less and a little longer, with a softer ease, so it trails the
+    // menu without lagging (anything it uncovers on the right is the sky colour of <body>, under the panel).
     const shifted = [scene, document.getElementById('smooth-wrapper')].filter(Boolean);
     if (shifted.length) {
       const still = prefersReducedMotion();
       gsap.to(shifted, {
         x: o ? -0.8 * (Math.min(pn.offsetWidth * 0.6, innerWidth * 0.25) + innerWidth * 0.1) : 0,
-        duration: still ? 0.01 : 1, delay: o || still ? 0 : 0.2, ease: 'power3.inOut', overwrite: 'auto',
+        duration: still ? 0.01 : o ? 0.9 : 0.6, // panel: ~0.8s in, ~0.65s out
+        ease: o ? 'power2.out' : 'power2.inOut', overwrite: 'auto',
       });
     }
-    if (o) { open(); showRail(true); } else { close(); btn.focus({ preventScroll: true }); }
+    if (o) open(); else { close(); btn.focus({ preventScroll: true }); }
   };
-
-  // Scroll state (323:7413): the white nav slides up out of view and the CTA rises under the menu button;
-  // scrolling back up restores the default rail.
-  const rnav = rail.querySelector('.rnav');
-  const railCta = rail.querySelector('.cta');
-  let railShown = true;
-  function showRail(v) {
-    if (v === railShown) return;
-    railShown = v;
-    // the white nav slides up under the menu button and the CTA rides up with it; scrolling up slides both back down
-    gsap.to([rnav, railCta], { y: () => (v ? 0 : -rnav.offsetHeight), duration: 0.7, ease: 'power3.inOut', overwrite: 'auto' });
-    rail.classList.toggle('is-compact', !v); // Scroll state: the CTA arrow grows 24 → 32
-  }
-  ScrollTrigger.create({
-    start: 0, end: 'max',
-    onUpdate: (self) => {
-      if (isOpen()) return;
-      if (self.scroll() < 60) showRail(true); else showRail(self.direction < 0);
-    },
-  });
 
   btn.addEventListener('click', () => setOpen(true));
   rail.querySelector('[data-open-menu]')?.addEventListener('click', () => setOpen(true)); // the MENU label opens it too
   closeBtn?.addEventListener('click', () => setOpen(false));
+  pn.querySelector('.pn-closetxt')?.addEventListener('click', () => setOpen(false));
   overlay?.addEventListener('click', () => setOpen(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
+}
+
+// page background follows the section under the middle of the screen (data-bg="surface|canvas"), so overscroll and
+// sub-pixel seams between sections show the colour of the section around them; the hero keeps --scene-sky.
+// The colour is set once per boundary crossed (onToggle), never per frame; inline style, so no selector re-match.
+{
+  // a pinned section is measured by its pin-spacer (it holds the pin's scroll length); offsetTop, not the box on screen,
+  // so the smooth-scroll transform and the pin's own fixed position don't count. Evaluated at refresh (after the pins:
+  // refreshPriority -1), when the spacers have their size.
+  const box = (sec) => (sec.parentElement?.classList.contains('pin-spacer') ? sec.parentElement : sec);
+  const top = (el) => { let y = 0; for (; el; el = el.offsetParent) y += el.offsetTop; return y; };
+  const bgs = [...document.querySelectorAll('[data-bg]')].map((sec) => ScrollTrigger.create({
+    start: () => top(box(sec)) - innerHeight / 2,
+    end: () => top(box(sec)) + box(sec).offsetHeight - innerHeight / 2,
+    refreshPriority: -1,
+    onToggle: () => syncBg(),
+  }));
+  const secs = [...document.querySelectorAll('[data-bg]')];
+  const keys = secs.map((sec) => sec.dataset.bg);
+  // a section that starts under the one before it (section 4 under the end of section 3: data-bg-under) only wins
+  // when no section on top of it is active
+  const under = secs.map((sec) => sec.hasAttribute('data-bg-under'));
+  let current = null;
+  const syncBg = () => {
+    let i = bgs.findLastIndex((s, j) => s.isActive && !under[j]); // overlapping sections: the later one sits on top
+    if (i < 0) i = bgs.findLastIndex((s) => s.isActive);
+    const v = i < 0 ? '' : keys[i];
+    if (v === current) return;
+    current = v;
+    document.body.style.backgroundColor = v ? `var(--color-bg-${v})` : '';
+  };
 }
 
 // logo colour: primary (blue) while a light section sits under it, white on the dark hero / dark sections.
@@ -200,7 +270,11 @@ if (rail && btn && pn) {
 if (logo) {
   // light sections can overlap (section 3 starts under the end of section 2): the logo is primary while any is active
   const lights = [];
-  const syncLogo = () => logo.classList.toggle('logo--primary', lights.some((st) => st.isActive));
+  // sections whose light area is not their box (section 4's white sheet closing in) say so with a 'vs:light' event:
+  // detail { key, on }
+  const manual = new Set();
+  const syncLogo = () => logo.classList.toggle('logo--primary', manual.size > 0 || lights.some((st) => st.isActive));
+  document.addEventListener('vs:light', (e) => { e.detail.on ? manual.add(e.detail.key) : manual.delete(e.detail.key); syncLogo(); });
   document.querySelectorAll('[data-theme="light"]').forEach((sec) => {
     lights.push(ScrollTrigger.create({
       trigger: sec,
@@ -215,13 +289,38 @@ if (logo) {
   });
 }
 
-// logo: 50vw on the hero, shrinks to 48px tall over the first 800px of scroll
+// logo: 50vw on the hero, shrinks to 48px tall over the first SHRINK px of scroll; past that it slides up out of view
+// while scrolling down and comes back as soon as the visitor scrolls up (or returns above SHRINK)
 if (logo) {
+  const SHRINK = 800;
   gsap.to(logo, {
-    scale: () => Math.min(1, 48 / logo.offsetHeight), ease: 'none',
-    scrollTrigger: { start: 0, end: 800, scrub: true, invalidateOnRefresh: true }, // locked to the scroll position, no lag
+    scale: () => Math.min(1, LOGO_H() / logo.offsetHeight), ease: 'none',
+    scrollTrigger: { start: 0, end: SHRINK, scrub: true, invalidateOnRefresh: true }, // locked to the scroll position, no lag
+  });
+  // on the inner art (the outer box carries the shrink and the menu / entrance offsets)
+  const art = logo.firstElementChild;
+  let shown = true;
+  const showLogo = (v) => {
+    if (v === shown) return;
+    shown = v;
+    document.dispatchEvent(new CustomEvent('vs:logo', { detail: { shown: v } })); // section 2's heading makes room for it
+    if (prefersReducedMotion()) { gsap.set(art, { autoAlpha: v ? 1 : 0 }); return; }
+    gsap.to(art, { yPercent: v ? 0 : -130, autoAlpha: v ? 1 : 0, duration: v ? 0.6 : 0.45, ease: v ? 'power3.out' : 'power2.in', overwrite: 'auto' });
+  };
+  ScrollTrigger.create({
+    start: 0, end: 'max',
+    onUpdate: (self) => showLogo(self.scroll() < SHRINK || self.direction < 0),
   });
 }
 
 // fonts change text metrics: re-measure once they are in
 document.fonts?.ready.then(refreshSoon);
+
+// layout grid overlay (BaseLayout .grid-overlay): Shift+G toggles it, ?grid in the URL shows it on load
+{
+  const root = document.documentElement;
+  if (new URLSearchParams(location.search).has('grid')) root.classList.add('show-grid');
+  addEventListener('keydown', (e) => {
+    if (e.key === 'G' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input, textarea, [contenteditable]')) root.classList.toggle('show-grid');
+  });
+}

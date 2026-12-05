@@ -1,18 +1,19 @@
 ---
 /**
  * Open menu (Figma Megamenu 323:7016): 606 wide, full height, flush right, over a 20% tint + 8px blur overlay.
- * Left: logo, page links (row component 323:6986), services, language. Right: close, contact icons.
+ * Left: logo, page links (row component 323:6986), services, language. Right (60): close, the "Đóng" label (closes too), language, contact icons (Figma Menu 459:50063).
  * Bottom: quote CTA. Opening/closing motion: src/scripts/site.js.
  */
 import Lines from './Lines.astro';
 import { nav, menuMain, menuServices } from '../data/navigation';
 import SocialLinks from './SocialLinks.astro';
-import { useTranslations, languages, homeHref, type Lang } from '../i18n';
+import { useTranslations, languages, homeHref, otherLang, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 19.6V5.4A1.4 1.4 0 0 0 18.4 4H4.4"/></svg>';
+const swap = otherLang(lang);
+const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 5.4A1.4 1.4 0 0 0 18.4 4H4.4"/><path pathLength="1" d="M19.8 5.4V19.6"/></svg>';
 ---
 <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
 <div class="pn" id="pn" role="dialog" aria-modal="true" aria-label={t('a11y.mainNav')} aria-hidden="true">
@@ -51,7 +52,11 @@ const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentC
     <button class="pn-close wipe" id="pn-close" type="button" aria-label={t('a11y.menuClose')}>
       <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
     </button>
-    <div class="pn-social"><SocialLinks lang={lang} item /></div>
+    <div class="pn-social">
+      <!-- Figma 421:29111: "Đóng" where the rail says "Menu"; a second, mouse-only way to close (the X stays the keyboard one) -->
+      <button class="vi rmenu pn-closetxt" type="button" tabindex="-1" aria-hidden="true"><span class="vt">{t('menu.close')}</span></button>
+      <div><a class="lang" href={swap.href} lang={swap.lang} hreflang={swap.lang} data-pn-item>{swap.label}</a><SocialLinks lang={lang} item /></div>
+    </div>
   </div>
 
   <a class="pn-cta wipe" href={nav.contact.href[lang]}>

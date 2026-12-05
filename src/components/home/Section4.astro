@@ -1,28 +1,71 @@
 ---
 /**
- * Section 4 (Figma 404:20633). For now: a full-screen photo, darkened 60%, that sits under the end of section 3 and
- * holds still (pinned) while section 3 scrolls off it. Its content comes with the next design. Dark section: the
- * logo turns white once section 3 has passed it. Motion: src/scripts/section4.js (pin + slow photo parallax).
+ * Section 4 → start of section 5 (Figma 445:42321 frames 1 → 5, then 447:42629 frames 1 → 3).
+ * Background: a full-screen video (Figma 404:20633 / 440:40644), muted, looping, playing only while on screen
+ * (section4.js). Until the clip exists it shows its poster: drop the file in public/assets/section4.mp4 and rebuild.
+ * It sits under the end of section 3 and is pinned while (section4.js):
+ *   1. section 3 scrolls off it and the video holds the screen a moment;
+ *   2. a white sheet closes in over the video, leaving a window in the shape of the logo mark (4 panes, Figma 445:42321:
+ *      572 × 464 at 1920) that shrinks to the middle of the screen (Figma 447:42629, frame 1).
+ * Then the page scrolls on: the window moves up and the section 5 heading block comes up under it on white (frame 2;
+ * the title reveals like the headings of sections 2 and 3), the project photos 32 below it (frame 3).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { useTranslations, type Lang } from '../../i18n';
+import { nav } from '../../data/navigation';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
+// the clip is optional: without it the poster stands in (no request for a missing file)
+const VIDEO = '/assets/section4.mp4', POSTER = '/assets/section4.jpg';
+const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
 ---
-<section class="s4" id="section-4" data-s4>
+<section class="s4" id="section-4" data-bg="surface" data-bg-under aria-labelledby="s4-title" data-s4>
   <div class="s4-stage">
-    <img class="s4-bg" src="/assets/section4.jpg" width="1376" height="768" alt={t('s4.imageAlt')} loading="lazy" decoding="async" />
-    <span class="s4-shade" aria-hidden="true"></span>
+    <video class="s4-video" muted loop playsinline preload={hasVideo ? 'metadata' : 'none'} poster={POSTER} aria-hidden="true" data-s4-video>
+      {hasVideo && <source src={VIDEO} type="video/mp4" />}
+    </video>
+    <!-- the white sheet with its window (clip-path set by section4.js) -->
+    <span class="s4-sheet rail-edge" aria-hidden="true"></span>
+  </div>
+  <!-- Figma 447:42418: under the window, on white; label left, heading + button right; the photos follow 32 below -->
+  <div class="s4-intro rail-edge">
+    <p class="s4-mono s4-in">{t('s5.label')}</p>
+    <div class="s4-main">
+      <h2 class="s4-title" id="s4-title">{t('s5.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <a class="btn wipe s4-btn s4-in" href={nav.projects.href[lang]}>
+        <span>{t('s5.all')}</span>
+        <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+      </a>
+    </div>
   </div>
 </section>
 
 <style>
   /* overlaps the last screen of section 3 (z-index 1), so it is already in place underneath as section 3 leaves */
-  .s4 { position: relative; z-index: 0; margin-top: -100vh; }
+  .s4 { position: relative; z-index: 0; margin-top: -100vh; color: var(--color-text-heading); }
   @media (prefers-reduced-motion: reduce) { .s4 { margin-top: 0; } } /* no pin then (section4.js): don't hide under section 3 */
-  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-canvas); }
-  /* the photo is a little taller than the screen (Figma 2009 × 1121 for 1920 × 1080, anchored to the bottom),
-     so it can drift up while section 3 leaves (section4.js) */
-  .s4-bg { position: absolute; left: 50%; bottom: 0; width: 104.7%; height: 110%; max-width: none; object-fit: cover; object-position: 50% 100%; transform: translateX(-50%); }
-  .s4-shade { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg-black) 60%, transparent); } /* Figma: rgba(6, 15, 23, .6) */
+  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); }
+  /* taller than the stage by the parallax travel (section4.js: up 30vh under section 3, 15vh more while the window zooms out), so no gap shows below */
+  .s4-video { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 45vh); object-fit: cover; display: block; will-change: transform; }
+  /* full sheet, no window drawn yet: invisible until section4.js sets the clip (window larger than the screen) */
+  .s4-sheet { position: absolute; inset: 0; background: var(--color-bg-surface); clip-path: inset(0 0 100% 0); }
+  /* heading block of section 5 (Figma 462:51482): right under the sheet's screen, 160 above the tagline, 60 below the
+     button down to the photos; tagline in column 1, title + button in columns 5–12 */
+  .s4-intro {
+    position: relative; background: var(--color-bg-surface);
+    /* 1px tucked under the stage: no hairline of the video between the sheet and this block (sub-pixel edges) */
+    margin-top: -1px; padding: calc(160 * var(--u) + 1px) var(--pad-r) calc(60 * var(--u)) var(--pad);
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  }
+  /* section tagline, same style as section 2's "[ Về Việt Sơn ]": caption/lg/bold, heading colour at 60% */
+  .s4-mono { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
+  /* heading + button: 8 columns, 5–12 (1192 at 1920); 48 apart */
+  .s4-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 48px; }
+  .s4-title { margin: 0; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; } /* Heading/H1 */
+  @media (max-width: 900px) {
+    .s4-intro { flex-direction: column; }
+    .s4-main { width: auto; }
+  }
 </style>

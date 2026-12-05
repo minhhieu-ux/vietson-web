@@ -71,7 +71,9 @@ export const SCENE = {
     assemblyEnd: 0.55,       // crane has seated the last girder
     greenFadeStart: 0.57, greenFadeLength: 0.2,   // green → steel as the hook lets go
     craneReturnStart: 0.6, craneReturnLength: 0.2, // crane swings back to rest
-    zoomStart: 0.62, zoomLength: 0.38,             // camera pulls back to the frontal elevation
+    // once the last girder is seated the camera moves to the frontal elevation, evenly with the scroll (linear),
+    // and is square-on as section 2 starts to rise (≈ 0.83 at 16:9)
+    zoomStart: 0.58, zoomLength: 0.25,
     craneFadeStart: 0.1, craneFadeLength: 0.5,     // in zoom progress (0 → 1), not page progress
     followSmoothing: 0.5,    // 0..1 per 60Hz frame; 1 = no lag (ScrollSmoother already eases scroll)
   },
@@ -83,8 +85,11 @@ export const SCENE = {
       angle: [195, 206], radius: [64, 44],
       heightAboveRoof: [6, 4], targetAboveRoof: [5, 1], targetZOffset: [2.5, 2],
     },
-    // frontal elevation at the end of the zoom
-    frontal: { angle: 180, radius: 128, heightRatio: 0.55, targetX: 10, targetHeightRatio: 0.5, targetZ: -7.5 },
+    // wide view at the start of the preloader (the camera eases from here to the hero view)
+    overview: { angle: 180, radius: 128, heightRatio: 0.55, targetX: 10, targetHeightRatio: 0.5, targetZ: -7.5 },
+    // frontal elevation at the end of the scroll zoom (Figma 422:30621): the whole building fits the screen.
+    // radius is for screens of refAspect or wider; on narrower screens it grows so the width still fits.
+    frontal: { angle: 180, radius: 95, refAspect: 16 / 9, heightRatio: 0.62, targetX: 10, targetHeightRatio: 0.58, targetZ: -7.5 },
   },
 
   mouse: { orbitDeg: 4, lift: 2.2, smoothing: 0.05 },
@@ -106,7 +111,9 @@ export const SCENE = {
     blend: { start: 0, end: 0.45 }, // linear, so the brightening is even (ends just before the beam seats at 0.55)
   },
 
-  // Section 2 rises with a stepped top edge (home.js); behind it the canvas is pushed up slightly
-  // for depth and only fades once the steps have covered the screen.
-  section2: { pushUpPercent: -6, scrub: 0.6, end: 'top top', fadeStart: 'top 4%' }, // end = when home.js closes the steps
+  // Section 2 rises with a stepped top edge (home.js); behind it the building moves up and shrinks
+  // and the canvas only hides once the steps have covered the screen.
+  // While section 2 rises the building moves up (parallax) and shrinks: the canvas slides up pushUpPercent and the
+  // camera backs off to (1 + shrink) × its distance, so the building ends ≈ 1 / (1 + shrink) of its size.
+  section2: { pushUpPercent: -35, shrink: 0.25, scrub: 0.6, end: 'top top', fadeStart: 'top 4%' }, // end = when home.js closes the steps
 };
