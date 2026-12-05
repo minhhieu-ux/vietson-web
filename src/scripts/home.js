@@ -130,8 +130,9 @@ if (fp && fpTrack) {
 
 // section 2 rises over the hero with a stepped top edge (pattern of primeasialeather.com): 5 columns like the 5 bays
 // of the building. All five run ahead of the section (parallax): the outer two a little, the centre most
-// (3 · 4 · 5 · 4 · 3 silhouette), and they close up into a straight edge when the section top reaches the top of the
-// screen. Since even the outer columns lead, the white arrives first and the content (which moves with the section,
+// (3 · 4 · 5 · 4 · 3 silhouette). They start flush with the section's edge and pull ahead from the first pixel of
+// scroll (no ready-made step popping in), lead most about a third of the way, then close up into a straight edge when
+// the section top reaches the top of the screen. Since even the outer columns lead, the white arrives first and the content (which moves with the section,
 // below a taller top padding) follows a beat later, so it is not skimmed past. Columns are .s2-steps spans moved
 // with transform only, so scrolling never repaints the section.
 const s2 = document.querySelector('.s2');
@@ -148,8 +149,10 @@ if (s2 && steps.length && !prefersReducedMotion()) {
   };
   const setY = steps.map((el) => gsap.quickSetter(el, 'y', 'px'));
   let vh = innerHeight;
+  // lead over the progress: 0 at the start and at the end, peak 1 at p ≈ 0.37 (q - q⁴ with q = 1 - p, normalised)
+  const lead = (p) => { const q = 1 - p; return (q - q ** 4) / 0.4725; };
   const draw = (p) => {
-    const left = (1 - p) * AHEAD * vh;
+    const left = lead(p) * AHEAD * vh;
     setY.forEach((set, i) => set(-LEAD[i] * left));
     setCovered(p >= 1);
   };
