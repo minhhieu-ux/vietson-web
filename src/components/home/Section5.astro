@@ -1,13 +1,16 @@
 ---
 /**
- * Section 5: featured projects (Figma 462:52125, frame 20). Its heading is on the white sheet at the end of
- * section 4. Here: one photo per project, as wide as the main viewport and a screen tall, stacking as on likova.space
- * (pinned; each next photo slides up over the one before), and a white info box (Figma Infor 462:52109: 749 × 575 at
- * 1920 = 5 columns, 20 from the left and the bottom, a 88 × 234 notch at its top-right) that holds still over them,
- * then leaves with the last photo. The last photo has a canvas-coloured step at its bottom right (Figma 462:52093:
- * 111 tall, from 20 right of the box to the edge), the colour of section 6 below; as the section leaves, the left
- * part rises to its level (a straight edge). Motion: src/scripts/section5.js.
- * The box content is not designed yet (blank in Figma): counter, title, scope · place, year and a link, for now.
+ * Section 5: featured projects (Figma 480:57277). Its heading block is on the white sheet at the end of section 4.
+ *
+ * Slideshow (section5.js): one photo per project, as wide as the main viewport and a screen tall,
+ * stacking as on likova.space (pinned; each next photo slides up over the one before), and a dark info box (Figma
+ * Infor/1 462:52109: 596 × 480 at 1920 = 4 columns, 20 from the left and the bottom, a 49 × 102 notch at its top
+ * right) that holds still over them, then leaves with the last photo: title, client, the facts (contract, kind,
+ * area, place), a progress bar (one segment per project, filled with the scroll) and year · counter. The last photo
+ * has a see-through step cut out of its bottom right (111 tall, the right 60%): section 6's 3D shows through it; as
+ * the section leaves, the cut rises across the left part too (over the box) until the bottom edge is straight.
+ *
+ * The "Xem chi tiết" cursor follows the pointer over the photos (view-cursor.js), a click opens the project.
  */
 import { useTranslations, type Lang } from '../../i18n';
 import { featuredProjects } from '../../data/projects';
@@ -15,36 +18,55 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const n = String(featuredProjects.length).padStart(2, '0');
+const num = (i: number) => String(i + 1).padStart(2, '0');
 ---
 <section class="s5" id="section-5" data-bg="surface" aria-label={t('s5.projects')} data-s5>
-  <ol class="s5-list">
-    {featuredProjects.map((p, i) => (
-      <li class="s5-item">
-        <img class="s5-img" src={p.cover.src} width={p.cover.width} height={p.cover.height} alt={p.cover.alt[lang]} loading="lazy" decoding="async" />
-        {i === featuredProjects.length - 1 && <><span class="s5-step" aria-hidden="true"></span><span class="s5-step-l" aria-hidden="true"></span></>}
-      </li>
-    ))}
-  </ol>
+  <div class="s5-slides" data-s5-slides>
+    <ol class="s5-list">
+      {featuredProjects.map((p, i) => (
+        <li class="s5-item">
+          <img class="s5-img" src={p.thumb.src} width="1920" height="1080" alt={p.thumb.alt[lang]} loading="lazy" decoding="async" />
+        </li>
+      ))}
+    </ol>
 
-  <div class="s5-info" data-s5-info>
-    {featuredProjects.map((p, i) => (
-      <article class:list={['s5-card', i === 0 && 'is-on']} aria-hidden={i === 0 ? undefined : 'true'} inert={i === 0 ? undefined : true}>
-        <p class="s5-mono s5-fx"><span>{String(i + 1).padStart(2, '0')} / {n}</span><span>{p.year}</span></p>
-        <h3 class="s5-name s5-fx"><a class="s5-link" href={p.href[lang]}>{p.title[lang]}</a></h3>
-        <div class="s5-foot s5-fx">
-          <p class="s5-meta">{p.scope && <span>{p.scope[lang]}</span>}<span>{p.location[lang]}</span></p>
-          <a class="btn wipe s5-btn" href={p.href[lang]} tabindex="-1" aria-hidden="true">
-            <span>{t('hero.viewDetails')}</span>
-            <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
-          </a>
-        </div>
-      </article>
-    ))}
+    <!-- the box sits at the bottom of the first screen (a screen-tall dock, so its height can follow its text) -->
+    <div class="s5-dock">
+    <div class="s5-info" data-s5-info>
+      <!-- per project (stacked in one cell, the one shown has .is-on): title + client, the facts -->
+      <div class="s5-stack">
+        {featuredProjects.map((p, i) => (
+          <article class:list={['s5-card', i === 0 && 'is-on']} aria-hidden={i === 0 ? undefined : 'true'} inert={i === 0 ? undefined : true} data-s5-i={i}>
+            <div class="s5-head s5-fx">
+              <h3 class="s5-name"><a class="s5-link" href={p.href[lang]}>{p.title[lang]}</a></h3>
+              <p class="s5-client">{p.client[lang]}</p>
+            </div>
+            <ul class="s5-facts s5-fx">{p.facts.map((f) => <li>{f[lang]}</li>)}</ul>
+          </article>
+        ))}
+      </div>
+      <!-- shared: one segment per project, filled with the scroll (section5.js) -->
+      <div class="s5-progress" aria-hidden="true">
+        {featuredProjects.map(() => <span class="s5-seg"><span class="s5-fill"></span></span>)}
+      </div>
+      <div class="s5-stack">
+        {featuredProjects.map((p, i) => (
+          <p class:list={['s5-foot', i === 0 && 'is-on']} aria-hidden="true" data-s5-i={i}>
+            <span class="s5-fx s5-hl">&lsquo;{p.year}</span>
+            <span class="s5-fx"><span class="s5-hl">{num(i)}</span>/{n}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+    </div>
   </div>
+
 </section>
 
 <style>
-  .s5 { position: relative; background: var(--color-bg-surface); } /* white behind the photos: a sub-pixel edge under the heading block shows no dark line */
+  .s5 { position: relative; --step-h: calc(111 * var(--u)); } /* no background: the step below the last photo is see-through (section 6's 3D) */
+
+  .s5-slides { position: relative; }
   .s5-list { margin: 0; padding: 0; list-style: none; }
   .s5-item { position: relative; height: 100vh; overflow: hidden; }
   .s5-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
@@ -53,41 +75,49 @@ const n = String(featuredProjects.length).padStart(2, '0');
   .s5.is-stack .s5-list { position: relative; height: 100vh; overflow: hidden; }
   .s5.is-stack .s5-item { position: absolute; inset: 0; will-change: transform; }
   .s5.is-stack .s5-img { top: -10%; height: 120%; will-change: transform; } /* room for ±8% drift (section5.js) */
-  /* last photo: step down into section 6 at the bottom right, from 20 right of the box to the edge, 111 tall; the
-     rest of the bottom edge (.s5-step-l) rises to its level as the section leaves (section5.js), closing the step */
-  .s5-step, .s5-step-l { position: absolute; z-index: 1; bottom: 0; height: calc(111 * var(--u)); background: var(--color-bg-canvas); }
-  .s5-step { right: 0; width: calc(100% - var(--span5) - 2 * var(--pad)); }
-  .s5-step-l { left: 0; width: calc(var(--span5) + 2 * var(--pad) + 1px); display: none; } /* +1: overlaps the step, no seam */
-  .s5.is-stack .s5-step-l { display: block; } /* only with the motion (section5.js moves it); otherwise the step stays */
+  /* last photo: a see-through step at its bottom right (the right 60%, 111 tall), section 6's 3D seen through it (the
+     canvas is shown from then, hero-scene.js). The photos under it are cut the same way while it slides in, and the
+     left part of the bottom edge rises to its level as the section leaves (section5.js, clip-paths) */
+  .s5-item:last-child { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--step-h)), 40% calc(100% - var(--step-h)), 40% 100%, 0 100%); }
+  .s5 { --c4: calc(4 * var(--col) + 3 * var(--gut)); } /* 4 columns: 596 at 1920 */
 
-  /* the box: 5 columns (749 × 575 at 1920), 20 from the left and the bottom of the screen; its notch (88 × 234,
-     top-right) is a clip-path polygon (section5.js paints it, same shape for every project) */
+  /* the box (Figma Infor/1 462:52109): 4 columns, 596 × 480 at 1920 (taller if the text needs it), 20 from the left
+     and the bottom of the screen; its notch (49 × 102, top right) is a clip-path polygon (section5.js paints it) */
+  .s5-dock { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 100vh; pointer-events: none; }
   .s5-info {
-    --s5-pad: max(20px, 1.667vw);
-    --s5-h: calc(var(--span5) * 575 / 749);
-    position: absolute; z-index: 2; left: var(--pad); top: calc(100vh - var(--pad) - var(--s5-h));
-    width: var(--span5); height: var(--s5-h);
-    display: grid; background: var(--color-bg-surface); color: var(--color-text-heading);
-    clip-path: polygon(0 0, 88.251% 0, 88.251% 40.696%, 100% 40.696%, 100% 100%, 0 100%);
+    --p: max(20px, 1.667vw);    /* 32 */
+    --p2: max(10px, .833vw);    /* 16 */
+    position: absolute; left: var(--pad); bottom: var(--pad); pointer-events: auto;
+    width: var(--c4); min-height: calc(var(--c4) * 480 / 596);
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: var(--color-bg-heading); color: var(--color-text-inverse);
+    clip-path: polygon(0 0, 91.779% 0, 91.779% 21.25%, 100% 21.25%, 100% 100%, 0 100%);
   }
+  .s5-info p, .s5-info ul { margin: 0; }
   /* the projects stack in one cell; the one shown has .is-on */
-  .s5-card {
-    grid-area: 1 / 1; min-height: 0;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
-    /* clear of the notch (88 of 749 at the right) */
-    padding: var(--s5-pad) calc(11.749% + var(--s5-pad)) var(--s5-pad) var(--s5-pad);
-    visibility: hidden;
-  }
-  .s5-card.is-on { visibility: visible; }
-  .s5-card p { margin: 0; }
-  .s5-mono { display: flex; justify-content: space-between; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; }
-  .s5-name { margin: 0; font: var(--type-h3); letter-spacing: var(--ls-h3); text-transform: uppercase; }
+  .s5-stack { display: grid; }
+  .s5-stack:first-child { flex: 1; }
+  .s5-card, .s5-foot { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+  .s5-card.is-on, .s5-foot.is-on { visibility: visible; }
+  .s5-card { display: flex; flex-direction: column; justify-content: space-between; gap: var(--p); }
+  /* title (body/lg) + client (body/sm/regular, 80%), 8 apart, 32 inside the box (clear of the notch on the right) */
+  .s5-head { display: flex; flex-direction: column; gap: max(6px, .417vw); padding: var(--p) calc(var(--p) + 8.221%) 0 var(--p); }
+  .s5-name { margin: 0; font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); }
+  .s5-client { font: var(--type-body-sm-regular); letter-spacing: var(--ls-body-sm-regular); opacity: .8; }
   /* the title's link covers the box */
   .s5-link { color: inherit; text-decoration: none; }
   .s5-link::after { content: ''; position: absolute; inset: 0; }
-  .s5-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-  .s5-meta { display: flex; flex-direction: column; gap: 6px; font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-paragraph) 60%, transparent); }
-  .s5-btn { position: relative; z-index: 1; }
   .s5-link:focus-visible { outline: none; }
-  .s5-info:has(.s5-link:focus-visible) { outline: 2px solid var(--color-border-primary); outline-offset: -6px; } /* inside: the clip-path would cut an outer ring */
+  .s5-info:has(.s5-link:focus-visible) { outline: 2px solid var(--color-border-inverse); outline-offset: -6px; } /* inside: the clip-path would cut an outer ring */
+  /* facts: body/sm/medium, one per line, 8 apart */
+  .s5-facts { list-style: none; padding: var(--p2) var(--p); display: flex; flex-direction: column; gap: max(6px, .417vw); font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); }
+  /* progress: one 1px segment per project, 2 apart, white at 30%, filled in white (section5.js) */
+  .s5-progress { display: flex; gap: 2px; padding: var(--p) var(--p) var(--p2); }
+  .s5-seg { flex: 1 0 0; height: 1px; background: color-mix(in srgb, var(--color-bg-surface) 30%, transparent); overflow: hidden; }
+  .s5-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+  /* year · counter: caption/md/regular, green but for "/03" */
+  .s5-foot { display: flex; justify-content: space-between; padding: var(--p); font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; }
+  .s5-foot > span { text-box: trim-both cap alphabetic; }
+  .s5-hl { color: var(--color-text-highlight); }
+
 </style>

@@ -31,10 +31,18 @@ export function getSmoother() {
 }
 
 /** Locks scrolling (used while the 3D preloader runs). */
+// who holds the smooth scroll paused (the preloader, the menu): it runs again only once nobody does, so the menu
+// opened during the preloader neither unpauses it early nor leaves it paused after closing
+const holds = new Set();
+export function holdScroll(reason, on) {
+  if (on) holds.add(reason); else holds.delete(reason);
+  getSmoother()?.paused(holds.size > 0);
+}
+
 export function lockScroll(locked) {
   document.documentElement.style.overflow = locked ? 'hidden' : '';
   if (locked) scrollTo(0, 0);
-  getSmoother()?.paused(locked);
+  holdScroll('preload', locked);
   // deferred: a full refresh right at unlock would land on the visitor's first wheel tick (first-scroll hitch)
   if (!locked) setTimeout(() => ScrollTrigger.refresh(), 300);
 }

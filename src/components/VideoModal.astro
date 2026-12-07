@@ -1,0 +1,37 @@
+---
+/**
+ * Video popup, one per page (slot="fixed": outside the smooth-scroll content). Any button with data-video (and
+ * optionally data-poster) opens it: section 3's play buttons. video-modal.js fills in the clip, plays it with
+ * controls, and closes on the X, Escape or a click on the dark backdrop; the page doesn't scroll while it is open.
+ * The X is the menu panel's (green square, navy X that redraws on hover), two thirds its size, against the clip's top-right
+ * corner, outside it. Over the clip the frosted label of the "Xem chi tiết" cursor says "Phát" / "Dừng" (a click
+ * plays / pauses).
+ * No Figma frame for the popup yet: navy backdrop at 92%, the clip 16:9 as large as fits with a rail's margin.
+ */
+import { useTranslations, type Lang } from '../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<div class="vm" id="vm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('video.play')} data-play={t('video.cursorPlay')} data-pause={t('video.cursorPause')} hidden>
+  <div class="vm-scrim" data-vm-close></div>
+  <div class="vm-box">
+    <video class="vm-video" controls playsinline preload="none"></video>
+    <button class="pn-close wipe vm-close" type="button" aria-label={t('video.close')} data-vm-close>
+      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
+    </button>
+  </div>
+</div>
+
+<style>
+  .vm { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; }
+  .vm[hidden] { display: none; }
+  .vm-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg-heading) 92%, transparent); cursor: pointer; }
+  /* 16:9, as large as fits inside a rail's margin on every side */
+  .vm-box { position: relative; width: min(calc(100vw - 4 * var(--rail)), calc((100vh - 2 * var(--rail)) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; }
+  .vm-video { display: block; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+  .vm:focus { outline: none; }
+  /* the X: two thirds of the menu's (40 at 1920) */
+  .vm-close { position: absolute; top: 0; left: 100%; width: calc(var(--rail) * 2 / 3); height: calc(var(--rail) * 2 / 3); }
+  .vm-close :global(svg) { width: calc(32 * var(--k) * 2 / 3); height: calc(32 * var(--k) * 2 / 3); }
+</style>

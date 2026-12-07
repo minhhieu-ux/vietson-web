@@ -30,6 +30,7 @@
 
   /* not a Figma variable: the sky of the 3D hero (= SCENE colour in scene/config.js), shown before the canvas draws */
   --scene-sky: #02172A;
+  --color-bg-sky: var(--scene-sky); /* page colour on section 6 (data-bg="sky", site.js) */
 
   /* ---------- type: Figma variables, collection "Text" (font-family/*, font-size/*) ---------- */
   --font-heading: "Science Gothic", system-ui, sans-serif;
@@ -66,6 +67,8 @@
   --type-body-lg: 700 var(--fs-body-lg)/var(--lh-body-lg) var(--font-body);        --ls-body-lg: -.04em;
   --type-body-md: 700 var(--fs-body-md)/var(--lh-body-md) var(--font-body);        --ls-body-md: -.02em;
   --type-body-sm: 700 var(--fs-body-sm)/var(--lh-body-sm) var(--font-body);        --ls-body-sm: -.02em;
+  --type-body-sm-regular: 400 var(--fs-body-sm)/var(--lh-body-sm) var(--font-body); --ls-body-sm-regular: 0; /* body/sm/regular */
+  --type-body-sm-medium: 500 var(--fs-body-sm)/var(--lh-body-sm) var(--font-body);  --ls-body-sm-medium: 0;  /* body/sm/medium */
   --type-caption-lg-bold: 700 var(--fs-caption-lg)/1.1 var(--font-caption); --ls-caption: .08em; /* captions: uppercase */
   --type-caption-lg: 400 var(--fs-caption-lg)/1.1 var(--font-caption);
   --type-caption-md: 400 var(--fs-caption-md)/1 var(--font-caption);
@@ -109,3 +112,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 
 /* hover cursor: anything that reacts to the pointer shows the hand, clickable or not (buttons default to an arrow) */
 a[href], button, [role="button"], label[for], select, summary, .wipe, .s2-cell, .vi, .uline, .fp-card, .s3-card, .s5-list { cursor: pointer; }
+
+/* page curtain (BaseLayout, site.js): covers the page from the first paint when the preloader doesn't run, then
+   slides up out of the screen. Never with the preloader or reduced motion; if the script never runs it lets go
+   after 4s */
+.pt { display: none; position: fixed; inset: 0; z-index: 50; background: var(--scene-sky); pointer-events: none; will-change: transform; }
+.vs-enter .pt { display: block; animation: pt-fallback 0s 4s forwards; }
+@keyframes pt-fallback { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .vs-enter .pt { display: none; } }

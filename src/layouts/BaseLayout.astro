@@ -4,6 +4,10 @@
  * - Fixed chrome (logo, rail, menu) and anything passed to slot="fixed" sit OUTSIDE #smooth-wrapper,
  *   because ScrollSmoother transforms the content and would break position: fixed.
  * - Page content goes in the default slot, inside #smooth-content.
+ * - preloader (home page only): the 3D preloader runs on the first page of a visit (this tab) and on a full reload;
+ *   any other arrival (a link from another page, back / forward) gets the page curtain instead: a sky-coloured panel
+ *   over the page that slides up out of the screen (site.js). Decided by the inline script in the head, before the
+ *   first paint (window.__vsPreload, html.vs-pre / html.vs-enter). A page transition of its own comes later.
  */
 import '../styles/global.css';
 import '../styles/hero-ui.css';
@@ -12,8 +16,9 @@ import Rail from '../components/Rail.astro';
 import MenuPanel from '../components/MenuPanel.astro';
 import { useTranslations, languages, type Lang } from '../i18n';
 
-interface Props { lang: Lang; title?: string; description?: string; alternates?: Partial<Record<Lang, string>>; }
-const { lang, title, description, alternates = { vi: '/', en: '/en/' } } = Astro.props;
+// noindex: pages that must not be indexed (404): no canonical / hreflang, robots noindex
+interface Props { lang: Lang; title?: string; description?: string; alternates?: Partial<Record<Lang, string>>; noindex?: boolean; preloader?: boolean; }
+const { lang, title, description, alternates = { vi: '/', en: '/en/' }, noindex = false, preloader = false } = Astro.props;
 const t = useTranslations(lang);
 const pageTitle = title ?? t('site.title');
 const pageDescription = description ?? t('site.description');
@@ -24,23 +29,42 @@ const canonical = new URL(Astro.url.pathname, site);
 <html lang={lang}>
 <head>
   <script is:inline>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
+  <!-- preloader or page curtain (see the note at the top) -->
+  <script is:inline define:vars={{ preloader }}>
+    (function () {
+      var pre = false;
+      try {
+        var nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : 'navigate';
+        var first = !sessionStorage.getItem('vs-seen');
+        pre = preloader && !matchMedia('(prefers-reduced-motion: reduce)').matches && (type === 'reload' || first);
+        sessionStorage.setItem('vs-seen', '1');
+      } catch (e) { pre = preloader; }
+      window.__vsPreload = pre;
+      document.documentElement.classList.add(pre ? 'vs-pre' : 'vs-enter');
+    })();
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{pageTitle}</title>
   <meta name="description" content={pageDescription} />
-  <link rel="canonical" href={canonical} />
-  {Object.entries(alternates).map(([l, path]) => <link rel="alternate" hreflang={l} href={new URL(String(path), site)} />)}
+  {noindex ? <meta name="robots" content="noindex" /> : <>
+    <link rel="canonical" href={canonical} />
+    {Object.entries(alternates).map(([l, path]) => <link rel="alternate" hreflang={l} href={new URL(String(path), site)} />)}
+  </>}
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={pageDescription} />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL('/assets/home/s4-video/poster.jpg', site)} /> <!-- TODO: a 1200 × 630 share image -->
   <meta property="og:locale" content={lang === 'vi' ? 'vi_VN' : 'en_US'} />
   <meta name="theme-color" content="#02172A" /> <!-- = --scene-sky (a meta tag cannot read CSS variables) -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@600;700&family=Space+Grotesk:wght@400;700&family=Space+Mono:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@600;700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" />
 </head>
 <body>
+  <div class="pt" aria-hidden="true"></div>
   <slot name="fixed" />
   <Logo lang={lang} />
   <Rail lang={lang} />

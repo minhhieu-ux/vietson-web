@@ -15,14 +15,16 @@ import SectionCapabilities from './SectionCapabilities.astro';
 import Section4 from './Section4.astro';
 import Section5 from './Section5.astro';
 import Section6 from './Section6.astro';
+import VideoModal from '../VideoModal.astro';
 import type { Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 ---
-<BaseLayout lang={lang}>
+<BaseLayout lang={lang} preloader>
   <HeroScene slot="fixed" lang={lang} />
   <FeaturedProjects slot="fixed" lang={lang} />
+  <VideoModal slot="fixed" lang={lang} />
 
   <div class="track" id="track" aria-hidden="true"></div>
 

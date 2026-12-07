@@ -1,12 +1,14 @@
 // Section 3 · Dịch vụ (SectionCapabilities.astro, Figma 426:36903). Reduced motion and narrow screens keep the plain
 // "all open" layout.
-// 1. Entry (wide): the section's content rises a little faster than the page while section 2 leaves.
-// 2. Wide: the cards stack. The page scrolls until the list is LIST_TOP from the top, then holds (pin) for as long as
+// 1. Entry: the section scrolls in at the page's own pace (no entry parallax: it made the scroll feel light).
+// 2. Wide: the cards stack. The page scrolls until the list is listTop from the top (the side margin + the drift below), then holds (pin) for as long as
 //    the folding takes, STEP_VH screens of scroll per card with a fast start that settles (power2.out, the pace of the
 //    first version, after edifis.ca): the top open card stays put and folds into its bar
 //    (Figma State=Scale: name + button in one row, the photo shrinking to 3 / 4 / 5 columns, clipped to the bar)
 //    while the cards below come up under it; then the next one sticks under that bar and folds,
-//    and so on. The last card stays open and the section scrolls on.
+//    and so on. The last card stays open and the section scrolls on. From the second fold on, the whole stack also
+//    slides up a little with each fold, so the held part keeps a gentle motion; by the end the top bar sits as far from
+//    the top of the screen as the cards are from the sides (the grid margin).
 //    Every state is drawn with transforms only (the card's cut-off edge is a transform mask: .s3-clip moves up, its
 //    inner .s3-in moves back down by the same amount, overflow hidden), so nothing re-lays out while scrolling. Sizes
 //    are measured once per refresh (inside the pin's start, after the pin is undone). The section's height is trimmed to the end state (negative margin, set before the
@@ -18,10 +20,9 @@
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion, WIDE } from './gsap-setup.js';
 import { revealText } from './section2.js';
 
-const LIST_TOP = () => 48 * Math.max(1, innerWidth / 1920); // where the stack sticks (Figma Section 3 - 2: 48 from the top; the logo is hidden scrolling down), growing above 1920 wide
+const DRIFT = () => 32 * Math.max(1, innerWidth / 1920); // the stack's slide up per fold after the first, growing above 1920 wide
 const FOLD_W = [323, 436, 549]; // folded photo widths at 1920, Figma 439:38409 (open: 890 then; used as ratios)
 const HEAD_FADE = 240;        // px of fold over which the heading (scrolled up behind the logo) fades out
-const ENTRY_VH = 0.415;       // entry: how far below its place the content starts, × viewport height
 const PARALLAX = 0.14;        // photo drift inside its box, × box height each way (the picture has 32% spare each way)
 const STEP_VH = 0.6;          // scroll per card fold, × viewport height (1px fold per px ≈ 0.5 = the page's own pace; the first version 1.5)
 const foldEase = (x) => 1 - (1 - x) * (1 - x); // power2.out: most of the fold early, then it settles
@@ -58,6 +59,20 @@ export function initSection3() {
   };
   const ioHead = watch('0px 0px -25% 0px'), ioCards = watch('0px');
   lines.forEach((l) => (l.closest('.s3-card') ? ioCards : ioHead).observe(l));
+  // the heading's hairline: like the card dividers (lamalama.com), its dark fill runs in from the left, here with the
+  // scroll as the line comes up the screen (scrubbed, so scrolling back runs it back)
+  const headFill = s3.querySelector('.s3-head .s3-fill');
+  const innerEl = s3.querySelector('.s3-inner');
+  // the line's place in the section without the pin (when refreshed inside or after the pin, .s3-inner sits off its
+  // spacer by the pinned distance)
+  const pinShift = () => { const sp = innerEl?.parentElement; return sp?.classList.contains('pin-spacer') ? innerEl.getBoundingClientRect().top - sp.getBoundingClientRect().top : 0; };
+  const restTop = () => headFill.getBoundingClientRect().top - s3.getBoundingClientRect().top - pinShift();
+  if (headFill) {
+    if (prefersReducedMotion()) gsap.set(headFill, { scaleX: 1 });
+    else gsap.fromTo(headFill, { scaleX: 0 }, { scaleX: 1, ease: 'none', transformOrigin: '0 50%',
+      // measured from the section, minus the pin's shift (a refresh inside the pin would otherwise move the trigger)
+      scrollTrigger: { trigger: s3, start: () => `top+=${restTop()} 95%`, end: () => `top+=${restTop()} 45%`, scrub: true, invalidateOnRefresh: true } });
+  }
 
   // name lines, then the description, fade up, once, scrolling down
   const cardEls = [...s3.querySelectorAll('.s3-card')];
@@ -71,7 +86,7 @@ export function initSection3() {
       seen.disconnect();
       // first seen coming in from the top while scrolling up (a jump past the section): just show it
       if (dir < 0 && e.boundingClientRect.top < 0) { gsap.set(texts, { autoAlpha: 1, y: 0 }); return; }
-      gsap.to(texts, { autoAlpha: 1, y: 0, ease: 'power3.out', duration: 0.9, stagger: 0.08 });
+      gsap.to(texts, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 1.6, stagger: 0.18 }); // slow, soft
     }, { rootMargin: '0px 0px -10% 0px' });
     seen.observe(el.querySelector('.s3-name'));
   });
@@ -103,13 +118,12 @@ export function initSection3() {
 
   gsap.matchMedia().add(WIDE, () => {
     const inner = s3.querySelector('.s3-inner');
-    const rise = s3.querySelector('.s3-rise');
     const track = s3.querySelector('.s3-track');
     const head = s3.querySelector('.s3-head');
     const cards = cardEls.map((el) => {
       const q = (s) => el.querySelector(s);
       return {
-        el, line: q('.s3-line'), fill: q('.s3-fill'), clip: q('.s3-clip'), in: q('.s3-in'), img: q('.s3-img'), name: q('.s3-name'),
+        el, line: q('.s3-line'), fill: q('.s3-fill'), clip: q('.s3-clip'), in: q('.s3-in'), img: q('.s3-frame'), name: q('.s3-name'),
         desc: q('.s3-desc'), foot: q('.s3-foot'), notchTl: q('.s3-notch-tl'), folded: false, hover: false, nh: '0px', num: q('.s3-num'), btn: q('.s3-btn'), link: q('.s3-link'),
         lineY: gsap.quickSetter(q('.s3-line'), 'y', 'px'), // GSAP: the hairline's draw-in (scaleX) shares its transform
         last: '', m: {}, p: 0,
@@ -120,7 +134,7 @@ export function initSection3() {
     const hoverOn = (c) => () => { c.hover = true; if (c.folded) c.notchTl?.style.setProperty('--nh', c.nh); };
     const hoverOff = (c) => () => { c.hover = false; };
     cards.forEach((c) => { c.onIn = hoverOn(c); c.onOut = hoverOff(c); c.el.addEventListener('pointerenter', c.onIn); c.el.addEventListener('pointerleave', c.onOut); });
-    let S = 0, TOTAL = 0, STEP = 1, FOLDS = 0; // TOTAL: px of fold; the pin lasts FOLDS × STEP px of scroll
+    let S = 0, TOTAL = 0, STEP = 1, FOLDS = 0, DR = 0; // DR: drift per fold, px // TOTAL: px of fold; the pin lasts FOLDS × STEP px of scroll
 
     // ---- sizes (on refreshInit: before the pin measures the section, so the trimmed height counts)
     const measure = () => {
@@ -144,17 +158,26 @@ export function initSection3() {
       TOTAL = start;
       FOLDS = cards.length - 1;
       STEP = STEP_VH * innerHeight;
+      // drift: DRIFT per fold after the first (32 at 1920); the stack sticks that much lower than the side margin per
+      // drifting fold (the card's left edge: no horizontal transform on it), so at the end the top bar is as far from
+      // the top of the screen as the cards are from the sides (20 + 2 × 32 = 84 at 1920 with 4 cards)
+      DR = FOLDS > 1 ? DRIFT() : 0;
+      const listTop = cards[0].el.getBoundingClientRect().left + DR * Math.max(0, FOLDS - 1);
       const gap = parseFloat(getComputedStyle(track).rowGap) || 0;
-      // the pin starts once the list has scrolled up to LIST_TOP (the heading has scrolled out naturally)
-      S = head.offsetHeight + gap + (parseFloat(getComputedStyle(inner).paddingTop) || 0) - LIST_TOP();
+      // the pin starts once the list has scrolled up to listTop (the heading has scrolled out naturally)
+      S = head.offsetHeight + gap + (parseFloat(getComputedStyle(inner).paddingTop) || 0) - listTop;
       // end state: all but the last folded → the section is that much shorter
-      track.style.marginBottom = `${-TOTAL}px`;
+      // (and the stack drifted up DR per fold after the first)
+      track.style.marginBottom = `${-(TOTAL + DR * Math.max(0, FOLDS - 1))}px`;
     };
 
     // ---- draw: v = pixels of fold so far; transforms + opacity, written only for cards that changed
     const render = (v) => {
       head.style.opacity = String(1 - clamp01(v / HEAD_FADE)); // the heading's hairline (left at the top, under the logo) fades as the folding starts
-      let acc = 0;
+      // drift: the stack slides up with every fold after the first (each card's eased fold share)
+      let lift = 0;
+      cards.forEach((c, i) => { if (i > 0 && c.m.D) lift += DR * clamp01((v - c.m.start) / c.m.D); });
+      let acc = -lift;
       cards.forEach((c) => {
         const { m } = c;
         const p = m.D ? clamp01((v - m.start) / m.D) : 0;
@@ -195,11 +218,6 @@ export function initSection3() {
       return m.start + m.D * foldEase(Math.min(1, x - i));
     };
 
-    // entry: the content starts lower and catches up by the time the section reaches the top, fast at first then easing in
-    gsap.fromTo(rise, { y: () => ENTRY_VH * innerHeight }, {
-      y: 0, ease: (p) => 1 - Math.pow(1 - p, 1.65),
-      scrollTrigger: { trigger: s3, start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true },
-    });
 
     const pin = ScrollTrigger.create({
       // measured here, inside the refresh: the pin's inline sizes are undone by then (on refreshInit they are not, so
@@ -219,6 +237,7 @@ export function initSection3() {
     const cardOf = (t) => cards.findIndex((c) => c.el.contains(t));
     // mouse click on a folded card opens it; an open card's links work as usual (keyboard: the focus below opens it)
     const onClick = (e) => {
+      if (e.target.closest('.s3-play')) return; // the play button opens the video popup (video-modal.js)
       const i = cardOf(e.target);
       if (i < 0 || cards[i].p < 0.5 || e.detail === 0) return;
       e.preventDefault(); openCard(i);

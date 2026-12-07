@@ -1,60 +1,66 @@
 ---
 /**
- * Featured projects strip (Figma 337:8086, states Default / Hover) + scroll-down hint (338:8135), fixed on the hero.
- * Every project is rendered as a stacked layer; home.js shows one at a time as the 3D story scrolls,
- * the strip leaves once the crane has seated the last girder. Data: src/data/projects.ts.
- * [data-feat-in] marks the pieces that come in one after another, left to right (site.js entrance).
+ * Hero mini slideshow (Figma 338:8109, Slide 337:8070) + scroll-down hint (338:8135), fixed bottom-left on the hero,
+ * 902 wide (6 columns): a progress bar (one segment per slide), 40 below it the slide (Figma, at 1920 × 1148): label
+ * "Slide '2026" over the counter "01/05" (122 wide), 16, the photo 240 × 180, 64, the line about Việt Sơn
+ * (body/md/medium, an arrow hanging in the gap on its left) over the caption (caption/lg, 80%): two lines, the work then the place. Every slide is rendered as
+ * a stacked layer; home.js shows one at a time (scroll + autoplay), the strip leaves once the crane has seated the
+ * last girder. Over the slide the cursor is the arrow + "Xem chi tiết" label (home.js), no system cursor there.
+ * Data: src/data/hero-slides.ts. [data-feat-in] marks the pieces that come in one after another (site.js entrance).
  */
 import { useTranslations, type Lang } from '../../i18n';
-import { featuredProjects } from '../../data/projects';
+import { heroSlides } from '../../data/hero-slides';
+import fs from 'node:fs';
+import path from 'node:path';
+// each slide's clip: the photo's name with .mp4 (public/assets/home/s1-hero/slides/0n.mp4), the photo is its poster;
+// no clip, the photo shows
+const clip = (src: string) => { const v = src.replace(/\.\w+$/, '.mp4'); return fs.existsSync(path.join(process.cwd(), 'public', v)) ? v : ''; };
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const n = (i: number) => `/${String(i + 1).padStart(2, '0')}`;
+const pad2 = (i: number) => String(i).padStart(2, '0');
+const year = new Date().getFullYear();
+const arrowSvg = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.75 16h22.5" pathLength="1" /><path d="M17.5 6.25 27.25 16l-9.75 9.75" pathLength="1" /></svg>';
 ---
-<div class="fp" id="fp" aria-label={t('hero.featured')} role="region" data-hrefs={JSON.stringify(featuredProjects.map((p) => p.href[lang]))}>
-  <!-- progress (Figma 379:10227): one segment per project; the current one fills over the 5s auto-advance (home.js) -->
+<div class="fp" id="fp" aria-label={t('hero.featured')} role="region" data-hrefs={JSON.stringify(heroSlides.map((p) => p.href[lang]))}>
+  <!-- progress (Figma 379:10276): one segment per slide, filled with the scroll / the autoplay (home.js) -->
   <div class="fp-progress" aria-hidden="true" data-feat-in>
-    {featuredProjects.map(() => <span class="fp-seg"><span class="fp-fill"></span></span>)}
+    {heroSlides.map(() => <span class="fp-seg"><span class="fp-fill"></span></span>)}
   </div>
   <div class="fp-row">
-  <div class="fp-meta" data-feat-in>
-    <p class="fp-mono">
-      <span class="ln">{t('hero.featuredLabel')}</span>
-      <span class="ln fp-stack fp-fade">{featuredProjects.map((_, i) => <span class="fp-layer" data-fp-i={i}><span>{n(i)}</span></span>)}</span>
-    </p>
-    <p class="fp-mono ln fp-stack">{featuredProjects.map((p, i) => <span class="fp-layer" data-fp-i={i}><span>@{p.year}</span></span>)}</p>
-  </div>
-
-  <a class="fp-card" id="fp-card" href={featuredProjects[0].href[lang]}>
-    <span class="fp-photo" data-feat-in><span class="fp-zoom">
-      {featuredProjects.map((p, i) => (
-        <img class="fp-img" data-fp-i={i} src={p.image} width="213" height="160" alt={i === 0 ? t('hero.featuredAlt') : ''} decoding="async" />
-      ))}
-    </span></span>
-    <span class="fp-info" data-feat-in>
-      <span class="fp-head">
-        <span class="fp-arrow" id="fp-arrow" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4.75 16h22.5" pathLength="1" /><path d="M17.5 6.25 27.25 16l-9.75 9.75" pathLength="1" />
-          </svg>
-        </span>
-        <span class="fp-title fp-stack">
-          {featuredProjects.map((p, i) => <span class="fp-layer ln" data-fp-i={i}><span>{p.title[lang]}</span></span>)}
-        </span>
+    <!-- the whole slide is the link: the cursor (and the click) covers the label column too -->
+    <a class="fp-card" id="fp-card" href={heroSlides[0].href[lang]}>
+      <span class="fp-meta" data-feat-in aria-hidden="true">
+        <span class="fp-mono"><span class="ln">{t('hero.slideLabel')}</span><span class="ln fp-dim">&lsquo;{year}</span></span>
+        <span class="fp-mono fp-count"><span class="fp-stack fp-fade">{heroSlides.map((_, i) => <span class="fp-layer" data-fp-i={i}><span>{pad2(i + 1)}</span></span>)}</span><span class="fp-dim">/{pad2(heroSlides.length)}</span></span>
       </span>
-      <span class="fp-mono fp-detail fp-stack">
-        {featuredProjects.map((p, i) => (
-          <span class="fp-layer" data-fp-i={i}>
-            {p.scope && <span class="ln"><span>{p.scope[lang]}</span></span>}
-            <span class="ln"><span>{p.location[lang]}</span></span>
-          </span>
+      <span class="fp-photo" data-feat-in><span class="fp-zoom">
+        {heroSlides.map((p, i) => (
+          clip(p.img.src)
+            ? <video class="fp-img" data-fp-i={i} src={clip(p.img.src)} poster={p.img.src} width="240" height="180" muted loop playsinline preload={i === 0 ? 'auto' : 'none'} aria-label={i === 0 ? p.img.alt[lang] : undefined}></video>
+            : <img class="fp-img" data-fp-i={i} src={p.img.src} width="240" height="180" alt={i === 0 ? p.img.alt[lang] : ''} decoding="async" />
         ))}
+      </span></span>
+      <span class="fp-info" data-feat-in>
+        <span class="fp-head">
+          <span class="fp-arrow" id="fp-arrow" aria-hidden="true" set:html={arrowSvg} />
+          <span class="fp-title fp-stack">
+            {heroSlides.map((p, i) => <span class="fp-layer ln" data-fp-i={i}><span>{p.title[lang]}</span></span>)}
+          </span>
+        </span>
+        <span class="fp-mono fp-detail fp-stack">
+          {heroSlides.map((p, i) => (
+            <span class="fp-layer ln" data-fp-i={i}><span>{p.caption[0][lang]}<br />{p.caption[1][lang]}</span></span>
+          ))}
+        </span>
       </span>
-    </span>
-  </a>
+    </a>
   </div>
 </div>
+
+<!-- cursor over the slide (Figma 337:8087): the arrow, then the frosted "Xem chi tiết" label on its right; follows the
+     pointer (home.js), the system cursor is hidden there -->
+<div class="fp-pointer" id="fp-pointer" aria-hidden="true"><span class="fp-pointer-arrow" set:html={arrowSvg} /><span class="fp-pointer-tag">{t('hero.viewDetails')}</span></div>
 
 <!-- custom cursor over the project card (Figma 337:8087): follows the pointer, the system cursor stays -->
 <div class="fp-cursor" id="fp-cursor" aria-hidden="true">{t('hero.viewDetails')}</div>

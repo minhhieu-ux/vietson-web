@@ -58,62 +58,81 @@ main { margin-right: var(--rail); }
 .logo--primary .logo-primary { opacity: 1; }
 .logo--primary .logo-art img:first-child { opacity: 0; }
 
-/* ---------- featured projects strip (home, Figma 338:8109 Frame 83): 20 from the bottom-left, 6 columns wide ----------
-   progress over label · photo 213×160 · title (+ arrow) over place/area. One project shows at a time (home.js). */
+/* ---------- hero mini slideshow (home, Figma 338:8109, Slide 337:8070): 20 from the bottom-left, 6 columns wide ----------
+   progress bar, 40 below it the slide (337:8086): label over counter (122) · 16 · photo 240 × 180 · 64 · line + arrow
+   over the caption. Sizes scale with --k like the rest of the hero. One slide shows at a time (home.js). */
 .fp {
-  position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad); width: var(--span6);
-  display: flex; flex-direction: column; gap: calc(32 * var(--k));
+  --fp-w: max(var(--span6), 600px); /* 6 columns; never under 600, so on small desktops the text still fits two lines */
+  position: fixed; z-index: 3; left: var(--pad); bottom: var(--pad); width: var(--fp-w);
+  display: flex; flex-direction: column; gap: calc(40 * var(--k));
   color: var(--color-text-inverse);
 }
-.fp-row { display: flex; align-items: center; gap: calc(112 * var(--k)); }
-/* progress (379:10227): 3 segments, 4px apart, 2px tall; white fill grows over the auto-advance time (home.js) */
+.fp-row { display: flex; height: calc(180 * var(--k)); }
+/* progress (379:10276): one segment per slide, 4px apart, 1px tall, white over glass */
 .fp-progress { display: flex; gap: 4px; }
-.fp-seg { flex: 1 0 0; height: 2px; background: var(--color-bg-glass); overflow: hidden; }
+.fp-seg { flex: 1 0 0; height: 1px; background: var(--color-bg-glass); overflow: hidden; }
 .fp-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 .fp p { margin: 0; }
 .fp-mono {
   font: 400 max(12px, calc(var(--size-caption-lg) * var(--k)))/1.1 var(--font-caption); /* caption/lg/regular */
   letter-spacing: var(--ls-caption); text-transform: uppercase;
 }
-.fp .ln { display: block; overflow: hidden; }
+.fp-dim { color: color-mix(in srgb, var(--color-text-inverse) 60%, transparent); }
+/* line masks: the slide changes slide the lines through them; they reach .3em past the line box so Vietnamese marks
+   (Ệ, Ư, g, p) are not cut */
+.fp .ln { display: block; overflow: hidden; padding-block: .3em; margin-block: -.3em; }
 .fp .ln > span, .fp-layer > span { display: block; }
 .fp .fp-stack { display: grid; } /* layers sit on top of each other (beats .fp .ln) */
-.fp-stack > .fp-layer { grid-area: 1 / 1; }
+.fp-stack > .fp-layer { grid-area: 1 / 1; align-self: start; } /* each mask its own height, not the tallest layer's */
 .fp-layer:not([data-fp-i="0"]) { visibility: hidden; } /* home.js takes over once it runs */
-.fp-meta {
-  height: calc(160 * var(--k)); white-space: nowrap;
-  display: flex; flex-direction: column; justify-content: space-between;
-}
-.fp-meta > p:first-child { display: flex; flex-direction: column; gap: calc(4 * var(--k)); } /* NỔI BẬT / 01 */
+/* "Slide '2026" at the top, "01/05" at the bottom (cap-trimmed, flush with the photo's edges); as wide as the first
+   progress segment + its 4px gap less the 16 before the photo, so the photo starts right under the 2nd segment */
+.fp-meta { flex: none; width: calc((var(--fp-w) - 16px) / 5 + 4px - 16 * var(--k)); margin-right: calc(16 * var(--k)); white-space: nowrap; display: flex; flex-direction: column; justify-content: space-between; }
+.fp-meta > .fp-mono { text-box: trim-both cap alphabetic; }
+.fp-count { display: flex; }
+/* the slide's link, the whole slide (label column too, so the cursor covers it all): label, 16, photo, 64, text */
 .fp-card {
-  display: flex; align-items: center; gap: calc(80 * var(--k));
+  flex: 1 0 0; min-width: 0; display: flex;
   color: inherit; text-decoration: none;
 }
+@media (hover: hover) and (pointer: fine) { a.fp-card { cursor: none; } } /* a.: beats global.css a[href] */ /* the arrow is the cursor here (home.js) */
 .fp-photo {
   position: relative; display: block; overflow: hidden; background: var(--color-bg-black);
-  width: calc(213 * var(--k)); height: calc(160 * var(--k));
+  flex: none; width: calc(240 * var(--k)); height: 100%; margin-right: calc(64 * var(--k));
 }
 .fp-zoom { position: absolute; inset: 0; transition: transform 1s var(--ease-out); }
 .fp-card:is(:hover, :focus-visible) .fp-zoom { transform: scale(1.06); } /* hover: the photo eases in a little */
 .fp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .fp-img:not([data-fp-i="0"]) { clip-path: inset(100% 0 0 0); }
-.fp-info {
-  display: flex; flex-direction: column; justify-content: space-between;
-  width: calc(312 * var(--k)); height: calc(160 * var(--k));
-}
-/* title row: at rest the arrow hangs in the gap left of the title; on hover the row slides right so the
-   arrow sits in line, 8px before the title (Default → Hover) */
-.fp-head { position: relative; display: block; transition: transform .7s var(--ease-out); }
-.fp-card:is(:hover, :focus-visible) .fp-head { transform: translateX(calc(28 * var(--k))); }
+.fp-info { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+/* the line (body/md/medium); its arrow hangs in the gap on its left, 8 before it; on hover it leaves to follow the
+   pointer (the cursor arrow, .fp-pointer) */
+.fp-head { position: relative; display: block; font-size: max(16px, calc(var(--size-body-md) * var(--k))); }
 .fp-arrow {
-  position: absolute; left: calc(-28 * var(--k)); top: 50%; translate: 0 -50%;
+  position: absolute; left: calc(-28 * var(--k)); top: calc(.65em - 10 * var(--k)); /* centred on line 1 (line-height 1.3) */
   display: block; width: calc(20 * var(--k)); height: calc(20 * var(--k)); pointer-events: none;
 }
-.fp-arrow svg { display: block; width: 100%; height: 100%; }
-.fp-arrow path, .sdown path { vector-effect: non-scaling-stroke; }
-.fp-title { /* body/sm, 312 wide */
-  width: calc(312 * var(--k));
-  font: 700 max(14px, calc(var(--size-body-sm) * var(--k)))/var(--lh-body-sm) var(--font-body); letter-spacing: var(--ls-body-sm);
+.fp-arrow.is-away { opacity: 0; } /* on hover the cursor's arrow has taken its place and run off to the pointer (home.js) */
+.fp-arrow svg, .fp-pointer svg { display: block; width: 100%; height: 100%; }
+.fp-arrow path, .fp-pointer path, .sdown path { vector-effect: non-scaling-stroke; }
+.fp-title {
+  font: 500 max(16px, calc(var(--size-body-md) * var(--k)))/var(--lh-body-md) var(--font-body); letter-spacing: -.005em; /* body/md/medium (-0.1px at 20) */
+  text-wrap: balance; /* two lines of even length, never one word left alone on the second */
+}
+.fp-detail { opacity: .8; } /* caption/lg/regular at 80%, cap-trimmed: its last line sits on the photo's bottom edge */
+.fp-detail .ln > span { text-box: trim-both cap alphabetic; white-space: nowrap; } /* always the two lines, never a third */
+/* the cursor over the slide (337:8087): the arrow (20), 8, the frosted "Xem chi tiết" label; centred on the
+   pointer's height, the arrow starting at the pointer (home.js moves it) */
+.fp-pointer {
+  position: fixed; z-index: 8; left: 0; top: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; translate: 0 -50%;
+  color: var(--color-text-inverse); opacity: 0; visibility: hidden;
+}
+.fp-pointer-arrow { display: block; width: calc(20 * var(--k)); height: calc(20 * var(--k)); } /* = the title's arrow */
+.fp-pointer-tag {
+  padding: 8px 10px; background: var(--color-bg-glass);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; /* caption/md/regular */
 }
 
 /* "Xem chi tiết" cursor: frosted label that follows the pointer over the card (home.js) */
@@ -123,6 +142,16 @@ main { margin-right: var(--rail); }
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; /* caption/md/regular */
   color: var(--color-text-inverse); white-space: nowrap; opacity: 0; visibility: hidden;
+}
+/* over the video popup's clip (video-modal.js): above the popup, as section 5's frost */
+.fp-cursor--vm {
+  z-index: 21; background: color-mix(in srgb, var(--color-bg-heading) 30%, transparent);
+  -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
+}
+/* over section 5's photos (section5.js): darker frost, #063255 at 30%, blur 28 */
+.fp-cursor--s5 {
+  background: color-mix(in srgb, var(--color-bg-heading) 30%, transparent);
+  -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
 }
 
 /* scroll-down hint (Figma 338:8135): 50×50 dashed, 20 from the bottom, at the start of grid column 10; leaves on the first scroll */
@@ -134,7 +163,16 @@ main { margin-right: var(--rail); }
 }
 .sdown svg { position: relative; width: 16px; height: 16px; }
 /* the arrow keeps sliding down out of the box and back in from the top, to say "scroll down" (transform only) */
-.fp-arrow path { stroke-dasharray: 1; }
+.fp-arrow path, .fp-pointer path { stroke-dasharray: 1; }
+/* the cursor's arrow, once beside the pointer, redraws over and over: draws in, holds, wipes off forward (home.js .is-on) */
+.fp-pointer.is-on path { animation: draw-loop 1.6s var(--ease-out) infinite; }
+.fp-pointer.is-on path + path { animation-delay: .08s; }
+@keyframes draw-loop {
+  0%       { stroke-dashoffset: 0; }
+  30%      { stroke-dashoffset: -1; }
+  30.01%   { stroke-dashoffset: 1; }
+  70%, 100% { stroke-dashoffset: 0; }
+}
 .sdown svg { animation: sdown-loop 1.8s var(--ease-out) infinite; }
 .sdown.is-off svg { animation-play-state: paused; } /* perf: no loop once the scroll hint has gone */
 @keyframes sdown-loop {
@@ -144,7 +182,7 @@ main { margin-right: var(--rail); }
   80%, 100% { transform: translateY(0); }
 }
 /* project arrow: redraws on hover and whenever the project changes (home.js toggles .is-draw) */
-.fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; } /* replayed by home.js on hover and on each project change */
+.fp-arrow.is-draw path { animation: redraw .8s var(--ease-out) both; } /* replayed by home.js on each slide change and on keyboard focus */
 .fp-arrow path + path { animation-delay: .08s !important; }
 @media (prefers-reduced-motion: reduce) { .sdown path, .fp-arrow path { animation: none !important; } }
 
@@ -152,9 +190,8 @@ main { margin-right: var(--rail); }
   .fp { gap: 16px; right: var(--pad); }
   .fp-row { gap: 16px; }
   .fp-card { gap: 16px; }
-  .fp-meta, .fp-detail, .fp-arrow, .sdown, .fp-cursor { display: none; }
+  .fp-meta, .fp-detail, .fp-arrow, .sdown, .fp-cursor, .fp-pointer { display: none; }
   .fp-info { width: auto; justify-content: flex-end; }
-  .fp-title { width: auto; }
 }
 
 /* ---------- wipe hover (all buttons) ----------
@@ -245,6 +282,14 @@ main { margin-right: var(--rail); }
   border-top: 1px solid var(--color-border-default);
 }
 .soc img { position: relative; display: block; width: calc(24 * var(--k)); height: calc(24 * var(--k)); } /* Figma 421:28606: 24, primary */
+/* hotline + Facebook (one-colour icons, the glyph cut out): the SVG is a mask over the colour, primary, heading on
+   hover (over the green). Zalo stays an <img> (its icon has white parts of its own). */
+.soc-ico {
+  position: relative; display: block; width: calc(24 * var(--k)); height: calc(24 * var(--k));
+  background: var(--color-bg-primary); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+  transition: background-color .3s var(--ease-out);
+}
+.soc:is(:hover, :focus-visible) .soc-ico { background: var(--color-bg-heading); }
 
 /* rail item (306:5689): label centred in the white panel, lines flush to the top */
 .vi {
@@ -364,8 +409,8 @@ main { margin-right: var(--rail); }
 }
 .pn-services ul { display: flex; flex-direction: column; gap: calc(2 * var(--k)); } /* Figma 323:7019: 2 apart, so the label keeps its room above */
 .pn-services li { font: 700 max(14px, calc(var(--size-body-sm) * var(--k)))/var(--lh-body-sm) var(--font-body); letter-spacing: var(--ls-body-sm); } /* body/sm */
-.pn-services a { color: var(--color-text-paragraph); text-decoration: none; transition: opacity .4s var(--ease-out), background-size .4s var(--ease-wipe-out); } /* keeps .uline's underline draw */
-/* hovering one service: it gets the underline (.uline), the others drop to 40% */
+.pn-services a { color: var(--color-text-paragraph); text-decoration: none; transition: opacity .4s var(--ease-out); }
+/* hovering one service: the others drop to 40% (no underline) */
 .pn-services ul:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) { opacity: .4; }
 
 /* small links: an underline runs in from the left on hover and leaves to the right */

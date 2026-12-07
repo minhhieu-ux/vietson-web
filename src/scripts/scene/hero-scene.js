@@ -26,11 +26,12 @@ const { colors: C, light: L, materials: MT, building: B, crane: K, intro: IN, sc
 const LK_ = SCENE.look; // look upgrade settings (see config.look)
 
 /**
- * @param {{ canvas: HTMLCanvasElement, track: HTMLElement, section2: HTMLElement }} els
+ * @param {{ canvas: HTMLCanvasElement, track: HTMLElement, section2: HTMLElement, outro?: HTMLElement | null }} els
+ *   outro: section 6, where the scene shows again (SCENE.outro)
  */
 const MAX_DPR = 1.5; // perf: caps the canvas resolution on retina/4K screens (the scene is a background)
 
-export function initHeroScene({ canvas, track, section2 }) {
+export function initHeroScene({ canvas, track, section2, outro: outroEl = null }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
   // ?export: keep the drawing buffer so frames can be saved as PNG (asset export panel)
@@ -158,7 +159,8 @@ export function initHeroScene({ canvas, track, section2 }) {
   const GROUPS = [[imCol, cols.map(c => c[0]), 'rise'], [imBz, bz, 'drop'], [imBx, bx, 'drop']];
   const D = []; // per instance: delay (s)
   GROUPS.forEach(([im, list, kind], g) => D[g] = list.map((p, i) => kind === 'rise' ? .15 + (p.x - CX) / 45 * .5 + (30 - p.z) / 75 * .5 + Math.random() * .1 : 1.1 + Math.floor(p.y / LV) * .55 + (30 - p.z) / 75 * .35 + Math.random() * .12));
-  const INTRO = reduce ? 0 : IN.duration, DUR = IN.memberDuration;
+  // no preloader with reduced motion, or when BaseLayout's head script says this arrival skips it (page curtain instead)
+  const INTRO = reduce || window.__vsPreload === false ? 0 : IN.duration, DUR = IN.memberDuration;
   const _m = new THREE.Matrix4(), _s = new THREE.Matrix4();
   function introUpdate(t) {
     GROUPS.forEach(([im, list, kind], g) => { list.forEach((p, i) => { const k = clamp((t - D[g][i]) / DUR), e = 1 - (1 - k) ** 3;
@@ -186,9 +188,11 @@ export function initHeroScene({ canvas, track, section2 }) {
   mesh(new THREE.BoxGeometry(2.8, 1.2, 2.8), craneM, slew).position.y = .6;
   mesh(new THREE.BoxGeometry(2.2, 2.1, 2), dark, slew).position.set(2, 2.2, 2.2);
   // jib: triangular lattice, bottom chords at z=±.8, top chord at y=1.7
-  const J0 = 1.4, jL = [], H1 = 1.7, Z1 = .8, yb = 1.2;
-  jL.push([V(J0, yb, -Z1), V(JIB, yb, -Z1), T], [V(J0, yb, Z1), V(JIB, yb, Z1), T], [V(J0, yb + H1, 0), V(JIB - 1, yb + H1, 0), T]);
-  for (let x = J0; x < JIB - 2; x += 2) {
+  // whole 2 m panels: the chords end at the last panel's nodes (no overhang), JE = the tip
+  const J0 = 1.4, jL = [], H1 = 1.7, Z1 = .8, yb = 1.2, JE = J0 + 2 * Math.floor((JIB - J0) / 2);
+  jL.push([V(J0, yb, -Z1), V(JE, yb, -Z1), T], [V(J0, yb, Z1), V(JE, yb, Z1), T], [V(J0 + 1, yb + H1, 0), V(JE - 1, yb + H1, 0), T]);
+  jL.push([V(JE, yb, -Z1), V(JE, yb, Z1), t]); // closing cross member at the tip
+  for (let x = J0; x < JE - .01; x += 2) {
     for (const zz of [-Z1, Z1]) { jL.push([V(x, yb, zz), V(x + 1, yb + H1, 0), t], [V(x + 1, yb + H1, 0), V(x + 2, yb, zz), t]); }
     jL.push([V(x, yb, -Z1), V(x, yb, Z1), t]);
   }
@@ -198,7 +202,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   // tower head (A-frame) and pendant ties
   const apex = V(0, 9.5, 0);
   for (const [x, z] of [[-W, -W], [W, -W], [W, W], [-W, W]]) jL.push([V(x, 1.2, z), apex, T]);
-  jL.push([apex, V(JIB * .6, yb + H1, 0), .07], [apex, V(JIB - 1, yb + H1, 0), .07], [apex, V(-CJIB + 1, yb + .3, -Z1), .07], [apex, V(-CJIB + 1, yb + .3, Z1), .07]);
+  jL.push([apex, V(JIB * .6, yb + H1, 0), .07], [apex, V(JE - 1, yb + H1, 0), .07], [apex, V(-CJIB + 1, yb + .3, -Z1), .07], [apex, V(-CJIB + 1, yb + .3, Z1), .07]);
   lattice(jL, craneM, slew);
   const cw = mesh(new THREE.BoxGeometry(3.4, 3.2, 2.4), concrete, slew); cw.position.set(-CJIB + 2, 0, 0);
 
@@ -212,6 +216,17 @@ export function initHeroScene({ canvas, track, section2 }) {
   const _up = V(0, 1, 0), _d = V();
   function rod(m, A, B, r) { _d.subVectors(B, A); const L = _d.length(); m.position.copy(A); m.scale.set(r, L, r); m.quaternion.setFromUnitVectors(_up, _d.normalize()); }
   const P = () => V(); const pa = [P(), P(), P(), P(), P(), P(), P(), P()];
+  // slings once the hook lets go: they stay on the hook and fall free, swinging from where they held the girder to
+  // hanging straight down under the hook (k: 0 → 1, a slight overshoot, as a rope settling); A = the attach point,
+  // the sling keeps its length (SL) once it hangs
+  const easeOutBack = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+  const _hang = V();
+  function looseSling(m, A, hx, hy, hz, th, side, k, out) {
+    const SL = Math.hypot(BL * .3, 1.95); // hook bottom to the girder's top, at the attach points
+    _hang.set(hx + Math.cos(th) * .12 * side, hy - SL, hz - Math.sin(th) * .12 * side);
+    out.copy(A).lerp(_hang, k);
+    rod(m, out, pa[7].set(hx, hy, hz), .04);
+  }
 
   // the last beam
   const BL = SP - COL;
@@ -225,6 +240,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ease = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
   const lerp = (a, b, k) => a + (b - a) * k;
+  const easeSine = x => (1 - Math.cos(Math.PI * x)) / 2;
   const REST = CH - BH / 2;
   const DX = CX - CXc, DZ = GZ - CZc, RF = Math.hypot(DX, DZ), THF = Math.atan2(-DZ, DX);
   const TH0 = K.restAngle, R0 = K.restRadius; // rest: jib square to the hero camera (ang 195°): cos(TH0 + ang) = 0, counterweight on screen-left
@@ -261,7 +277,7 @@ export function initHeroScene({ canvas, track, section2 }) {
     return { th, r, y, yaw: lerp(TH0, 0, swing), carrying, hookY };
   }
   let craneIntro = INTRO > 0; // true while the preloader crane is running
-  // section 4: virtual preloader time set by the scroll (null = normal scroll story)
+  // section 6: virtual preloader time set by the scroll (null = the scroll story)
   let replay = null, replayShown = null;
   const REPLAY_END = IC.returnEnd;
   function setReplay(t) { replay = t === null ? null : clamp(t, 0, REPLAY_END); }
@@ -278,13 +294,61 @@ export function initHeroScene({ canvas, track, section2 }) {
     const S2 = SCENE.section2, scrub = ctx.conditions.motion ? S2.scrub : true;
     // while the steps of section 2 rise over the scene the building moves up (canvas) and shrinks (camera, away.p)
     gsap.timeline({ scrollTrigger: { trigger: section2, start: 'top bottom', end: S2.end, scrub } })
-      .fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: 'none' }, 0)
-      .fromTo(away, { p: 0 }, { p: ctx.conditions.motion ? 1 : 0, ease: 'none' }, 0);
+      .fromTo(cv, { yPercent: 0 }, { yPercent: ctx.conditions.motion ? S2.pushUpPercent : 0, ease: S2.ease || 'none' }, 0)
+      .fromTo(away, { p: 0 }, { p: ctx.conditions.motion ? 1 : 0, ease: S2.ease || 'none' }, 0);
     // hiding the canvas is left to home.js: it hides it only once every column of section 2 covers the screen
     if (!ctx.conditions.motion) gsap.fromTo(cv, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', immediateRender: false,
       scrollTrigger: { trigger: section2, start: S2.fadeStart, end: S2.end, scrub: true } });
   });
   const scrollP = () => st.progress;
+  // ---------- section 6: the whole 3D journey again, behind it ----------
+  // While section 6 is on screen the canvas is shown (home.js hid it under section 2) and put back where section 2's
+  // parallax moved it from. Its scroll (from its top at the screen's top to the end of the page) plays the journey
+  // again from the very start, on its own clock (the hero and the preloader are not touched): the preloader (frame
+  // rising, the crane setting the near girder), then the scroll story (the last girder carried in, seated, green, the
+  // crane leaving, the camera pulling back to the frontal view), at one steady pace = the hero's (outroLen). Leaving
+  // it, the canvas hides again.
+  const outro = { on: false, d: 0, ds: 0 }; // d: px scrolled into the journey, ds: followed (smoothed)
+  let outroPrev = { visibility: '', opacity: '' };
+  const showOutro = (on) => {
+    if (on === outro.on) return;
+    outro.on = on;
+    if (on) { // shown whatever section 2 left (hidden; faded with reduced motion), restored on the way out
+      outroPrev = { visibility: cv.style.visibility, opacity: cv.style.opacity };
+      cv.style.visibility = ''; cv.style.opacity = '1';
+    } else { cv.style.visibility = outroPrev.visibility; cv.style.opacity = outroPrev.opacity; }
+    gsap.set(cv, { y: on ? -(reduce ? 0 : SCENE.section2.pushUpPercent) / 100 * cv.offsetHeight : 0 }); // undoes section 2's yPercent
+    needFirst = true;
+  };
+  const stepPx = () => 111 * Math.max(1, innerWidth / 1920); // section 5's see-through step (--step-h)
+  const outroD = (self) => Math.max(0, self.scroll() - (self.start + stepPx() + innerHeight));
+  // the journey's scroll lengths, at the hero's pace: the story (sp 0 → 1) over as much scroll as the hero's track;
+  // the preloader so that its crane moves as fast per px as the hero's crane does (carry → seat: the preloader's
+  // seatAt − carryStart seconds against the hero's 0 → assemblyEnd), × SCENE.outro.replaySpeed
+  const outroLen = () => {
+    const story = Math.max(1, track.offsetHeight - innerHeight);
+    const pxPerSec = (S.assemblyEnd * story) / (IC.seatAt - IC.carryStart) * (SCENE.outro.replaySpeed || 1);
+    return { story, replay: REPLAY_END * pxPerSec };
+  };
+  // the section is as tall as the journey (+ a screen): set before every ScrollTrigger refresh (resize too)
+  const outroScene = outroEl; // .s6-scene (home.js)
+  const sizeOutro = () => { if (outroScene) { const L = outroLen(); outroScene.style.height = `${Math.round(innerHeight + L.replay + L.story)}px`; } };
+  if (outroScene) { sizeOutro(); ScrollTrigger.addEventListener('refreshInit', sizeOutro); }
+  const watchOutro = () => outroEl && ScrollTrigger.create({
+      // from when section 5's see-through step (111 above this section, Section5.astro) comes on screen: the scene
+      // shows through it. After section 5's pin (refreshPriority)
+      trigger: outroEl, start: () => `top bottom+=${stepPx()}`, end: 'bottom top', invalidateOnRefresh: true, refreshPriority: -1,
+      onToggle: (self) => showOutro(self.isActive),
+      // d: px from when section 5 has gone (this section's top at the screen's top; until then the step shows the
+      // journey's first frame); the trigger itself runs on to 'bottom top' (never reached) so it stays active, and
+      // the canvas shown, at the very end of the page
+      onUpdate: (self) => { outro.d = outroD(self); },
+      onRefresh: (self) => { outro.d = outroD(self); },
+    }); // created at the end of init (watchOutro()), once the render state it touches exists
+  // frontal view: the camera distance at which the plinth's width (along z, square to the camera) is F.fitWidth of
+  // the view's width, measured at the plinth's near face (the widest on screen); the view is all but level
+  const PW = 5 * SP + B.plinth.margin, NEAR_X = CX + 1.5 * SP - (3 * SP + B.plinth.margin) / 2;
+  const frontalRadius = (F) => PW / (F.fitWidth * 2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + (CX + F.targetX - NEAR_X);
 
   let mx = 0, my = 0, smx = 0, smy = 0, sp = scrollP();
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
@@ -320,6 +384,18 @@ export function initHeroScene({ canvas, track, section2 }) {
     // menu open: the scene sits blurred under the overlay, nothing to redraw (the slide is a CSS transform)
     if (!still && introDone && document.body.classList.contains('menu-open')) { needFirst = true; return; }
     const tt = now / 1000;
+    // section 6 (its own journey, apart from the hero's): its scroll is the clock, at one steady pace from start to
+    // end: the preloader on replay time, then the scroll story on its own progress (outroSp); the hero's sp is left
+    // alone. Followed with the hero's smoothing, so it feels the same
+    const outroOn = !still && outro.on;
+    let outroSp = null;
+    if (outroOn) {
+      const dt6 = lastT < 0 ? 1 / 60 : Math.min(0.1, tt - lastT);
+      outro.ds += (outro.d - outro.ds) * (reduce ? 1 : 1 - Math.pow(1 - S.followSmoothing, dt6 * 60));
+      const L = outroLen();
+      if (outro.ds < L.replay) setReplay((outro.ds / L.replay) * REPLAY_END);
+      else { setReplay(null); outroSp = clamp((outro.ds - L.replay) / L.story); }
+    } else { outro.ds = outro.d; if (replay !== null) setReplay(null); }
     if (still) sp = still.sp;
     else { // frame-rate independent follow (same feel at 60 and 120 Hz); ScrollSmoother already eases the scroll
       const dt = lastT < 0 ? 1 / 60 : Math.min(0.1, tt - lastT);
@@ -328,14 +404,14 @@ export function initHeroScene({ canvas, track, section2 }) {
     lastT = tt;
     if (t0 < 0) t0 = tt;
     const it = tt - t0;
-    // section 4 replay: the story is held at its start (sp 0, hero framing) and the preloader runs on replay time
+    // section 6 replay: the story is held at its start (sp 0) and the preloader runs on replay time
     const rp = !still && introDone && replay !== null;
     let replayMoved = false;
     if (rp && replay !== replayShown) { introUpdate(replay); replayShown = replay; replayMoved = true; }
     else if (!rp && replayShown !== null) { // back to the scroll story: frame complete, near girder in place
       replayShown = null; introUpdate(99); beam.visible = true; nearBeam.position.copy(NEAR); nearBeam.rotation.y = 0; replayMoved = true;
     }
-    const spv = rp ? 0 : sp, itE = rp ? replay : it;
+    const spv = rp ? 0 : outroSp ?? sp, itE = rp ? replay : it;
     const craneOn = rp ? replay < REPLAY_END : craneIntro; // the preloader crane is working
     if (rp) beam.visible = !craneOn; // the last girder hangs on the hook once the crane is back at rest
     const p = pose(spv);
@@ -354,11 +430,14 @@ export function initHeroScene({ canvas, track, section2 }) {
       hook.position.set(tx, c.hookY, tz); hook.rotation.y = c.carrying ? c.yaw : c.th;
       rod(rods[0], pa[0].set(tx - .25, c.hookY + .65, tz), pa[1].set(tx - .25, ty, tz), .05);
       rod(rods[1], pa[2].set(tx + .25, c.hookY + .65, tz), pa[3].set(tx + .25, ty, tz), .05);
-      rods[2].visible = rods[3].visible = c.carrying;
       if (c.carrying) {
         const ax = Math.sin(c.yaw), az = Math.cos(c.yaw), q = BL * .3, top = c.y + BH / 2;
         rod(rods[2], pa[4].set(tx + ax * q, top, tz + az * q), pa[5].set(tx, c.hookY - .65, tz), .04);
         rod(rods[3], pa[6].set(tx - ax * q, top, tz - az * q), pa[7].set(tx, c.hookY - .65, tz), .04);
+      } else { // let go: the slings fall free from the seated girder's top (yaw 0) and hang under the hook
+        const k = easeOutBack(clamp((itE - IC.seatAt) / (IC.releaseEnd - IC.seatAt + .5))), q = BL * .3, top = NEAR.y + BH / 2;
+        looseSling(rods[2], pa[4].set(NEAR.x, top, NEAR.z + q), tx, c.hookY - .65, tz, c.th, 1, k, pa[5]);
+        looseSling(rods[3], pa[6].set(NEAR.x, top, NEAR.z - q), tx, c.hookY - .65, tz, c.th, -1, k, pa[3]);
       }
     } else {
     slew.rotation.y = p.th;
@@ -374,8 +453,12 @@ export function initHeroScene({ canvas, track, section2 }) {
     const ax = Math.sin(p.yaw), az = Math.cos(p.yaw), q = BL * .3, top = p.y + BH / 2;
     rod(rods[0], pa[0].set(hx - .25, hookY + .65, hz), pa[1].set(tx - .25, ty, tz), .05);
     rod(rods[1], pa[2].set(hx + .25, hookY + .65, hz), pa[3].set(tx + .25, ty, tz), .05);
-    rods[2].visible = rods[3].visible = !free;
     if (!free) { rod(rods[2], pa[4].set(bxw + ax * q, top, bzw + az * q), pa[5].set(bxw, hookY - .65, bzw), .04); rod(rods[3], pa[6].set(bxw - ax * q, top, bzw - az * q), pa[7].set(bxw, hookY - .65, bzw), .04); }
+    else { // let go: the slings fall free from the seated girder (where they held it) and hang straight under the hook
+      const k = easeOutBack(clamp((spv - S.craneReturnStart) / (S.craneReturnLength * .45)));
+      looseSling(rods[2], pa[4].set(CX + ax * q, top, GZ + az * q), hx, hookY - .65, hz, p.th, 1, k, pa[5]);
+      looseSling(rods[3], pa[6].set(CX - ax * q, top, GZ - az * q), hx, hookY - .65, hz, p.th, -1, k, pa[3]);
+    }
     }
   
 
@@ -385,17 +468,19 @@ export function initHeroScene({ canvas, track, section2 }) {
     const iv = still ? still.iv : rp ? ivAt(itE) : INTRO ? ivAt(it) : 1; // 0 = overview, 1 = hero view
     // z: 0 hero view → 1 square-on elevation. During the preloader it is the intro camera (1 - iv, from the wide
     // overview); after it, the scroll zoom to the frontal view, linear so it moves evenly with the scroll.
-    const zs = clamp((spv - S.zoomStart) / S.zoomLength), e = ease(clamp(spv / S.assemblyEnd)), z = Math.max(zs, 1 - iv);
+    // the pull-back eases in and out (sine): it starts where the hero move stops (both at rest), so there is no jolt
+    // between them, and it settles into the frontal view instead of stopping dead
+    const zs = clamp((spv - S.zoomStart) / S.zoomLength), e = ease(clamp(spv / S.assemblyEnd)), z = Math.max(easeSine(zs), 1 - iv);
     const H = CAM.hero, F = zs >= 1 - iv ? CAM.frontal : CAM.overview;
-    const fitR = F.refAspect ? F.radius * Math.max(1, F.refAspect / camera.aspect) : F.radius;
+    const fitR = F.fitWidth ? frontalRadius(F) : F.refAspect ? F.radius * Math.max(1, F.refAspect / camera.aspect) : F.radius;
     const ang = (lerp(lerp(H.angle[0], H.angle[1], e), F.angle, z) + smx * MS.orbitDeg) * Math.PI / 180;
-    const rad = lerp(lerp(H.radius[0], H.radius[1], e), fitR, z) * (1 + SCENE.section2.shrink * (rp ? 0 : away.p)), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
+    const rad = lerp(lerp(H.radius[0], H.radius[1], e), fitR, z) * (1 + SCENE.section2.shrink * (rp || outroOn ? 0 : away.p)), hgt = lerp(lerp(CH + H.heightAboveRoof[0], CH + H.heightAboveRoof[1], e), HMAX * F.heightRatio, z) - smy * MS.lift;
     tgt.set(lerp(CX, CX + F.targetX, z), lerp(lerp(CH + H.targetAboveRoof[0], CH + H.targetAboveRoof[1], e), HMAX * F.targetHeightRatio, z), lerp(lerp(GZ + H.targetZOffset[0], GZ + H.targetZOffset[1], e), F.targetZ, z));
     // the crane fades with the scroll zoom; during the preloader it stays visible (it is working)
     const zc = craneOn ? zs : z;
     const show = still?.hideCrane ? 0 : 1 - clamp((zc - S.craneFadeStart) / S.craneFadeLength);
     for (const m of [craneM, dark, concrete, cableMat]) m.opacity = show;
-    base.visible = slew.visible = hook.visible = show > .02; for (const r of rods) if (show <= .02) r.visible = false; else if (r === rods[0] || r === rods[1]) r.visible = true;
+    base.visible = slew.visible = hook.visible = show > .02; for (const r of rods) r.visible = show > .02; // the slings too: they stay on the hook after it lets go
     const g = p.seat * (1 - ease(clamp((spv - S.greenFadeStart) / S.greenFadeLength))); // green fades back to steel as the hook lets go
     lastM.color.copy(STEEL).lerp(ACC, g); lastM.emissive.copy(ACC).multiplyScalar(MT.lastBeamGlow * g);
     camera.position.set(tgt.x + Math.cos(ang) * rad, hgt, tgt.z + Math.sin(ang) * rad);
@@ -416,6 +501,7 @@ export function initHeroScene({ canvas, track, section2 }) {
   const changed = (a, b) => a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > 1e-4);
   addEventListener('resize', () => { needFirst = true; });
   gsap.ticker.add((time) => frame(time * 1000));
+  watchOutro();
 
   // ---------- still frames for UI assets (used by export-panel.js on ?export) ----------
   const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));

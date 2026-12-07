@@ -13,6 +13,8 @@
  * Each photo drifts inside its box as the card moves (parallax, section3.js).
  * Hover: the photo (or the button) shows a canvas notch on the photo; the card links to the service (hand cursor).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { menuServices } from '../../data/navigation';
 import { useTranslations, type Lang } from '../../i18n';
 interface Props { lang: Lang; }
@@ -20,14 +22,22 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const descs = [t('s3.desc1'), t('s3.desc2'), t('s3.desc3'), t('s3.desc4')];
 const names = [t('s3.name1'), t('s3.name2'), t('s3.name3'), t('s3.name4')]; // line breaks intended (\n)
-// one photo for all four until each service has its own (Figma uses the same image)
-const cards = menuServices.map((s, i) => ({
-  lines: (names[i] || s.label[lang].join(' ')).split('\n'), href: s.href[lang], desc: descs[i], img: '/assets/services/service-01.jpg',
-}));
+// photo of card n: public/assets/home/s3-services/0n.jpg (overwrite the file to change it). It is the thumbnail of the
+// card's video, public/assets/home/s3-services/0n.mp4, played in the popup (VideoModal) from the play button; until a
+// card has its own clip it plays section 4's (if that exists), and with no clip at all the button is left out
+const has = (url: string) => fs.existsSync(path.join(process.cwd(), 'public', url));
+const FALLBACK_VIDEO = '/assets/home/s4-video/video.mp4';
+const cards = menuServices.map((s, i) => {
+  const n = String(i + 1).padStart(2, '0'), own = `/assets/home/s3-services/${n}.mp4`;
+  return {
+    lines: (names[i] || s.label[lang].join(' ')).split('\n'), href: s.href[lang], desc: descs[i], img: `/assets/home/s3-services/${n}.jpg`,
+    video: has(own) ? own : has(FALLBACK_VIDEO) ? FALLBACK_VIDEO : '',
+  };
+});
 ---
 <section class="s3" id="section-3" data-bg="canvas" aria-labelledby="s3-title" data-s3 data-theme="light">
   <!-- s3-inner: pinned while the cards stack (inside the section, so the section grows by the pin length: the logo
-       theme trigger spans it) · s3-rise: entry parallax (section3.js) -->
+       theme trigger spans it) · s3-rise: a plain wrapper (the entry parallax it carried is gone) -->
   <div class="s3-inner">
     <div class="s3-rise">
     <div class="s3-track">
@@ -38,7 +48,7 @@ const cards = menuServices.map((s, i) => ({
           <svg class="s3-tag-arrow" viewBox="0 0 53.2752 53.2821" width="53" height="53" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M51.6056 51.5541L0.53006 0.5306"/><path pathLength="1" d="M52.5252 0.536887V49.2824C52.5252 50.1442 52.1829 50.9708 51.5734 51.5803C50.964 52.1897 50.1374 52.5321 49.2755 52.5321H0.53006"/></svg>
         </div>
         <h2 class="s3-title" id="s3-title" data-s3-heading>{t('s3.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-        <span class="s3-line" aria-hidden="true"></span>
+        <span class="s3-line" aria-hidden="true"><span class="s3-fill"></span></span>
       </header>
 
       <ul class="s3-list">
@@ -47,13 +57,24 @@ const cards = menuServices.map((s, i) => ({
             <!-- s3-clip / s3-in: the card's cut-off bottom edge as a transform mask (section3.js) -->
             <div class="s3-clip"><div class="s3-in">
               <div class="s3-media">
-                <!-- the photo is its own (duplicate) link so it can take the hover above the card's link layer -->
-                <a class="s3-img" href={c.href} tabindex="-1" aria-hidden="true">
-                  <img src={c.img} width="1024" height="1024" alt="" loading="lazy" decoding="async" />
-                  <span class="s3-notch"><i></i></span>
-                  <!-- folded card: the notch moves to the top-left (the bottom of the photo is hidden under the bar's edge) -->
-                  <span class="s3-notch s3-notch-tl"><i></i></span>
-                </a>
+                <!-- s3-frame: the photo and its play button, scaled together as the card folds (section3.js) -->
+                <div class="s3-frame">
+                  <!-- the photo is its own (duplicate) link so it can take the hover above the card's link layer -->
+                  <a class="s3-img" href={c.href} tabindex="-1" aria-hidden="true">
+                    <img src={c.img} width="1024" height="1024" alt="" loading="lazy" decoding="async" />
+                    <span class="s3-notch"><i></i></span>
+                    <!-- folded card: the notch moves to the top-left (the bottom of the photo is hidden under the bar's edge) -->
+                    <span class="s3-notch s3-notch-tl"><i></i></span>
+                  </a>
+                  <!-- play (Figma Play 488:59916): 80 white square, blue ▶ (22); hover: the blue wipes in as on the
+                       menu buttons, a 9 × 21 notch opens at the bottom right (the photo shows through it) and the ▶
+                       turns white. Opens the card's video in the popup (video-modal.js) -->
+                  {c.video && (
+                    <button class="s3-play wipe" type="button" data-video={c.video} data-poster={c.img} aria-label={`${t('video.play')}: ${c.lines.join(' ')}`}>
+                      <span class="s3-play-tri" aria-hidden="true"></span>
+                    </button>
+                  )}
+                </div>
               </div>
               <div class="s3-body">
                 <div class="s3-top">
@@ -87,7 +108,7 @@ const cards = menuServices.map((s, i) => ({
   .s3 ul { list-style: none; padding: 0; }
   /* grid margins: 20 left, 20 to the rail (1820 at 1920) */
   /* top: more room than Figma's 48 so the heading has room (and time on screen) below section 2's stepped edge */
-  .s3-inner { padding: calc(280 * var(--k)) var(--pad-r) var(--pad) var(--pad); } /* bottom: into section 4 */
+  .s3-inner { padding: calc(350 * var(--k)) var(--pad-r) var(--pad) var(--pad); } /* top: 350 below the stepped edge (room to see the heading); bottom: into section 4 */
   .s3-track { display: flex; flex-direction: column; gap: 48px; }
 
   /* head (426:36082): tag + ↙ on the left, heading over the text column; 48 below, then a hairline */
@@ -125,7 +146,8 @@ const cards = menuServices.map((s, i) => ({
   .s3-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--color-border-strong); transform-origin: 0 50%; } /* draws in from the left (section3.js) */
   /* card divider (pattern of lamalama.com): a light track with a dark fill that runs in from the left as the card above
      it folds (section3.js, wide stack); full where nothing folds (narrow screens, reduced motion) */
-  .s3-card .s3-line { background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
+  .s3-card .s3-line, .s3-head .s3-line { background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
+  /* the heading's hairline the same way: its dark fill runs in from the left with the scroll as it comes up (section3.js) */
   .s3-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
   .s3-card:last-child .s3-in { padding-bottom: 0; }
   /* the last card never folds, so its mask need not clip: the number's overshoot below the baseline (Display, trimmed
@@ -135,7 +157,26 @@ const cards = menuServices.map((s, i) => ({
   /* photo: --media-w wide (6 columns, 902 × 677 at 1920, = section 2's client grid), 4:3; the picture is 164% of the box
      tall, centred (Figma inset -32.13%). Folded it scales down from its top-left to 323 / 436 / 549 (section3.js) */
   .s3-media { flex: none; width: var(--media-w); }
-  .s3-img { position: relative; z-index: 2; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; transform-origin: 0 0; }
+  .s3-frame { position: relative; z-index: 2; transform-origin: 0 0; }
+  .s3-img { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; }
+  /* play button (Figma Play 488:59916): 80 square, centred on the photo; hover cross-fades to the blue notched state.
+     Hidden once the card has folded into its bar (the photo's middle is under the bar's edge then) */
+  .s3-play {
+    --wipe: var(--color-bg-primary); --wipe-ink: var(--color-bg-surface); --pnx: 0px; --pny: 0px;
+    position: absolute; left: 50%; top: 50%; width: calc(80 * var(--u)); height: calc(80 * var(--u)); translate: -50% -50%;
+    display: grid; place-items: center; padding: 0; border: 0; background: var(--color-bg-surface); color: var(--color-bg-primary); cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pny)), calc(100% - var(--pnx)) calc(100% - var(--pny)), calc(100% - var(--pnx)) 100%, 0 100%);
+    transition: color .6s var(--ease-out), --pnx .5s var(--ease-out), --pny .5s var(--ease-out), opacity .3s var(--ease-out), visibility .3s;
+  }
+  .s3-play:is(:hover, :focus-visible) { --pnx: calc(9 * var(--u)); --pny: calc(21 * var(--u)); color: var(--wipe-ink); }
+  /* the ▶: Figma's asset as a mask, filled with the text colour (blue → white with the wipe) */
+  .s3-play-tri {
+    width: calc(22 * var(--u)); aspect-ratio: 1; background: currentColor;
+    -webkit-mask: url(/assets/ui/icons/play.svg) center / contain no-repeat; mask: url(/assets/ui/icons/play.svg) center / contain no-repeat;
+  }
+  @property --pnx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --pny { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  .s3-card.is-folded .s3-play { opacity: 0; visibility: hidden; }
   .s3-img img { position: absolute; left: 0; top: 50%; width: 100%; height: 164.26%; max-width: none; object-fit: cover; transform: translateY(-50%); }
   /* hover on the photo or the button: a canvas notch at the photo's bottom right (4.69% × 46.25% of the photo) */
   .s3-notch { position: absolute; right: -1px; bottom: -1px; width: calc(4.69% + 1px); height: calc(46.25% + 1px); pointer-events: none; }

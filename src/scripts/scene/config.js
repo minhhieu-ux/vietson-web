@@ -49,7 +49,9 @@ export const SCENE = {
   crane: {
     position: [7, 41],   // mast x, z (to the right of the building on screen)
     mastHeight: 25,
-    jibLength: 46,
+    jibLength: 40,       // rounded down to whole 2 m panels (tip at 39.4): one panel past the farthest trolley stop (the
+                         // near-last girder, ≈ 36 from the mast); the preloader shows it side-on, so a longer jib read as
+                         // longer there than in the scroll story
     counterJibLength: 13,
     restAngle: -1.833,   // radians; jib square to the hero camera, counterweight on screen-left
     restRadius: 12,      // trolley distance from the mast when at rest
@@ -71,9 +73,9 @@ export const SCENE = {
     assemblyEnd: 0.55,       // crane has seated the last girder
     greenFadeStart: 0.57, greenFadeLength: 0.2,   // green → steel as the hook lets go
     craneReturnStart: 0.6, craneReturnLength: 0.2, // crane swings back to rest
-    // once the last girder is seated the camera moves to the frontal elevation, evenly with the scroll (linear),
-    // and is square-on as section 2 starts to rise (≈ 0.83 at 16:9)
-    zoomStart: 0.58, zoomLength: 0.25,
+    // once the last girder is seated the camera moves to the frontal elevation, easing in and out (sine) right from
+    // where the hero move ends (assemblyEnd), so it flows on without a jolt, and is square-on as section 2 rises
+    zoomStart: 0.55, zoomLength: 0.3,
     craneFadeStart: 0.1, craneFadeLength: 0.5,     // in zoom progress (0 → 1), not page progress
     followSmoothing: 0.5,    // 0..1 per 60Hz frame; 1 = no lag (ScrollSmoother already eases scroll)
   },
@@ -89,6 +91,7 @@ export const SCENE = {
     overview: { angle: 180, radius: 128, heightRatio: 0.55, targetX: 10, targetHeightRatio: 0.5, targetZ: -7.5 },
     // frontal elevation at the end of the scroll zoom (Figma 422:30621): the whole building fits the screen.
     // radius is for screens of refAspect or wider; on narrower screens it grows so the width still fits.
+    // (fitWidth instead of radius / refAspect: the building is that share of the main viewport's width, any screen)
     frontal: { angle: 180, radius: 95, refAspect: 16 / 9, heightRatio: 0.62, targetX: 10, targetHeightRatio: 0.58, targetZ: -7.5 },
   },
 
@@ -115,5 +118,12 @@ export const SCENE = {
   // and the canvas only hides once the steps have covered the screen.
   // While section 2 rises the building moves up (parallax) and shrinks: the canvas slides up pushUpPercent and the
   // camera backs off to (1 + shrink) × its distance, so the building ends ≈ 1 / (1 + shrink) of its size.
+  // Section 6 (after the featured projects): its own journey, apart from the hero's: the scene shows again behind
+  // the section (transparent) and its scroll plays the whole journey from the start, the preloader then the scroll
+  // story, at one steady pace equal to the hero's (the story over as much scroll as the hero's .track; the preloader so
+  // its crane moves as fast per px as the hero's crane). The section is sized to it (hero-scene.js, outroLen).
+  // replaySpeed: > 1 makes the preloader part longer (slower), < 1 shorter
+  outro: { replaySpeed: 1 },
+
   section2: { pushUpPercent: -35, shrink: 0.25, scrub: 0.6, end: 'top top', fadeStart: 'top 4%' }, // end = when home.js closes the steps
 };

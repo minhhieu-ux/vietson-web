@@ -1,6 +1,6 @@
 // Site-wide chrome motion: menu open/close, entrance, logo shrink, logo hide on scroll down.
 // Markup: src/components/{Logo,Rail,MenuPanel}.astro. Styles: src/styles/hero-ui.css.
-import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
+import { gsap, ScrollTrigger, getSmoother, holdScroll, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
 import { SCENE } from './scene/config.js';
 // the scrolled logo's height: 48 up to 1920 wide, growing with the width above (as --u, hero-ui.css)
 const LOGO_H = () => 48 * Math.max(1, innerWidth / 1920);
@@ -13,11 +13,20 @@ const pn = document.getElementById('pn');
 const logo = document.querySelector('.logo');
 const scene = document.getElementById('scene'); // only on pages with the 3D hero
 
+// page curtain (BaseLayout): on any arrival without the preloader, the sky-coloured panel over the page slides up out
+// of the screen (a page transition of its own comes later)
+const curtainEl = document.querySelector('.pt');
+const curtain = !!curtainEl && document.documentElement.classList.contains('vs-enter') && !prefersReducedMotion();
+if (curtain) {
+  gsap.set(curtainEl, { animation: 'none' }); // the script is running: no CSS fallback
+  gsap.to(curtainEl, { yPercent: -100, duration: 1, ease: 'power3.inOut', delay: 0.15, onComplete: () => curtainEl.remove() });
+} else curtainEl?.remove();
+
 if (rail && btn && pn) {
   const overlay = document.getElementById('menu-overlay');
   const closeBtn = document.getElementById('pn-close');
   const cta = pn.querySelector('.pn-cta');
-  const hasPreloader = !!scene && !prefersReducedMotion();
+  const hasPreloader = !!scene && !prefersReducedMotion() && window.__vsPreload !== false; // BaseLayout decides
   // the quote CTA's ↗: drawn once as the rail comes in; opening the menu erases it and the panel's big ↗ draws itself
   // fresh at the top right, closing does the reverse (paths have pathLength 1, stroke-dasharray 1: hero-ui.css)
   const railArw = [...rail.querySelectorAll('.cta .arw path')];
@@ -38,7 +47,8 @@ if (rail && btn && pn) {
     const GROW = hasPreloader ? 1.3 : 1.1; // logo scale-up time (s)
 
     // on the home page the 3D preloader signals 'vs:content-in' when the crane seats its girder
-    const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : 0.2, defaults: { ease: 'power3.out' } })
+    // without it: as the page curtain (below) slides off
+    const entrance = gsap.timeline({ paused: hasPreloader, delay: hasPreloader ? 0 : curtain ? 0.55 : 0.2, defaults: { ease: 'power3.out' } })
       // 1 logo → 2 menu rail → 3 featured projects, piece by piece from left to right
       // logo grows from its smallest scrolled size (48px tall) to the hero size, pinned at its top-left corner
       // (animates the inner image so it never fights the scroll shrink on .logo)
@@ -89,16 +99,17 @@ if (rail && btn && pn) {
   };
   const ROW_IN = 0.5, ROW_GAP = 0.04; // per row (s), and between rows: the whole panel is in within ~0.9s
   const OUT_IN = 0.4, OUT_GAP = 0.03; // the same when closing (bottom row first)
+  const MENU_PUSH = 0.55; // the page slides left this share of the panel's width while the menu is open (333 at 1920)
   // each row's content (rows in the same order as the bands; the gap row has none)
   const rowItems = () => {
     const lis = [...pn.querySelectorAll('.pn-body > ul > li')];
     return [[pn.querySelector('.pn-head'), closeBtn], ...lis.map((li, i) => (i ? [li] : [li, pn.querySelector('.pn-closetxt')])), [], [pn.querySelector('.pn-services')],
       [pn.querySelector('.pn-foot')], [cta.querySelector('[data-pn-item]')]].map((r) => r.filter(Boolean));
   };
-  let tl, rowP = null, scrollWasPaused = false; // rowP: each row's reveal (0 closed → 1 open), shared by open / close
+  let tl, rowP = null; // rowP: each row's reveal (0 closed → 1 open), shared by open / close
   const smoother = getSmoother();
   const lockPage = (on) => {
-    if (smoother) { if (on) { scrollWasPaused = smoother.paused(); smoother.paused(true); } else smoother.paused(scrollWasPaused); }
+    if (smoother) holdScroll('menu', on);
   };
 
   const isOpen = () => rail.classList.contains('open');
@@ -212,15 +223,19 @@ if (rail && btn && pn) {
     pn.setAttribute('aria-hidden', String(!o));
     lockPage(o);
     // push the 3D scene and the whole page (every section) left while the menu is open, ease them back on close.
-    // Parallax: it starts with the panel but travels less and a little longer, with a softer ease, so it trails the
-    // menu without lagging (anything it uncovers on the right is the sky colour of <body>, under the panel).
+    // It stays behind the panel, so the strip it uncovers on the right is always under a band (no bare background):
+    // it travels MENU_PUSH of the panel's width, less than any band covers. Both ways it eases in and out of motion
+    // (no jolt at either end): opening, a soft start (power2.inOut) a beat after the panel, so the bands (quick
+    // start) keep ahead of it; closing, it sets off at once and glides home (power3.out), back in place by the time
+    // the bottom band has gone.
     const shifted = [scene, document.getElementById('smooth-wrapper')].filter(Boolean);
     if (shifted.length) {
       const still = prefersReducedMotion();
       gsap.to(shifted, {
-        x: o ? -0.8 * (Math.min(pn.offsetWidth * 0.6, innerWidth * 0.25) + innerWidth * 0.1) : 0,
-        duration: still ? 0.01 : o ? 0.9 : 0.6, // panel: ~0.8s in, ~0.65s out
-        ease: o ? 'power2.out' : 'power2.inOut', overwrite: 'auto',
+        x: o ? -MENU_PUSH * pn.offsetWidth : 0,
+        duration: still ? 0.01 : o ? 0.9 : 0.6,
+        delay: still || !o ? 0 : 0.15,
+        ease: o ? 'power2.inOut' : 'power3.out', overwrite: 'auto',
       });
     }
     if (o) open(); else { close(); btn.focus({ preventScroll: true }); }
@@ -280,8 +295,13 @@ if (logo) {
       trigger: sec,
       // the outer step columns move with the section top, so the logo is on light as soon as that top passes its middle
       // (logo is shrunk by then: inset 24 + half of 48)
-      // a section whose top band runs ahead of it (section 2's lead columns) sets data-theme-start to switch earlier
-      start: () => `top top+=${Number(sec.dataset.themeStart) || 48}`,
+      // a section whose top band runs ahead of it (section 2's lead columns) sets data-theme-start (px, or vh with
+      // the unit) to switch earlier
+      start: () => {
+        const v = sec.dataset.themeStart || '';
+        return `top top+=${(v.endsWith('vh') ? parseFloat(v) / 100 * innerHeight : Number(v)) || 48}`;
+      },
+      invalidateOnRefresh: true,
       end: 'bottom top+=48',
       refreshPriority: -1, // measured after the pins inside the sections (section 3), so their spacing counts
       onToggle: syncLogo,
@@ -289,7 +309,7 @@ if (logo) {
   });
 }
 
-// logo: 50vw on the hero, shrinks to 48px tall over the first SHRINK px of scroll; past that it slides up out of view
+// logo: 50vw on the hero, shrinks to 48px tall over the first SHRINK px of scroll; past that (home: past the hero) it slides up out of view
 // while scrolling down and comes back as soon as the visitor scrolls up (or returns above SHRINK)
 if (logo) {
   const SHRINK = 800;
@@ -307,9 +327,14 @@ if (logo) {
     if (prefersReducedMotion()) { gsap.set(art, { autoAlpha: v ? 1 : 0 }); return; }
     gsap.to(art, { yPercent: v ? 0 : -130, autoAlpha: v ? 1 : 0, duration: v ? 0.6 : 0.45, ease: v ? 'power3.out' : 'power2.in', overwrite: 'auto' });
   };
+  // home: the (shrunk) logo stays through the whole 3D hero; hiding on scroll down starts as the transition to
+  // section 2 begins: when its stepped edge starts coming up (home.js, the centre column leads by up to 0.55 screen), so
+  // the logo is gone before section 2 reaches it. Other pages: right after the shrink.
+  const s2 = document.querySelector('.s2');
+  const gate = s2 && ScrollTrigger.create({ trigger: s2, start: () => `top bottom+=${0.55 * innerHeight}`, end: 'max', invalidateOnRefresh: true });
   ScrollTrigger.create({
     start: 0, end: 'max',
-    onUpdate: (self) => showLogo(self.scroll() < SHRINK || self.direction < 0),
+    onUpdate: (self) => showLogo(self.scroll() < (gate ? gate.start : SHRINK) || self.direction < 0),
   });
 }
 

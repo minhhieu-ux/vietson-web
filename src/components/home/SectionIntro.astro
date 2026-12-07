@@ -26,15 +26,15 @@ const clients = [
 const sep = lang === 'vi' ? '.' : ',';
 const stats = [
   { count: 20, acc: '+', label: t('s2.stat1') },
-  { count: 46, acc: '+', label: t('s2.stat2') },
-  { count: 30, acc: '+', label: t('s2.stat3') },
-  { count: 2000, thousands: sep, label: t('s2.stat4') },
-  { count: 2000, thousands: sep, acc: 'k', label: t('s2.stat5') },
+  { count: 60, acc: '+', label: t('s2.stat2') },
+  { count: 250, acc: '+', label: t('s2.stat4') },
+  { count: 18, label: t('s2.stat3') },
+  { count: 96000, thousands: sep, acc: '+', label: t('s2.stat5') },
 ];
 ---
-<!-- data-theme-start: the first step column leads the section top by 0.3 × 0.35 of the distance left (home.js), so its
-     top passes the logo's middle (48px) when the section top is at 48 / (1 − 0.105) ≈ 54px -->
-<section class="s2 rail-edge" id="section-2" data-bg="surface" aria-labelledby="s2-title" data-theme="light" data-theme-start="54">
+<!-- data-theme-start: near the end the outer step column still leads the section top by ≈ 0.17 screen (home.js), so its
+     top passes the logo's middle (48px) when the section top is at ≈ 22vh -->
+<section class="s2 rail-edge" id="section-2" data-bg="surface" aria-labelledby="s2-title" data-theme="light" data-theme-start="22vh">
   <!-- stepped top edge (home.js): 5 columns, all running ahead of the section (parallax), the centre one most -->
   <div class="s2-steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <!-- bottom-right step into section 3 (section2.js pulls it up flush while the section leaves) -->
@@ -52,7 +52,7 @@ const stats = [
             <li class="s2-cell wipe" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
               <span class="s2-edges" aria-hidden="true"><span class="s2-edge s2-edge-t"></span><span class="s2-edge s2-edge-r"></span><span class="s2-edge s2-edge-b"></span><span class="s2-edge s2-edge-l"></span></span>
               <span class="s2-logo" style={`width:${c.w}%`}>
-                <img src={`/assets/clients/${c.src}`} width={c.iw} height={c.ih} alt={c.name} loading="lazy" decoding="async" />
+                <img src={`/assets/home/s2-about/clients/${c.src}`} width={c.iw} height={c.ih} alt={c.name} loading="lazy" decoding="async" />
               </span>
             </li>
           )))}
@@ -77,7 +77,7 @@ const stats = [
         <ul class="s2-list">
           {stats.map((s) => (
             <li class="s2-stat">
-              <span class="s2-line" aria-hidden="true"></span>
+              <span class="s2-line" aria-hidden="true"><span class="s2-fill"></span></span>
               <div class="s2-mask"><p class="s2-num"><span data-count={s.count} data-thousands={s.thousands || ''}>{s.thousands ? s.count.toLocaleString('en').replace(/,/g, s.thousands) : s.count}</span>{s.unit}{s.acc && <span class="s2-acc">{s.acc}</span>}</p></div>
               <div class="s2-mask"><p class="s2-stat-label">{s.label}</p></div>
             </li>
@@ -97,16 +97,16 @@ const stats = [
     --band: 0px; /* steps run ahead above the section top, so no empty band is needed */
     background: linear-gradient(to bottom, transparent var(--band), var(--color-bg-surface) var(--band)); /* band is filled by the steps */
     color: var(--color-text-heading); font-family: var(--font-body);
-    /* top band = transition zone: the stepped mask (home.js) cuts at most ~35vh deep, so the content starts below it */
-    /* content sits lower than the steps: the outer columns lead by up to 0.3 × 35vh (home.js), so the white comes
+    /* top band = transition zone: the stepped mask (home.js) cuts at most ~57vh deep, so the content starts below it */
+    /* content sits lower than the steps: the columns lead the section top (home.js), so the white comes
        in first and the text follows; 48px + 10vh above the tagline once the edge has closed up */
     --s2-pad-top: calc(48px + 10vh);
-    --s2-pad-bottom: 80px; /* space under the logos / last figure once everything has settled */
+    --s2-pad-bottom: var(--pad); /* space under the logos / last figure once everything has settled: as the left margin */
     padding: var(--s2-pad-top) var(--pad-r) var(--s2-pad-bottom) var(--pad); /* grid margins: 20 left, 20 to the rail */
   }
   .s2 p, .s2 ul { margin: 0; }
   /* steps: plain blocks moved with transform only (composited, no repaint while scrolling) */
-  .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 35vh + 2px); display: flex; pointer-events: none; }
+  .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 60vh + 2px); display: flex; pointer-events: none; }
   .s2-steps span { flex: 1 0 0; height: 100%; background: var(--color-bg-surface); will-change: transform; margin-right: -1px; } /* 1px overlap: no hairline between columns */
   .s2-steps span:last-child { margin-right: 0; }
   .s2-row { position: relative; z-index: 1; }
@@ -133,7 +133,8 @@ const stats = [
   /* bottom: the column hangs into the bottom-right step, its last label 48px above the step's bottom edge
      (overhang = step height + bottom padding − 48px); section2.js lifts it back by that overhang with the step,
      ending level with the client logos */
-  .s2-right { margin-top: 2.031vw; margin-bottom: calc(48px - var(--s2-pad-bottom) - 160 * var(--k)); width: var(--span5); min-width: 340px; display: flex; flex-direction: column; gap: 8.33vw; }
+  /* margin-top: the copy's first line level with the headline (cap tops), not the tagline; section2.js measures it exactly */
+  .s2-right { margin-top: 2.68vw; margin-bottom: calc(48px - var(--s2-pad-bottom) - 160 * var(--k)); width: var(--span5); min-width: 340px; display: flex; flex-direction: column; gap: 8.33vw; }
 
   .s2-mono {
     font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; /* caption/lg/bold */
@@ -177,7 +178,7 @@ const stats = [
 
   .s2-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 5.833vw; } /* copy → button 112 at 1920 (Figma 426:32768) */
   .s2-copy { display: flex; flex-direction: column; gap: .833vw; width: 35.21vw; max-width: 100%; } /* 676 wide, paragraphs 16 apart (Figma Frame 53) */
-  .s2-copy p { font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); } /* body/xl (Figma 421:28348) */
+  .s2-copy p { font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); text-wrap: pretty; } /* body/xl (Figma 421:28348) */
 
   /* milestones (Figma Frame 64): label (caption/lg/regular), 32, then hairline · 40 + 32 · figure · 48 · label · 32 + 40 · hairline … */
   .s2-stats { display: flex; flex-direction: column; gap: 1.667vw; }
@@ -186,7 +187,9 @@ const stats = [
   /* last figure: no bottom padding and no closing divider, so its label ends level with the bottom of the client
      logos on the left when the pinned column lets go (pin end = bottom of this list, section2.js) */
   .s2-stat:last-child { padding-bottom: 0; } /* (also under 900px) */
-  .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--color-border-default); transform-origin: 0 50%; }
+  .s2-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); transform-origin: 0 50%; }
+  /* like section 3's dividers (lamalama.com): a 20% track, the dark fill runs in from the left with the scroll (section2.js) */
+  .s2-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
   .s2-num {
     font: var(--type-display); letter-spacing: var(--ls-display); text-transform: uppercase; /* Display */
     white-space: nowrap; font-variant-numeric: tabular-nums;

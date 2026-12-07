@@ -1,11 +1,20 @@
 ---
 /**
- * Section 6: grey area after the project photos (Figma 441:41389 ends on it). Content comes with the next design;
- * for now an empty screen so section 5 has somewhere to scroll into. Light section: the logo turns primary on it.
+ * Section 6: right after section 5 (its last photo's step is see-through, so it steps straight into it), the hero's
+ * 3D journey again (hero-scene.js, SCENE.outro): .s6-scene is see-through and the fixed canvas shows behind it while
+ * it is on screen; scrolling through it replays the journey from the start: the preloader (the frame rises, the
+ * crane sets the near girder), then the scroll story (the last girder carried in, seated green, the crane leaving,
+ * the camera pulling back to the frontal view), on its own clock, at the hero's pace; its height is set to the journey's
+ * length by hero-scene.js.
+ * Dark sky there (--scene-sky; also the page colour, data-bg="sky"), so the logo is white on it.
+ * Content comes with the next design.
  */
 ---
-<section class="s6" id="section-6" data-bg="canvas" data-theme="light" aria-hidden="true"></section>
+<section class="s6" id="section-6" aria-hidden="true">
+  <div class="s6-scene" data-bg="sky" data-s6-scene></div>
+</section>
 
 <style>
-  .s6 { position: relative; z-index: 1; margin-top: -2px; min-height: 100vh; background: var(--color-bg-canvas); } /* 2px over the last photo: no sub-pixel seam of it between the step and this section */
+  .s6 { position: relative; z-index: 1; margin-top: -2px; } /* 2px over the last photo: no sub-pixel seam under the step */
+  .s6-scene { min-height: 100vh; background: transparent; } /* hero-scene.js sets its height to the journey's length (SCENE.outro) */
 </style>

@@ -1,5 +1,6 @@
 ---
-/** Zalo · hotline · Facebook icons (Figma 421:28606: 24px, primary blue, SVGs in public/assets/icons). Used on the rail and in the open menu. */
+/** Zalo · hotline · Facebook icons (Figma 421:28606: 24px, primary blue, SVGs in public/assets/ui/icons; hotline and
+ * Facebook are drawn as a mask of their SVG, so hover can turn them heading-coloured). Used on the rail and in the open menu. */
 import { contact } from '../data/contact';
 import { useTranslations, type Lang } from '../i18n';
 interface Props { lang: Lang; item?: boolean; }
@@ -13,6 +14,8 @@ const links = [
 ---
 {links.map((l) => (
   <a class="soc wipe" href={l.href} aria-label={l.label} {...(l.ext ? { target: '_blank', rel: 'noopener' } : {})} {...(item ? { 'data-pn-item': '' } : {})}>
-    <img src={`/assets/icons/${l.icon}.svg`} width="24" height="24" alt="" />
+    {l.icon === 'zalo'
+      ? <img src={`/assets/ui/icons/${l.icon}.svg`} width="24" height="24" alt="" />
+      : <span class="soc-ico" style={`--ico: url(/assets/ui/icons/${l.icon}.svg)`} aria-hidden="true"></span>}
   </a>
 ))}

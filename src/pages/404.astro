@@ -4,7 +4,7 @@ import { getLangFromUrl, useTranslations, homeHref } from '../i18n';
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 ---
-<BaseLayout lang={lang} title={`404 — ${t('notFound.title')}`}>
+<BaseLayout lang={lang} title={`404 — ${t('notFound.title')}`} noindex>
   <section class="nf">
     <h1>404</h1>
     <p>{t('notFound.title')}</p>

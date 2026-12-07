@@ -2,10 +2,11 @@
 /**
  * Section 4 → start of section 5 (Figma 445:42321 frames 1 → 5, then 447:42629 frames 1 → 3).
  * Background: a full-screen video (Figma 404:20633 / 440:40644), muted, looping, playing only while on screen
- * (section4.js). Until the clip exists it shows its poster: drop the file in public/assets/section4.mp4 and rebuild.
+ * (section4.js). Until the clip exists it shows its poster: drop the file in public/assets/home/s4-video/video.mp4 and rebuild.
  * It sits under the end of section 3 and is pinned while (section4.js):
  *   1. section 3 scrolls off it and the video holds the screen a moment;
- *   2. a white sheet closes in over the video, leaving a window in the shape of the logo mark (4 panes, Figma 445:42321:
+ *   2. the video darkens and two statements come and go over it, then it clears again (Figma 492:61583 frames 2–7);
+ *   3. a white sheet closes in over the video, leaving a window in the shape of the logo mark (4 panes, Figma 445:42321:
  *      572 × 464 at 1920) that shrinks to the middle of the screen (Figma 447:42629, frame 1).
  * Then the page scrolls on: the window moves up and the section 5 heading block comes up under it on white (frame 2;
  * the title reveals like the headings of sections 2 and 3), the project photos 32 below it (frame 3).
@@ -14,30 +15,52 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { useTranslations, type Lang } from '../../i18n';
 import { nav } from '../../data/navigation';
+import { featuredProjects } from '../../data/projects';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 // the clip is optional: without it the poster stands in (no request for a missing file)
-const VIDEO = '/assets/section4.mp4', POSTER = '/assets/section4.jpg';
+const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.jpg';
 const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
+// a statement: one mask per line (\n), *…* in green
+const sayLines = (key: string) => t(key).split('\n').map((l) => l.split(/\*(.+?)\*/).map((part, i) => ({ part, accent: i % 2 === 1 })));
+const says = ['s4.say1', 's4.say2'].map(sayLines);
 ---
 <section class="s4" id="section-4" data-bg="surface" data-bg-under aria-labelledby="s4-title" data-s4>
   <div class="s4-stage">
     <video class="s4-video" muted loop playsinline preload={hasVideo ? 'metadata' : 'none'} poster={POSTER} aria-hidden="true" data-s4-video>
       {hasVideo && <source src={VIDEO} type="video/mp4" />}
     </video>
+    <!-- over the video: a dark veil and the two statements, one after the other (section4.js, with the scroll) -->
+    <span class="s4-veil" aria-hidden="true"></span>
+    <div class="s4-says">
+      {says.map((lines) => (
+        <p class="s4-say">{lines.map((parts) => <span class="s4-ln fx-line"><span class="fx-forme" aria-hidden="true"></span><span class="fx-text">{parts.map((p) => p.accent ? <em>{p.part}</em> : p.part)}</span></span>)}</p>
+      ))}
+    </div>
     <!-- the white sheet with its window (clip-path set by section4.js) -->
     <span class="s4-sheet rail-edge" aria-hidden="true"></span>
   </div>
-  <!-- Figma 447:42418: under the window, on white; label left, heading + button right; the photos follow 32 below -->
+  <!-- Figma 485:58927: under the window, on white; label left, heading + button right; 240 below, a hairline row:
+       count left, two intro paragraphs right (8 columns, 48 apart); the photos follow 64 below -->
   <div class="s4-intro rail-edge">
-    <p class="s4-mono s4-in">{t('s5.label')}</p>
-    <div class="s4-main">
-      <h2 class="s4-title" id="s4-title">{t('s5.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-      <a class="btn wipe s4-btn s4-in" href={nav.projects.href[lang]}>
-        <span>{t('s5.all')}</span>
-        <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
-      </a>
+    <div class="s4-top">
+      <p class="s4-mono s4-in">{t('s5.label')}</p>
+      <div class="s4-main">
+        <h2 class="s4-title" id="s4-title">{t('s5.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <a class="btn wipe s4-btn s4-in" href={nav.projects.href[lang]}>
+          <span>{t('s5.all')}</span>
+          <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="s4-row s4-in">
+      <span class="s4-line" aria-hidden="true"><span class="s4-fill"></span></span>
+      <p class="s4-count"><span>{t('s5.featured')}</span><span>/{String(featuredProjects.length).padStart(2, '0')}</span></p>
+      <div class="s4-row-main">
+        <p class="s4-desc">{t('s5.desc1')}</p>
+        <p class="s4-desc">{t('s5.desc2')}</p>
+      </div>
     </div>
   </div>
 </section>
@@ -47,25 +70,50 @@ const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
   .s4 { position: relative; z-index: 0; margin-top: -100vh; color: var(--color-text-heading); }
   @media (prefers-reduced-motion: reduce) { .s4 { margin-top: 0; } } /* no pin then (section4.js): don't hide under section 3 */
   .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); }
-  /* taller than the stage by the parallax travel (section4.js: up 30vh under section 3, 15vh more while the window zooms out), so no gap shows below */
-  .s4-video { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 45vh); object-fit: cover; display: block; will-change: transform; }
+  /* fills the stage and stays put; it only scales down a little about its middle as section 3 leaves (section4.js) */
+  .s4-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; will-change: transform; }
+  /* the veil over the video (Figma: #010B13 at 30% → 74% behind the statements); opacity 0 → 1 = 0 → 74% */
+  .s4-veil { position: absolute; inset: 0; background: rgb(1 11 19 / .74); opacity: 0; pointer-events: none; }
+  /* the statements (Figma 491:60962): Space Grotesk bold 64 at 1920, line-height 1.2, -3%, centred on the screen,
+     white with the end in green; each line revealed like the headings (a primary block wipes across, the text behind
+     it: .fx-line / .fx-forme / .fx-text, global.css; section4.js) */
+  .s4-says { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; padding: 0 var(--pad); visibility: hidden; } /* section4.js shows it once its lines are out of their masks */
+  .s4-say {
+    grid-area: 1 / 1; margin: 0; text-align: center; color: var(--color-text-inverse);
+    font: 700 max(28px, calc(64 * var(--u)))/1.2 var(--font-body); letter-spacing: -.03em; text-wrap: balance;
+  }
+  .s4-say em { font-style: normal; color: var(--color-text-highlight); }
+  .s4-ln { display: block; margin-inline: auto; } /* .fx-line: as wide as its text, centred */
+  .s4-ln > .fx-text { display: block; clip-path: inset(-0.5em 100% -0.5em 0%); } /* block: each line exactly 1.2 tall (Figma), the block as tall as it; hidden until section4.js wipes it in */
+  @media (prefers-reduced-motion: reduce) { .s4-veil, .s4-says { display: none; } } /* no pin there, nothing to hold them */
   /* full sheet, no window drawn yet: invisible until section4.js sets the clip (window larger than the screen) */
   .s4-sheet { position: absolute; inset: 0; background: var(--color-bg-surface); clip-path: inset(0 0 100% 0); }
-  /* heading block of section 5 (Figma 462:51482): right under the sheet's screen, 160 above the tagline, 60 below the
-     button down to the photos; tagline in column 1, title + button in columns 5–12 */
+  /* heading block of section 5 (Figma 485:58927): right under the sheet's screen, 160 above the tagline; 240 from the
+     button to the hairline row, 64 below that row down to the photos; tagline in column 1, title + button in columns 5–12 */
   .s4-intro {
     position: relative; background: var(--color-bg-surface);
     /* 1px tucked under the stage: no hairline of the video between the sheet and this block (sub-pixel edges) */
-    margin-top: -1px; padding: calc(160 * var(--u) + 1px) var(--pad-r) calc(60 * var(--u)) var(--pad);
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+    margin-top: -1px; padding: calc(160 * var(--u) + 1px) var(--pad-r) calc(64 * var(--u)) var(--pad);
+    display: flex; flex-direction: column; gap: calc(240 * var(--u)); /* 240 to the hairline row */
   }
+  .s4-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  /* hairline row (Figma 480:57106): strong top hairline, 24 above the text, everything on the bottom line */
+  .s4-row { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-top: max(16px, 1.25vw); }
+  /* the hairline like section 3's dividers (lamalama.com): a 20% track, the dark fill runs in from the left with the
+     scroll (section4.js; full when motion is reduced) */
+  .s4-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
+  .s4-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
+  .s4-count { margin: 0; display: flex; flex-direction: column; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); } /* caption/lg/regular, 2 lines */
+  /* two paragraphs (body/md), sharing columns 5–12, 48 apart, on the bottom line */
+  .s4-row-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; align-items: flex-end; gap: calc(48 * var(--u)); }
+  .s4-desc { margin: 0; flex: 1 0 0; min-width: 0; font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
   /* section tagline, same style as section 2's "[ Về Việt Sơn ]": caption/lg/bold, heading colour at 60% */
   .s4-mono { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
   /* heading + button: 8 columns, 5–12 (1192 at 1920); 48 apart */
   .s4-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 48px; }
   .s4-title { margin: 0; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; } /* Heading/H1 */
   @media (max-width: 900px) {
-    .s4-intro { flex-direction: column; }
-    .s4-main { width: auto; }
+    .s4-top, .s4-row, .s4-row-main { flex-direction: column; align-items: flex-start; }
+    .s4-main, .s4-row-main, .s4-desc { width: auto; }
   }
 </style>

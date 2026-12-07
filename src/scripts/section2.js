@@ -34,6 +34,45 @@ export function revealText(el, { start = 'top 90%', auto = true, trigger = el, p
   return tl;
 }
 
+// Body copy reveal (the site's rule for paragraphs): the letters fill in with the scroll, left to right and line by
+// line, from 20% to full ink, with a soft edge a few letters wide. Once only: it follows the scroll forward, but
+// scrolling back leaves what is filled (and once full, it stays full).
+// el: the block; its <p>s are split (or el itself if it has none). Split into words (so lines wrap at word
+// boundaries as before) and letters; autoSplit re-splits when the text reflows (font size / width change). Call after
+// the web fonts are in. pinnedContainer: set when el sits in a pinned section (create it after the pin).
+export function fillText(el, { start = 'top 85%', end = 'bottom 40%', pinnedContainer } = {}) {
+  const ps = el.querySelectorAll('p').length ? [...el.querySelectorAll('p')] : [el];
+  // screen readers read a plain copy of each paragraph; the split letters (visual only) are hidden from them
+  const parts = ps.map((p) => {
+    const text = p.textContent;
+    p.textContent = '';
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = text;
+    const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true'); vis.textContent = text;
+    p.append(sr, vis);
+    return vis;
+  });
+  let reached = 0, st = null; // furthest progress so far (kept across re-splits); the trigger of the current split
+  return SplitText.create(parts, {
+    type: 'words,chars', tag: 'span', autoSplit: true, aria: 'none',
+    onSplit: (self) => {
+      const tw = gsap.fromTo(self.chars, { opacity: 0.2 }, { opacity: 1, ease: 'none', duration: 0.6, stagger: 0.1, paused: true });
+      tw.progress(reached);
+      st?.kill(); st = null;
+      if (reached >= 1) return tw;
+      st = ScrollTrigger.create({
+        trigger: el, start, end, pinnedContainer,
+        onUpdate: (t) => {
+          if (t.progress <= reached) return;
+          reached = t.progress;
+          tw.progress(reached); // straight from the scroll (ScrollSmoother already smooths it), as a plain scrub
+          if (reached >= 1) { st?.kill(); st = null; }
+        },
+      });
+      return tw; // reverted with the split on a re-split (its trigger is replaced above)
+    },
+  });
+}
+
 export function initHeadings(root = document) {
   root.querySelectorAll('[data-heading]').forEach((el) => revealText(el));
 }
@@ -54,21 +93,50 @@ export function initSection2() {
   const s2 = document.querySelector('.s2');
   if (!s2 || prefersReducedMotion()) return;
 
-  // the heading block (tag + headline) sits 48 from the top while pinned, where the logo would be: when the logo comes
-  // back (scrolling up, site.js 'vs:logo') it slides down to make room under it: logo 20 + 48, + 64 air (Figma 341:8384)
+  // the heading block (tag + headline) is top-aligned with the intro copy and scrolls in with the section (the logo
+  // has already hidden, site.js); it sits 48 from the top while pinned, where the logo would be: only if the logo
+  // comes back while it is pinned (scrolling up, 'vs:logo') does it slide down to make room under it: logo 20 + 48,
+  // + 64 air (Figma 341:8384)
   const head = s2.querySelector('.s2-head');
-  if (head) {
-    const room = () => 84 * Math.max(1, innerWidth / 1920);
-    let shown = true; // the logo shows on load
-    const place = (instant) => gsap.to(head, { y: shown ? room() : 0, duration: instant ? 0 : shown ? 0.6 : 0.45,
-      ease: shown ? 'power3.out' : 'power2.inOut', overwrite: 'auto' });
-    place(true);
-    document.addEventListener('vs:logo', (e) => { shown = e.detail.shown; place(); });
-    addEventListener('resize', () => place(true));
-  }
+  let logoShown = true, pinned = false; // the logo shows on load
+  const place = (instant) => {
+    if (!head) return;
+    const on = logoShown && pinned;
+    gsap.to(head, { y: on ? 84 * Math.max(1, innerWidth / 1920) : 0, duration: instant ? 0 : on ? 0.6 : 0.45,
+      ease: on ? 'power3.out' : 'power2.inOut', overwrite: 'auto' });
+  };
+  document.addEventListener('vs:logo', (e) => { logoShown = e.detail.shown; place(); });
+  addEventListener('resize', () => place(true));
 
   const run = () => {
     initHeadings(s2);
+
+    // the copy's first line level with the headline, not the tagline: cap top to cap top (the two fonts sit differently
+    // in their line boxes), re-measured before every layout pass (resize, fonts) since the gap scales with vw, the
+    // type with --u
+    const right = s2.querySelector('.s2-right');
+    const title = s2.querySelector('.s2-title');
+    const firstP = s2.querySelector('[data-s2-copy] p');
+    const ctx2d = document.createElement('canvas').getContext('2d');
+    const capOffset = (el) => { // from the top of the element's first line box to the top of its capitals
+      const cs = getComputedStyle(el);
+      ctx2d.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = ctx2d.measureText('TH');
+      return (parseFloat(cs.lineHeight) - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+    };
+    const alignCopy = () => {
+      if (!right || !title || !firstP) return;
+      if (!matchMedia(WIDE).matches) { right.style.marginTop = ''; return; }
+      // both columns start at the top of the row (the heading block first in the left one), so compare each line
+      // within its own column: unaffected by the pin and by transforms on the columns
+      const head = title.closest('.s2-head');
+      const inHead = title.getBoundingClientRect().top - head.getBoundingClientRect().top;
+      const inRight = firstP.getBoundingClientRect().top - right.getBoundingClientRect().top;
+      const d = inHead + capOffset(title) - (inRight + capOffset(firstP));
+      right.style.marginTop = `${Math.max(0, d).toFixed(1)}px`;
+    };
+    alignCopy();
+    ScrollTrigger.addEventListener('refreshInit', alignCopy);
 
     // left group stays put while the milestones scroll (ScrollSmoother needs a pin, not position: sticky)
     const sticky = s2.querySelector('[data-s2-sticky]');
@@ -81,32 +149,14 @@ export function initSection2() {
           trigger: sticky, pin: true, pinSpacing: false,
           start: () => `top top+=${top()}`,
           endTrigger: row, end: () => `bottom bottom-=${20 * U()}`, // = --pad
+          onToggle: (self) => { pinned = self.isActive; place(); },
         });
       });
     }
 
-    // intro copy: the letters fill in with the scroll, left to right and line by line, from 20% to full ink, with a
-    // soft edge a few letters wide (scrubbed, so scrolling back empties it again). Split into words (so lines wrap at
-    // word boundaries as before) and letters; autoSplit re-splits when the text reflows (font size / width change).
+    // intro copy: the letters fill in with the scroll (fillText)
     const copy = s2.querySelector('[data-s2-copy]');
-    if (copy) {
-      // screen readers read a plain copy of each paragraph; the split letters (visual only) are hidden from them
-      const parts = [...copy.querySelectorAll('p')].map((p) => {
-        const text = p.textContent;
-        p.textContent = '';
-        const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = text;
-        const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true'); vis.textContent = text;
-        p.append(sr, vis);
-        return vis;
-      });
-      SplitText.create(parts, {
-        type: 'words,chars', tag: 'span', autoSplit: true, aria: 'none',
-        onSplit: (self) => gsap.fromTo(self.chars, { opacity: 0.2 }, {
-          opacity: 1, ease: 'none', duration: 0.6, stagger: 0.1,
-          scrollTrigger: { trigger: copy, start: 'top 85%', end: 'bottom 40%', scrub: true },
-        }),
-      });
-    }
+    if (copy) fillText(copy);
 
     // labels and the button: fade up
     s2.querySelectorAll('[data-s2-fade]').forEach((el) => {
@@ -131,8 +181,10 @@ export function initSection2() {
       });
     }
 
-    // milestones, row by row on the first pass: the divider draws from the left, the number and its label
+    // milestones, row by row on the first pass: the divider's track draws from the left, the number and its label
     // slide up out of a mask, the number counts up
+    const row2 = s2.querySelector('.s2-row') || s2;
+    const restTop = (el) => el.getBoundingClientRect().top - row2.getBoundingClientRect().top - (right ? +gsap.getProperty(right, 'y') : 0);
     s2.querySelectorAll('.s2-stat').forEach((row) => {
       const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: 'top 88%', once: true } });
       tl.from(row.querySelector('.s2-line'), { scaleX: 0, duration: 1.2, ease: 'power3.inOut' });
@@ -141,6 +193,13 @@ export function initSection2() {
       if (label) tl.from(label, { yPercent: 105, duration: 0.8, ease: 'power3.out' }, 0.25);
       const count = row.querySelector('[data-count]');
       if (count) countUp(count, row, 'top 88%');
+      // the divider's dark fill runs in from the left as it comes up the screen, like section 3's heading line
+      // (scrubbed, so scrolling back runs it back)
+      const fill = row.querySelector('.s2-fill');
+      if (fill) gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, ease: 'none',
+        // measured from .s2-row, which nothing moves: .s2-right rides on the step (tail tween) and its y at refresh time
+        // would shift the trigger
+        scrollTrigger: { trigger: row2, start: () => `top+=${restTop(fill)} 95%`, end: () => `top+=${restTop(fill)} 45%`, scrub: true, invalidateOnRefresh: true } });
     });
 
     // bottom-right step: hangs 160px below the section as its bottom edge comes in, then rises with the scroll until
@@ -148,7 +207,6 @@ export function initSection2() {
     // The right column rides on it: it starts 48px above the step's bottom edge (CSS margin-bottom) and rises a little
     // faster than the page until its last label is level with the client logos again. Transform only.
     const tail = s2.querySelector('.s2-tail');
-    const right = s2.querySelector('.s2-right');
     if (tail) {
       gsap.matchMedia().add({ wide: WIDE, any: 'all' }, (ctx) => { // 'any': the step runs on every width
         const tl = gsap.timeline({
