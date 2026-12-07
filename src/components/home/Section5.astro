@@ -100,10 +100,10 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
   .s5-card, .s5-foot { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
   .s5-card.is-on, .s5-foot.is-on { visibility: visible; }
   .s5-card { display: flex; flex-direction: column; justify-content: space-between; gap: var(--p); }
-  /* title (body/lg) + client (body/sm/regular, 80%), 8 apart, 32 inside the box (clear of the notch on the right) */
+  /* title (body/xl) + client (body/sm/medium, 80%), 8 apart, 32 inside the box (clear of the notch on the right) */
   .s5-head { display: flex; flex-direction: column; gap: max(6px, .417vw); padding: var(--p) calc(var(--p) + 8.221%) 0 var(--p); }
-  .s5-name { margin: 0; font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); }
-  .s5-client { font: var(--type-body-sm-regular); letter-spacing: var(--ls-body-sm-regular); opacity: .8; }
+  .s5-name { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); } /* body/xl: bold 32, 1.2, -2% */
+  .s5-client { font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); opacity: .8; } /* body/sm/medium 16 */
   /* the title's link covers the box */
   .s5-link { color: inherit; text-decoration: none; }
   .s5-link::after { content: ''; position: absolute; inset: 0; }

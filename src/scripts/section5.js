@@ -142,9 +142,11 @@ export function initSection5() {
     // as the section leaves, the left part of the bottom edge (over the box) rises to the step's level, closing it into
     // a straight edge (as section 2's bottom step), see-through like the step, while the edge goes from the bottom of
     // the screen to 15% from the top: a clip-path on the stage (the right part is cut by the photos themselves)
+    // The right part is cut here too, 2px under the step's top (see-through there anyway): the last photo's own
+    // clip-path let its bottom px row show along the step once it sits on a fractional px (a hairline down to section 6)
     const step = (self) => {
-      const L = self.progress * stepH();
-      slides.style.clipPath = L < 0.5 ? '' : `polygon(0 0, 100% 0, 100% 100%, calc(40% + 1px) 100%, calc(40% + 1px) calc(100% - ${L.toFixed(1)}px), 0 calc(100% - ${L.toFixed(1)}px))`; // 1px past the step's edge (see-through there anyway): no seam of the left part
+      const S = stepH(), L = (self.progress * S).toFixed(1), R = (S - 2).toFixed(1);
+      slides.style.clipPath = self.progress <= 0 ? '' : `polygon(0 0, 100% 0, 100% calc(100% - ${R}px), calc(40% + 1px) calc(100% - ${R}px), calc(40% + 1px) calc(100% - ${L}px), 0 calc(100% - ${L}px))`; // 1px past the step's edge (see-through there anyway): no seam of the left part
     };
     ScrollTrigger.create({ trigger: s5, start: 'bottom bottom', end: () => `bottom ${0.15 * innerHeight}px`, invalidateOnRefresh: true, refreshPriority: -1, onUpdate: step, onRefresh: step });
   }, s5);

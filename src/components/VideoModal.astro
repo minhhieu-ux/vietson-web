@@ -3,10 +3,10 @@
  * Video popup, one per page (slot="fixed": outside the smooth-scroll content). Any button with data-video (and
  * optionally data-poster) opens it: section 3's play buttons. video-modal.js fills in the clip, plays it with
  * controls, and closes on the X, Escape or a click on the dark backdrop; the page doesn't scroll while it is open.
- * The X is the menu panel's (green square, navy X that redraws on hover), two thirds its size, against the clip's top-right
+ * The X is the menu panel's (primary square here, white X that redraws on hover), two thirds its size, against the clip's top-right
  * corner, outside it. Over the clip the frosted label of the "Xem chi tiết" cursor says "Phát" / "Dừng" (a click
  * plays / pauses).
- * No Figma frame for the popup yet: navy backdrop at 92%, the clip 16:9 as large as fits with a rail's margin.
+ * No Figma frame for the popup yet: backdrop #000 at 15% with a 4px background blur, the clip 16:9 as large as fits with a rail's margin.
  */
 import { useTranslations, type Lang } from '../i18n';
 interface Props { lang: Lang; }
@@ -26,12 +26,13 @@ const t = useTranslations(lang);
 <style>
   .vm { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; }
   .vm[hidden] { display: none; }
-  .vm-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg-heading) 92%, transparent); cursor: pointer; }
+  .vm-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .15); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); cursor: pointer; } /* #000 at 15%, background blur 4 */
   /* 16:9, as large as fits inside a rail's margin on every side */
   .vm-box { position: relative; width: min(calc(100vw - 4 * var(--rail)), calc((100vh - 2 * var(--rail)) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; }
   .vm-video { display: block; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
   .vm:focus { outline: none; }
   /* the X: two thirds of the menu's (40 at 1920) */
-  .vm-close { position: absolute; top: 0; left: 100%; width: calc(var(--rail) * 2 / 3); height: calc(var(--rail) * 2 / 3); }
+  /* primary square with a white X (not the menu's green); hover: the menu's navy fill, green X */
+  .vm-close { position: absolute; top: 0; left: 100%; width: calc(var(--rail) * 2 / 3); height: calc(var(--rail) * 2 / 3); background: var(--color-bg-primary); color: var(--color-text-inverse); }
   .vm-close :global(svg) { width: calc(32 * var(--k) * 2 / 3); height: calc(32 * var(--k) * 2 / 3); }
 </style>

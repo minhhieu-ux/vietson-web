@@ -1,8 +1,8 @@
 // Section 4 (Section4.astro): a full-screen video is the background. The section sits under the end of section 3 and
 // is pinned while
 //   0 → VIDEO_VH           section 3 scrolls off during the first screen, then the video holds the screen a moment;
-//   → + SAY_VH             the video darkens (veil 30% → 74%), the first statement is revealed line by line (the
-//                          headings' wipe), holds, gives way to the second, which holds and leaves; the veil clears again (Figma 492:61583
+//   → + SAY_VH             the video darkens (veil 30% → 74%), the first statement rises in word by word
+//                          (telescope.fyi), holds, gives way to the second, which holds and leaves; the veil clears again (Figma 492:61583
 //                          frames 2–7), all with the scroll, both ways;
 //   → + SHEET_VH           a white sheet closes in, leaving a window in the shape of the logo mark (4 panes): the
 //                          mark zooms out from inside its top-right pane (pattern of preymaker.com/capabilities) to
@@ -12,7 +12,7 @@
 //   (its title reveals like the headings of sections 2 and 3 as it comes on screen) and section 5's photos follow.
 // The video plays only while the section is on screen.
 // The logo turns primary while it sits on the white sheet ('vs:light', site.js).
-import { gsap, ScrollTrigger, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
+import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
 import { revealText, fillText } from './section2.js';
 
 // video motion (transform only): it never moves; while section 3 scrolls off it (the first screen) it only scales
@@ -44,6 +44,7 @@ export function initSection4() {
   const s5 = document.querySelector('[data-s5]');
   const reduce = prefersReducedMotion();
   const sheet = s4.querySelector('.s4-sheet');
+  const stage = s4.querySelector('.s4-stage');
   const title = s4.querySelector('.s4-title');
   const intro = s4.querySelector('.s4-intro');
   const ins = [...s4.querySelectorAll('.s4-in')];
@@ -88,6 +89,7 @@ export function initSection4() {
     lastD = '';
   };
   const drawSheet = (m) => { // m: shrink 0 → 1
+    stage.classList.toggle('is-front', m <= 0); // over the intro's tucked px only while there is no sheet (CSS)
     if (m <= 0) { win = null; if (lastD !== 'none') { sheet.style.visibility = 'hidden'; lastD = 'none'; } return; }
     win = place(Math.pow(s0, 1 - m)); // geometric in the scroll: one even zoom pace
     const r = (v) => Math.round(v * 10) / 10;
@@ -131,30 +133,25 @@ export function initSection4() {
 
   let e = 0, leave = 0; // e: section 3 scrolling off (0 → 1); leave: px scrolled since the pin ended
   // the veil and the statements, in screens of scroll (SAY_VH in all), scrubbed by the pin (render): veil to 30%
-  // (frame 3), to 74% as statement 1 is revealed line by line (frame 4), hold, statement 1 wiped off, statement 2
-  // revealed (frame 5), hold, statement 2 wiped off and the veil back to 30% (frame 6), then clear (frame 7).
-  // Reveal = the headings' (revealText): a primary block grows across the line from the left, then shrinks away to the
-  // right uncovering the text; wiping off is the mirror: the block grows over the text (hiding it), then shrinks away
+  // (frame 3), to 74% as statement 1 comes in (frame 4), hold, statement 1 out, statement 2 in (frame 5), hold,
+  // statement 2 out and the veil back to 30% (frame 6), then clear (frame 7).
+  // Coming in (pattern of telescope.fyi): word by word, each rises half its height (≈ 38 px at 64) and fades in, the next a beat
+  // later; going out the words rise on and fade away, a quicker beat apart
   const veil = s4.querySelector('.s4-veil');
-  const lines = [...s4.querySelectorAll('.s4-say')].map((p) => [...p.querySelectorAll('.s4-ln')].map((l) => [l.querySelector('.fx-forme'), l.querySelector('.fx-text')]));
-  const HIDE_L = 'inset(-0.5em 100% -0.5em 0%)', SHOWN = 'inset(-0.5em 0% -0.5em 0%)', HIDE_R = 'inset(-0.5em 0% -0.5em 100%)';
-  const WIPE = 0.22, STAG = 0.08; // one half of a wipe, the delay between lines (screens)
-  const revealIn = (tl, ls, at) => ls.forEach(([forme, text], i) => { const o = at + i * STAG;
-    tl.set(forme, { transformOrigin: '0% 0%' }, o).fromTo(forme, { scaleX: 0 }, { scaleX: 1, duration: WIPE, ease: 'power4.inOut', immediateRender: false }, o)
-      .set(forme, { transformOrigin: '100% 0%' }, o + WIPE).to(forme, { scaleX: 0, duration: WIPE, ease: 'power4.inOut' }, o + WIPE)
-      .fromTo(text, { clipPath: HIDE_L }, { clipPath: SHOWN, duration: WIPE, ease: 'power4.inOut', immediateRender: false }, o + WIPE); });
-  const revealOut = (tl, ls, at) => ls.forEach(([forme, text], i) => { const o = at + i * STAG;
-    tl.set(forme, { transformOrigin: '0% 0%' }, o).fromTo(forme, { scaleX: 0 }, { scaleX: 1, duration: WIPE, ease: 'power4.inOut', immediateRender: false }, o)
-      .to(text, { clipPath: HIDE_R, duration: WIPE, ease: 'power4.inOut' }, o)
-      .set(forme, { transformOrigin: '100% 0%' }, o + WIPE).to(forme, { scaleX: 0, duration: WIPE, ease: 'power4.inOut' }, o + WIPE); });
+  const says = [...s4.querySelectorAll('.s4-say')].map((p) => ({ p, words: SplitText.create(p, { type: 'words', tag: 'span' }).words }));
+  const IN = 0.3, IN_SPAN = 0.32, OUT = 0.22, OUT_SPAN = 0.12; // screens: one word's rise, the spread over the words
+  const sayIn = (tl, { words }, at) => tl.fromTo(words, { opacity: 0, yPercent: 50 },
+    { opacity: 1, yPercent: 0, duration: IN, ease: 'power3.out', stagger: IN_SPAN / words.length, immediateRender: false }, at);
+  const sayOut = (tl, { words }, at) => tl.to(words, { opacity: 0, yPercent: -35, duration: OUT, ease: 'power2.in', stagger: OUT_SPAN / words.length }, at);
   const V30 = 0.3 / 0.74; // the veil's opacity for 30% (it is drawn at 74%)
   const say = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
     .fromTo(veil, { opacity: 0 }, { opacity: V30, duration: 0.4 }, 0)
     .to(veil, { opacity: 1, duration: 0.4 }, 0.4);
-  revealIn(say, lines[0], 0.45);   // in by ≈ 0.97
-  revealOut(say, lines[0], 1.3);   // off by ≈ 1.82
-  revealIn(say, lines[1], 1.85);   // in by ≈ 2.37
-  revealOut(say, lines[1], 2.5);   // off by ≈ 3.0
+  says.forEach(({ words }) => gsap.set(words, { opacity: 0, yPercent: 50 }));
+  sayIn(say, says[0], 0.45);   // all in by ≈ 1.07
+  sayOut(say, says[0], 1.4);   // gone by ≈ 1.74
+  sayIn(say, says[1], 1.75);   // all in by ≈ 2.37
+  sayOut(say, says[1], 2.5);   // gone by ≈ 2.84
   say.to(veil, { opacity: V30, duration: 0.25 }, 2.55)
     .to(veil, { opacity: 0, duration: 0.2 }, 2.8)
     .set({}, {}, SAY_VH);

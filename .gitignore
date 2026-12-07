@@ -24,3 +24,6 @@ pnpm-debug.log*
 # local test artefacts (headless Chrome profiles, screenshots)
 prof*/
 /*.png
+
+# local-only media (e.g. watermarked previews), never committed
+.local-assets/

@@ -35,7 +35,7 @@ const says = ['s4.say1', 's4.say2'].map(sayLines);
     <span class="s4-veil" aria-hidden="true"></span>
     <div class="s4-says">
       {says.map((lines) => (
-        <p class="s4-say">{lines.map((parts) => <span class="s4-ln fx-line"><span class="fx-forme" aria-hidden="true"></span><span class="fx-text">{parts.map((p) => p.accent ? <em>{p.part}</em> : p.part)}</span></span>)}</p>
+        <p class="s4-say">{lines.map((parts) => <span class="s4-ln">{parts.map((p) => p.accent ? <em>{p.part}</em> : p.part)}</span>)}</p>
       ))}
     </div>
     <!-- the white sheet with its window (clip-path set by section4.js) -->
@@ -69,22 +69,24 @@ const says = ['s4.say1', 's4.say2'].map(sayLines);
   /* overlaps the last screen of section 3 (z-index 1), so it is already in place underneath as section 3 leaves */
   .s4 { position: relative; z-index: 0; margin-top: -100vh; color: var(--color-text-heading); }
   @media (prefers-reduced-motion: reduce) { .s4 { margin-top: 0; } } /* no pin then (section4.js): don't hide under section 3 */
-  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); }
+  /* the shadow covers a sub-pixel gap at the top edge (the pin sits on fractional px). .is-front (section4.js, while
+     no sheet is drawn): above the intro below, whose top px is tucked under the stage (else a white hairline at the
+     screen's bottom over the video); once the sheet is drawn the intro goes back on top, covering the seam */
+  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); box-shadow: 0 -2px 0 var(--color-bg-black); }
+  .s4-stage.is-front { z-index: 1; }
   /* fills the stage and stays put; it only scales down a little about its middle as section 3 leaves (section4.js) */
   .s4-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; will-change: transform; }
   /* the veil over the video (Figma: #010B13 at 30% → 74% behind the statements); opacity 0 → 1 = 0 → 74% */
   .s4-veil { position: absolute; inset: 0; background: rgb(1 11 19 / .74); opacity: 0; pointer-events: none; }
   /* the statements (Figma 491:60962): Space Grotesk bold 64 at 1920, line-height 1.2, -3%, centred on the screen,
-     white with the end in green; each line revealed like the headings (a primary block wipes across, the text behind
-     it: .fx-line / .fx-forme / .fx-text, global.css; section4.js) */
+     white with the end in green; they rise in word by word (section4.js) */
   .s4-says { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; padding: 0 var(--pad); visibility: hidden; } /* section4.js shows it once its lines are out of their masks */
   .s4-say {
     grid-area: 1 / 1; margin: 0; text-align: center; color: var(--color-text-inverse);
-    font: 700 max(28px, calc(64 * var(--u)))/1.2 var(--font-body); letter-spacing: -.03em; text-wrap: balance;
+    font: 700 max(24px, calc(64 / 1920 * 100vw))/1.2 var(--font-body); letter-spacing: -.03em; text-wrap: balance; /* scales with the screen like the design (64 at 1920), not floored at 1920 like --u */
   }
   .s4-say em { font-style: normal; color: var(--color-text-highlight); }
-  .s4-ln { display: block; margin-inline: auto; } /* .fx-line: as wide as its text, centred */
-  .s4-ln > .fx-text { display: block; clip-path: inset(-0.5em 100% -0.5em 0%); } /* block: each line exactly 1.2 tall (Figma), the block as tall as it; hidden until section4.js wipes it in */
+  .s4-ln { display: block; } /* one line each, exactly 1.2 tall (Figma) */
   @media (prefers-reduced-motion: reduce) { .s4-veil, .s4-says { display: none; } } /* no pin there, nothing to hold them */
   /* full sheet, no window drawn yet: invisible until section4.js sets the clip (window larger than the screen) */
   .s4-sheet { position: absolute; inset: 0; background: var(--color-bg-surface); clip-path: inset(0 0 100% 0); }
