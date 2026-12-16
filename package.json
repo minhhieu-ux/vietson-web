@@ -1,6 +1,6 @@
 {
   "name": "vietson-web",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Website Việt Sơn — tổng thầu EPC & kết cấu thép (Astro + Three.js + GSAP)",
