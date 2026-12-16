@@ -25,8 +25,8 @@ export const testimonials: Testimonial[] = [
     letter: { src: `${dir}/letter-1.webp`, w: 992, h: 1295 },
     company: { vi: 'Công ty CP Đầu tư Phát triển Việt Hương', en: 'Viet Huong Investment & Development JSC' },
     quote: {
-      vi: 'Trải qua hơn 13 năm hợp tác trong các hạng mục cung cấp và lắp dựng kết cấu thép từ năm 2005, chúng tôi rất hài lòng và đánh giá cao chất lượng sản phẩm cũng như dịch vụ của Việt Sơn. Việt Sơn là đối tác tin cậy luôn đồng hành lâu dài cùng công ty chúng tôi.',
-      en: 'After more than 13 years of working together on the supply and erection of steel structures since 2005, we are very satisfied with and value the quality of Viet Son’s products and services. Viet Son is a trusted partner who has stood by our company for the long run.',
+      vi: 'Trải qua hơn 20 năm hợp tác trong các hạng mục cung cấp và lắp dựng kết cấu thép từ năm 2005, chúng tôi rất hài lòng và đánh giá cao chất lượng sản phẩm cũng như dịch vụ của Việt Sơn. Việt Sơn là đối tác tin cậy luôn đồng hành lâu dài cùng công ty chúng tôi.',
+      en: 'After more than 20 years of working together on the supply and erection of steel structures since 2005, we are very satisfied with and value the quality of Viet Son’s products and services. Viet Son is a trusted partner who has stood by our company for the long run.',
     },
     name: { vi: 'Mr. Hàng Vay Chi', en: 'Mr. Hang Vay Chi' },
     role: { vi: 'Tổng giám đốc', en: 'General Director' },

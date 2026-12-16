@@ -11,7 +11,7 @@
 // - The logo rows run (CSS animation) only while screen 1 is on screen. They come in once as they reach the screen:
 //   each strip slides in from the side it runs towards, its logos rise and fade in one after another.
 import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, getSmoother, holdScroll } from './gsap-setup.js';
-import { revealText, fillText, countUp } from './section2.js';
+import { revealText, fillText } from './section2.js';
 import { viewCursor } from './view-cursor.js';
 
 const AUTO = 20; // s a testimonial stays before the next (autoplay, its hairline fills meanwhile: user)
@@ -114,22 +114,31 @@ export function initSectionClients() {
   if (document.fonts?.ready) document.fonts.ready.then(run); else run();
 }
 
-// sector mix panel (ProjectMix.astro): the ring draws round clockwise once it is in view, the total counts up, the
+// sector mix panel (ProjectMix.astro): opens out sideways with the scroll; the ring draws round clockwise each time it comes into view, the total counts up, the
 // title / head / rows fade up one after another. Hover (any motion setting): a row or a ring piece dims the other sectors
 function mix(root) {
   const pm = root.querySelector('[data-pm]');
   if (!pm) return;
   const draw = pm.querySelector('[data-pm-draw]'), num = pm.querySelector('[data-pm-count]');
-  gsap.set(draw, { attr: { 'stroke-dashoffset': 1 } });
-  gsap.set(pm.querySelectorAll('[data-pm-fade]'), { autoAlpha: 0, y: 24 });
-  ScrollTrigger.create({
-    trigger: pm, start: 'top 70%', once: true,
-    onEnter: () => {
-      gsap.to(draw, { attr: { 'stroke-dashoffset': 0 }, duration: 1.8, ease: 'power3.inOut' });
-      gsap.to(pm.querySelectorAll('[data-pm-fade]'), { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.2 });
-    },
+  const fades = pm.querySelectorAll('[data-pm-fade]');
+  // (user: as primeasialeather.com's pre-footer) the panel opens out sideways as it comes up: cut in 10% each side when
+  // its top is at the screen's bottom, full width a third of a screen later; scrubbed, so scrolling back closes it again
+  gsap.fromTo(pm, { clipPath: 'inset(0% 10% round 8px)' }, {
+    clipPath: 'inset(0% 0% round 8px)', ease: 'none',
+    scrollTrigger: { trigger: pm, start: 'top bottom', end: 'top 65%', scrub: true },
   });
-  if (num) countUp(num, pm, 'top 70%');
+  // the content plays again every time the panel comes back into view (user), from above or below: it is put back to
+  // its start once the panel is wholly off screen, and plays when it is well in view
+  const to = Number(num?.dataset.count) || 0, txt = num?.firstChild, n = { v: 0 };
+  const tl = gsap.timeline({ paused: true })
+    .fromTo(draw, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 1.8, ease: 'power3.inOut' }, 0)
+    .fromTo(fades, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 }, 0.2);
+  if (txt) tl.fromTo(n, { v: 0 }, { v: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out',
+    onUpdate: () => { const v = String(Math.round(n.v)); if (txt.nodeValue !== v) txt.nodeValue = v; } }, 0);
+  const reset = () => { tl.pause(0); if (txt) txt.nodeValue = '0'; };
+  reset(); // hidden until it plays
+  ScrollTrigger.create({ trigger: pm, start: 'top 70%', end: 'bottom 30%', onEnter: () => tl.restart(), onEnterBack: () => tl.restart() });
+  ScrollTrigger.create({ trigger: pm, start: 'top bottom', end: 'bottom top', onLeave: reset, onLeaveBack: reset });
 }
 function mixHover(root) {
   const pm = root.querySelector('[data-pm]');

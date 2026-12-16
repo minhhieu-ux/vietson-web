@@ -127,7 +127,7 @@ const lines = (s: string) => s.split('\n');
   .s7-a {
     position: relative; z-index: 1; min-height: 100vh; overflow: hidden;
     background: var(--color-bg-surface); color: var(--color-text-heading);
-    padding: calc(20 * var(--u)) 0 calc(141 * var(--k)); /* sector panel as far from the top as from the sides (user), quote ends 141 above the bottom */
+    padding: 8px 0 calc(141 * var(--k)); /* sector panel 8 from the top, as from the sides (user), quote ends 141 above the bottom */
     display: flex; flex-direction: column;
   }
   /* heading (body/md) left, the counts (caption/md, 48 apart) right, on its last line */

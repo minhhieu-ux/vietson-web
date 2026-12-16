@@ -2,12 +2,12 @@
 /**
  * Project mix by sector (Figma 743:24151 "26", frame 745:24960): a dark panel at the top of the home page's last
  * section, above the clients. Ring of the listed projects by sector (from the counts, clockwise from the top; 250+ in
- * its middle) + the table: sector (colour square), the 2017 profile's share, projects. Ring and table centred, 120 apart.
+ * its middle) + the table: sector (colour square), the 2026 profile's share, projects. Ring and table centred, 120 apart.
  * Data: src/data/project-mix.ts. Motion (section-clients.js): the ring draws round once on view, the total counts up,
  * the rows fade up; hovering a row or a ring piece dims the other sectors.
  * Sizes: widths in --u, heights (and the ring) in --k, so the panel fits a short 1440 × 700 window.
  */
-import { mixRows, mixText, mixCentre } from '../../data/project-mix';
+import { mixRows, mixText, mixCentre, mixProjectsTotal } from '../../data/project-mix';
 import type { Lang } from '../../i18n';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -50,7 +50,7 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
       <h2 class="pm-title" data-pm-fade>{mixText.title[lang]}</h2>
       <table class="pm-table">
         <thead data-pm-fade>
-          <tr><th scope="col">{mixText.sector[lang]}</th><th scope="col">{mixText.profile[lang]}</th><th scope="col">{mixText.projects[lang]} ({total})</th></tr>
+          <tr><th scope="col">{mixText.sector[lang]}</th><th scope="col">{mixText.profile[lang]}</th><th scope="col">{mixText.projects[lang]} ({mixProjectsTotal})</th></tr>
         </thead>
         <tbody>
           {mixRows.map((m, i) => (
@@ -68,11 +68,11 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
 </div>
 
 <style>
-  /* panel (Figma 1820 × 981 at 1920): 20 in from the page and the rail, one fill (heading colour), corners 8 (user).
+  /* panel: 8 in from the page and the rail and 8 below the section top (user; Figma 20), one fill (heading colour), corners 8 (user).
      Ring (634) and table (657) side by side, 120 apart, centred in it; the room around them and the gap shrink with
      the window below 1920 (--u stops at 1px) */
   .pm {
-    margin: 0 calc(20 * var(--u)); padding: calc(174 * var(--k)) calc(80 / 1920 * 100vw);
+    margin: 0 8px; /* 8 from the sides and the top (user) */ padding: calc(174 * var(--k)) calc(80 / 1920 * 100vw);
     border-radius: 8px; background: var(--color-bg-heading); color: var(--color-text-inverse);
     display: grid; grid-template-columns: auto minmax(0, max(calc(657 * var(--u)), 540px)); justify-content: center; align-items: center;
     column-gap: calc(120 / 1920 * 100vw);
