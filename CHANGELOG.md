@@ -1,0 +1,20 @@
+# vietson-web
+
+## 0.2.0
+
+### Minor Changes
+
+- 3b82bca: Hero trang chủ: con trỏ vòng tròn mới (Figma 754:14383) có bóng đèn ở giữa. Bấm vào nền hero để bật/tắt đèn tháp cẩu, ở đầu trang vòng trắng chạy 10 s mỗi lượt và mỗi lượt tự đổi đèn. Bỏ nút "Tháp cẩu". Chữ và thanh tiến trình của hero chạy 7 s một dòng.
+- 3b82bca: Section khách hàng: thêm khối "Cơ cấu tỷ trọng & dự án" theo Figma 743:24151 gồm vòng tròn SVG theo số dự án, 250+ ở giữa và bảng lĩnh vực / tỷ lệ / số dự án. Có hiệu ứng vẽ vòng, đếm số, rê chuột để làm mờ các lĩnh vực khác. Logo trang chuyển trắng khi khối tối nằm dưới.
+- 3b82bca: Cảnh 3D: thêm liên kết bản mã và bulông ở khung thép, bulông bắt dần vào dầm cuối. Dầm treo trên dây dao động nhẹ. Lưới mặt đất có vệt sáng chạy (rẽ 90° ở giao điểm), hiện dần theo camera.
+- 3b82bca: Testimonials tự chuyển sau mỗi 20 s, đường kẻ trên tên người ký là thanh thời gian chạy dần. Rê chuột vào trích dẫn hoặc tên cũng hiện con trỏ "Xem thư", bấm để mở thư. Tăng khoảng cách trên và dưới hàng logo khách hàng lên 1,5 lần.
+
+### Patch Changes
+
+- 3b82bca: Footer theo Figma 720:19411. Thanh dưới cùng canh theo các cột, có nút lên đầu trang (vẽ lại khi hover), "Điều khoản & Điều kiện", "Quyền riêng tư", ORYON có gạch chân chạy. Badge Bộ Công Thương nền trong suốt, không có link. Địa chỉ nằm 1 dòng. Logo lớn không còn là link. Lớp phủ nhạt hơn. Vệt sáng trên đường kẻ màu trắng, thỉnh thoảng xanh lá, chạy chậm hơn, tối đa 3 vệt cùng lúc.
+- 3b82bca: Cuối trang chủ: chữ "Cùng dựng công trình tiếp theo của bạn." chỉ hiện khi section phủ kín màn hình, trang dừng lại đến khi chữ hiện xong. Khi footer trượt lên, lưới phối cảnh lùi sâu vào trong rồi mới đi lên, không còn khoảng hở.
+- 3b82bca: Preloader 3D: cảnh mở đầu ép phẳng phối cảnh (camera lùi xa, góc nhìn hẹp) để ngôi nhà nhìn thẳng và cân với màn hình, sau đó trở về góc nhìn thường khi vào hero.
+- 3b82bca: Sửa sau khi rà soát code. Popup thư luôn mở đúng khách hàng đang hiển thị, kể cả khi bấm trong lúc đang chuyển. Testimonials tạm dừng tự chuyển khi rê chuột hoặc dùng bàn phím trong phần trích dẫn. Trình đọc màn hình chỉ đọc tiêu đề hero đang hiển thị. Bảng biểu đồ giữ các ô thẳng hàng khi tên lĩnh vực xuống dòng.
+- 3b82bca: Mượt hơn khi cuộn: bỏ hai selector :has() bao cả trang (thay bằng class has-scene trên body), số đếm cập nhật tại chỗ thay vì tạo text node mới mỗi frame, con trỏ hero chỉ hit-test khi hero còn trên màn hình.
+- 3b82bca: Section dự án nổi bật: bỏ khấc ở hộp thông tin và bậc khoét ở ảnh cuối, cạnh dưới giờ thẳng. Nút đóng popup chi tiết dự án có cỡ giống popup thư.
+- 3b82bca: Chỉnh bố cục theo Figma: card dịch vụ (ảnh 3:2, khoảng cách 32), section 4 gộp hai câu và hiện từng chữ, video có parallax, khoảng cách dọc theo màn hình. Menu, rail và popup co theo kích thước màn hình, cỡ chữ tối thiểu 13px.
