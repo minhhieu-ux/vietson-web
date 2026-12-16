@@ -13,6 +13,7 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false }, // vi at /, en at /en/
   },
   build: { inlineStylesheets: 'auto' },
+  devToolbar: { enabled: false }, // the dev-only Astro toolbar at the bottom of the page (user: hide it)
   vite: {
     // The 3D scene is proprietary: ship minified code only, no source maps, with a copyright notice.
     build: {

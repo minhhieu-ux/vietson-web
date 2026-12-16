@@ -1,0 +1,40 @@
+---
+/**
+ * Letter popup ("Thư ngỏ", Figma 729:22198 / 729:23032), one per page (slot="fixed": outside the smooth-scroll
+ * content). A click on a [data-letter-open] button (the last section's client photo) opens the scan of the letter of
+ * the testimonial on show: letter-modal.js reads it from the active [data-s7-slide] (data-letter, -w, -h).
+ * Figma: backdrop #02172a at 20% with a 10px background blur; the letter on white, 972 of 1080 high (90%), centred;
+ * the menu's close button (green square, navy X, the rail's size) against its top-right corner, outside it.
+ * Closes on the X, Escape or a click on the backdrop; the page doesn't scroll while it is open.
+ */
+import { useTranslations, type Lang } from '../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<div class="lm" id="lm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('s6.letter')} hidden>
+  <div class="lm-scrim" data-lm-close></div>
+  <div class="lm-box">
+    <img class="lm-img" alt="" decoding="async" />
+    <button class="pn-close wipe lm-close" type="button" aria-label={t('s6.letterClose')} data-lm-close>
+      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
+    </button>
+  </div>
+</div>
+
+<style>
+  .lm { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; }
+  .lm[hidden] { display: none; }
+  .lm-scrim { position: absolute; inset: 0; background: rgb(2 23 42 / .2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); cursor: pointer; }
+  /* 90% of the height (972 / 1080), the letter's own ratio (--ar, letter-modal.js), never wider than the screen
+     leaves room for the X on its right */
+  .lm-box {
+    --ar: 745 / 972;
+    position: relative; height: min(90vh, calc((100vw - 4 * var(--rail)) / (var(--ar)))); aspect-ratio: var(--ar); background: #fff;
+  }
+  .lm-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .lm:focus { outline: none; }
+  /* the menu's X (hero-ui.css .pn-close: green, navy X; hover navy fill, green X), the rail's size */
+  .lm-close { position: absolute; top: 0; left: 100%; width: var(--rail); height: var(--rail); }
+  .lm-close :global(svg) { width: calc(32 * var(--rk, var(--k))); height: calc(32 * var(--rk, var(--k))); overflow: visible; }
+</style>

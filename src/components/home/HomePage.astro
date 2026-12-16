@@ -5,18 +5,20 @@
  * (negative margin) so it starts rising once the crane has faded out.
  * Section 3 follows section 2 and pins while its cards take turns; section 4 sits under the end of section 3 and
  * is pinned while section 3 scrolls off it, a video plays and a white sheet closes in.
- * Section 5 (project photos) follows the sheet; section 6 is a placeholder. New sections go after it.
+ * Section 5 (project photos) follows the sheet; the clients / quote / closing call section ends the page.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HeroScene from './HeroScene.astro';
+import ProjectDetail from './ProjectDetail.astro';
+import VideoModal from '../VideoModal.astro';
+import LetterModal from '../LetterModal.astro';
 import FeaturedProjects from './FeaturedProjects.astro';
 import SectionIntro from './SectionIntro.astro';
 import SectionCapabilities from './SectionCapabilities.astro';
 import Section4 from './Section4.astro';
 import Section5 from './Section5.astro';
-import Section6 from './Section6.astro';
-import VideoModal from '../VideoModal.astro';
-import type { Lang } from '../../i18n';
+import SectionClients from './SectionClients.astro'; // replaced Section6 (stadium 3D, file kept)
+import { type Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -24,7 +26,9 @@ const { lang } = Astro.props;
 <BaseLayout lang={lang} preloader>
   <HeroScene slot="fixed" lang={lang} />
   <FeaturedProjects slot="fixed" lang={lang} />
-  <VideoModal slot="fixed" lang={lang} />
+  <ProjectDetail slot="fixed" lang={lang} />
+  <VideoModal slot="fixed" lang={lang} /> <!-- section 2's video thumbnail opens it -->
+  <LetterModal slot="fixed" lang={lang} /> <!-- the last section's client photo opens it -->
 
   <div class="track" id="track" aria-hidden="true"></div>
 
@@ -32,7 +36,7 @@ const { lang } = Astro.props;
   <SectionCapabilities lang={lang} />
   <Section4 lang={lang} />
   <Section5 lang={lang} />
-  <Section6 />
+  <SectionClients lang={lang} />
 </BaseLayout>
 
 <script>
@@ -41,5 +45,8 @@ const { lang } = Astro.props;
 
 <style>
   /* scroll length of the 3D story; hero-scene.js maps this element's progress to the animation */
-  .track { height: 520vh; }
+  .track { height: 520vh; pointer-events: none; }
+  /* the hero cursor (home.js, fine pointers): over the hero's background a ring by the system cursor, which says
+     "click": a click there = the V key (all four girders in: the reset) */
+  .track.has-hc { pointer-events: auto; cursor: pointer; }
 </style>

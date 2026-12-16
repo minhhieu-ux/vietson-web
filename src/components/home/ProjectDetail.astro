@@ -1,0 +1,63 @@
+---
+/**
+ * Project detail popup (Figma View detail 487:59637 in 508:63425), one per page (slot="fixed": outside the smooth-scroll
+ * content). Opened from section 5 (a click on a photo or the title, project-detail.js): a white panel, 1228 of 1920
+ * wide, full height, flush right, over a #02172A 20% backdrop with a 10px blur; it slides in like the menu (a
+ * staircase of bands from the right) while the page and the 3D scene slide left behind it. Green close button at its
+ * top right (the menu's: a rail-sized square, the 32 X scaled as in the menu), Escape or a click on the backdrop
+ * closes it; over the backdrop the frosted "Đóng" label follows the pointer (view-cursor.js).
+ * Per project (stacked, the one shown has .is-on): at the bottom, the "3D view" label (24 icon + body/md bold, 8 above)
+ * centred over the media box (20 from the sides and the bottom, 388 tall at 1920). The media is the project photo for
+ * now (a 3D model view later). The space above is empty in the design: the project's content comes there.
+ */
+import { useTranslations, type Lang } from '../../i18n';
+import { featuredProjects } from '../../data/projects';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<div class="pd-overlay" id="pd-overlay" aria-hidden="true" data-cursor={t('menu.close')}></div>
+<div class="pd" id="pd" role="dialog" aria-modal="true" aria-labelledby="pd-title" tabindex="-1" hidden>
+  <div class="pd-stack">
+    {featuredProjects.map((p, i) => (
+      <article class="pd-card" data-pd-i={i} hidden>
+        <h2 class="pd-title" id={i === 0 ? 'pd-title' : undefined}>{p.title[lang]}</h2>
+        <div class="pd-media">
+          <p class="pd-label"><img src="/assets/ui/icons/3d-rotate.svg" width="22" height="22" alt="" />{t('s5.view3d')}</p>
+          <div class="pd-frame"><img class="pd-img" src={p.thumb.src} alt={p.thumb.alt[lang]} loading="lazy" decoding="async" /></div>
+        </div>
+      </article>
+    ))}
+  </div>
+  <button class="pn-close wipe pd-close" type="button" aria-label={t('s5.close')} data-pd-close>
+    <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
+  </button>
+</div>
+
+<style>
+  /* backdrop (Figma Frame 163): #02172A (--scene-sky) at 20%, 10px background blur; over the logo and the rail */
+  .pd-overlay {
+    position: fixed; inset: 0; z-index: 9; opacity: 0; visibility: hidden;
+    background: color-mix(in srgb, var(--scene-sky) 20%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    cursor: pointer; /* a click here closes the popup */
+  }
+  .pd { --pk: min(var(--k), calc(100vw / 1920)); /* as the menu panel: the close X is sized with it (hero-ui.css .pn-close svg) */
+    position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: min(100vw, calc(1228 * var(--u))); background: var(--color-bg-surface); color: var(--color-text-heading); overflow: hidden; }
+  .pd[hidden] { display: none; }
+  .pd:focus { outline: none; }
+  .pd-stack, .pd-card { position: absolute; inset: 0; }
+  .pd-card[hidden] { display: none; }
+  /* the title isn't in the design yet (empty space above the media): kept for screen readers */
+  .pd-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  /* media block at the bottom: label 8 above the box; the box 20 from the sides and the bottom, 388 tall (× --k) */
+  .pd-media { position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pd-label { margin: 0; display: flex; align-items: center; gap: 8px; font: var(--type-body-md); letter-spacing: var(--ls-body-md); white-space: nowrap; }
+  .pd-label img { width: calc(24 * var(--k)); height: calc(24 * var(--k)); padding: calc(1.25 * var(--k)); display: block; } /* the icon's 21.5 drawing in a 24 box (Figma 3d-rotate) */
+  .pd-frame { position: relative; width: 100%; height: calc(388 * var(--k)); overflow: hidden; }
+  .pd-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; }
+  /* the menu's close button (green square, navy X; hover: navy fill, green X), at the panel's top right */
+  .pd-close { position: absolute; top: 0; right: 0; width: var(--rail); height: var(--rail); z-index: 1; }
+  /* the X at the popups' size (LetterModal .lm-close): 32 across at the rail's scale, not the whole button */
+  .pd-close svg { width: calc(32 * var(--rk, var(--k))); height: calc(32 * var(--rk, var(--k))); overflow: visible; }
+</style>

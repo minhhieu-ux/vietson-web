@@ -5,9 +5,9 @@
  * One photo per project, the project's cover everywhere it is shown (hero card, section 5, later the projects page):
  * public/assets/projects/<slug>/thumb.<jpg|webp|png|avif>, found at build time, so overwriting it (any of those
  * formats) is enough. Landscape, cropped to fill wherever it is shown.
- * TODO: the 4th project (kho-logistics) is a placeholder (name, facts, photo from the Figma mock-up); years of /02 and /03, the project links (href), the building type of /01 and /02 are still
- * placeholders (section 5 skips a fact line that is not given). The client (under the title) is required; those of /01,
- * /02 and /04 are placeholders until the real owners' names come.
+ * The 4 projects and photos (user, 2026-12-15): VNPT IDC Tân Thuận, Cổng Origami Vinhomes Grand Park, Vinschool
+ * Vinhomes Grand Park, Nhà máy Fashion Garments. TODO: years, contract scope, kind and location are placeholders
+ * (marked below) until the client confirms; the project links (href) wait for the project pages.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ interface ProjectData {
   href: L;
   year: string;
   title: L;
-  client: L;                       // the owner, under the title (section 5); every project has one
+  client: L;                       // the owner (no longer on the section 5 card, Figma 508:63425; kept for the project detail)
   contract: L;                     // contract type
   kind?: L;                        // what was built
   area?: L;                        // site area
@@ -41,49 +41,48 @@ const thumb = (slug: string, alt: Record<Lang, string>) => {
 
 const data: ProjectData[] = [
   {
-    slug: 'fashion-garments',
-    thumb: thumb('fashion-garments', { vi: 'Kho kết cấu thép với dãy cửa xuất hàng, xe tải đỗ dọc sân bãi', en: 'Steel-structure warehouse with a row of loading docks, trucks parked along the yard' }),
+    slug: 'vnpt-idc-tan-thuan',
+    thumb: thumb('vnpt-idc-tan-thuan', { vi: 'Trung tâm dữ liệu VNPT IDC Tân Thuận: khối nhà ốp đá xám với mặt kính xanh và khung đỏ ở lối vào', en: 'VNPT IDC Tan Thuan data centre: grey clad blocks with a blue glass front framed in red at the entrance' }),
     href: { vi: '#', en: '#' },
-    year: '2026',
-    title: { vi: 'Fashion Garments – Tam Thăng', en: 'Fashion Garments – Tam Thang' },
+    year: '2025', // TODO placeholder
+    title: { vi: 'Trung tâm dữ liệu VNPT IDC Tân Thuận', en: 'VNPT IDC Tan Thuan Data Centre' },
+    client: { vi: 'VNPT', en: 'VNPT' },
+    contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' }, // TODO placeholder: the real scope
+    kind: { vi: 'Trung tâm dữ liệu', en: 'Data centre' },
+    location: { vi: 'KCX Tân Thuận, TP.HCM', en: 'Tan Thuan EPZ, Ho Chi Minh City' },
+  },
+  {
+    slug: 'origami-vinhomes-grand-park',
+    thumb: thumb('origami-vinhomes-grand-park', { vi: 'Cổng Origami bằng kết cấu thép xếp nếp, chiếu sáng nhiều màu về đêm giữa các toà chung cư', en: 'The folded steel Origami gate, lit in colour at night between apartment towers' }),
+    href: { vi: '#', en: '#' },
+    year: '2024', // TODO placeholder
+    title: { vi: 'Cổng Origami Vinhomes Grand Park', en: 'Origami Gate, Vinhomes Grand Park' },
+    client: { vi: 'Vinhomes', en: 'Vinhomes' },
+    contract: { vi: 'Sản xuất & thi công kết cấu thép', en: 'Steel structure fabrication & erection' }, // TODO placeholder: the real scope
+    kind: { vi: 'Công trình kiến trúc thép', en: 'Architectural steelwork' },
+    location: { vi: 'Vinhomes Grand Park, TP. Thủ Đức', en: 'Vinhomes Grand Park, Thu Duc City' },
+  },
+  {
+    slug: 'vinschool-vinhomes-grand-park',
+    thumb: thumb('vinschool-vinhomes-grand-park', { vi: 'Trường Vinschool Vinhomes Grand Park: khối lớp học năm tầng quanh sân, đội ngũ đứng trước cổng', en: 'Vinschool Vinhomes Grand Park: five-storey classroom blocks around the yard, the team in front of the gate' }),
+    href: { vi: '#', en: '#' },
+    year: '2023', // TODO placeholder
+    title: { vi: 'Vinschool Vinhomes Grand Park', en: 'Vinschool, Vinhomes Grand Park' },
+    client: { vi: 'Vinschool', en: 'Vinschool' },
+    contract: { vi: 'Sản xuất & thi công kết cấu thép', en: 'Steel structure fabrication & erection' }, // TODO placeholder: the real scope
+    kind: { vi: 'Trường học', en: 'School' },
+    location: { vi: 'Vinhomes Grand Park, TP. Thủ Đức', en: 'Vinhomes Grand Park, Thu Duc City' },
+  },
+  {
+    slug: 'fashion-garments',
+    thumb: thumb('fashion-garments', { vi: 'Nhà máy Fashion Garments: nhà xưởng mái tôn với sảnh kính và khung thép tam giác trước lối vào', en: 'Fashion Garments factory: a metal-roofed plant with a glass lobby and a triangular steel frame at the entrance' }),
+    href: { vi: '#', en: '#' },
+    year: '2026', // TODO placeholder
+    title: { vi: 'Nhà máy Fashion Garments', en: 'Fashion Garments Factory' },
     client: { vi: 'Công ty Fashion Garments', en: 'Fashion Garments Co.' }, // TODO placeholder: the owner's real name
     contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' },
-    location: { vi: 'KCN Tam Thăng, Quảng Nam', en: 'Tam Thang IP, Quang Nam' },
-  },
-  {
-    slug: 'nam-phuong',
-    thumb: thumb('nam-phuong', { vi: 'Khung kết cấu thép nhà xưởng đang lắp dựng', en: 'Steel frame of a factory building under erection' }),
-    href: { vi: '#', en: '#' },
-    year: '2025',
-    title: { vi: 'Nhà máy dệt Nam Phương', en: 'Nam Phuong Textile Factory' },
-    client: { vi: 'Công ty Dệt Nam Phương', en: 'Nam Phuong Textile Co.' }, // TODO placeholder: the owner's real name
-    contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' },
-    area: { vi: '27 ha', en: '27 ha' },
-    location: { vi: 'KCN Việt Hương II, Bình Dương', en: 'Viet Huong II IP, Binh Duong' },
-  },
-  {
-    slug: 'behn-meyer',
-    thumb: thumb('behn-meyer', { vi: 'Kho kết cấu thép với dãy cửa xuất hàng, xe tải đỗ dọc sân bãi', en: 'Steel-structure warehouse with a row of loading docks, trucks parked along the yard' }),
-    href: { vi: '#', en: '#' },
-    year: '2025',
-    title: { vi: 'Behn Meyer Agricare', en: 'Behn Meyer Agricare' },
-    client: { vi: 'Behn Meyer Agricare Vietnam', en: 'Behn Meyer Agricare Vietnam' },
-    contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' },
-    kind: { vi: 'Nhà xưởng & Văn phòng', en: 'Factory & offices' },
-    area: { vi: '4,5 ha', en: '4.5 ha' },
-    location: { vi: 'KCN Phú Mỹ II, Bà Rịa – Vũng Tàu', en: 'Phu My II IP, Ba Ria – Vung Tau' },
-  },
-  {
-    // TODO placeholder: replace with the real 4th project (and its photo)
-    slug: 'kho-logistics',
-    thumb: thumb('kho-logistics', { vi: 'Khung kèo thép nhà kho đang lắp dựng, xe nâng người trên sàn bê tông', en: 'Steel frame of a warehouse under erection, a lift on the concrete floor' }),
-    href: { vi: '#', en: '#' },
-    year: '2024',
-    title: { vi: 'Kho logistics kết cấu thép', en: 'Steel-structure logistics warehouse' },
-    client: { vi: 'Đang cập nhật', en: 'To be confirmed' }, // TODO placeholder
-    contract: { vi: 'Cung cấp & lắp dựng kết cấu thép', en: 'Steel structure supply & erection' },
-    kind: { vi: 'Kho xưởng', en: 'Warehouse' },
-    location: { vi: 'Đang cập nhật', en: 'To be confirmed' },
+    kind: { vi: 'Nhà máy', en: 'Factory' },
+    location: { vi: 'KCN Tam Thăng, Quảng Nam', en: 'Tam Thang IP, Quang Nam' }, // TODO check: the photo's site
   },
 ];
 

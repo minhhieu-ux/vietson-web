@@ -1,0 +1,269 @@
+---
+/**
+ * Last section of the home page (Figma 715:19130, replaces the stadium section 6, still in Section6.astro, unused).
+ * Two screens:
+ * 1. White (712:18397): "our featured clients" + a row of client logos that runs on a loop (marquee, edge to edge,
+ *    under the rail; cells as section 2's, hover = their state only; they come in once on scroll), then the general director's quote on the 12-column grid.
+ *    Two logo strips, running opposite ways.
+ *    It scrolls up normally; screen 2 is held back under it (moves at 25% of the page's pace, as section 5's first photo).
+ * 2. Dark (715:18976): the closing call, centred: Heading/H1 + white "get a quote" button, over a ground grid in
+ *    perspective with lights running along its lines (as the hero's ground).
+ * Testimonials (src/data/testimonials.ts, Figma 729:23845): one at a time, ← / → switch; the photo opens the letter (LetterModal.astro).
+ * Motion: src/scripts/section-clients.js (quote fillText, slider, marquee only runs while on screen).
+ * Sizes: widths in --u (1920 = 1px), heights in --k so the white screen still fits a short 1440 × 700 window.
+ */
+import { nav } from '../../data/navigation';
+import ProjectMix from './ProjectMix.astro';
+import { testimonials } from '../../data/testimonials';
+import { useTranslations, type Lang } from '../../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const quoteHref = nav.contact.href[lang];
+
+// same logo files as section 2 (s2-about/clients); iw × ih = their size at 1920 in the Figma row
+const clients = [
+  { name: 'Vingroup', src: 'vingroup.svg', iw: 104, ih: 64 },
+  { name: 'Sabeco', src: 'sabeco.svg', iw: 80, ih: 80 },
+  { name: 'Thaco', src: 'thaco.svg', iw: 145, ih: 26 },
+  { name: 'Co.opmart', src: 'coopmart.svg', iw: 117, ih: 51 },
+  { name: 'Behn Meyer', src: 'behnmeyer.svg', iw: 156, ih: 41 },
+  { name: 'GO!', src: 'go.svg', iw: 89, ih: 45 },
+];
+const lines = (s: string) => s.split('\n');
+---
+<section class="s7" id="section-6" aria-label={t('s6.clients').replace('\n', ' ')}>
+  <div class="s7-a rail-edge" data-bg="surface" data-theme="light" data-s7-a>
+    <ProjectMix lang={lang} /><!-- sector mix (Figma 743:24151), above the clients -->
+    <div class="s7-head" data-s7-fade>
+      <h2 class="s7-title">{lines(t('s6.clients')).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <p class="s7-stats"><span>{t('s6.projects')}</span><span>{t('s6.clientCount')}</span></p>
+    </div>
+
+    <div class="s7-marquee" data-s7-marquee>
+      {[clients, [...clients.slice(3), ...clients.slice(0, 3)]].map((row, r) => (
+        <div class={`s7-strip${r ? ' s7-strip--rev' : ''}`}>
+          {[0, 1].map((copy) => (
+            <ul class="s7-row" aria-hidden={copy || r ? 'true' : undefined}>
+              {row.map((c) => (
+                <li class="s7-cell wipe">
+                  <span class="s7-logo" style={`width:${(c.iw / 300 * 100).toFixed(2)}%`}>
+                    <img src={`/assets/home/s2-about/clients/${c.src}`} width={c.iw} height={c.ih} alt={copy || r ? '' : c.name} loading="lazy" decoding="async" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <!-- testimonials (Figma 729:23845): one at a time, ← / → switch (section-clients.js); a click on the photo opens
+         that client's letter (LetterModal.astro) -->
+    <figure class="s7-quote" data-s7-quote>
+      <button class="s7-photo" type="button" data-s7-photo data-letter-open aria-label={`${t('s6.letterOf')} ${testimonials[0].company[lang]}`}
+        data-label={t('s6.letterOf')} data-cursor={t('s6.letter')}>
+        <span class="s7-photo-in">
+          {testimonials.map((q, i) => (
+            <img class={`s7-pic${i ? '' : ' is-on'}`} src={q.photo} width="640" height="775" alt={i ? '' : `${q.name[lang]}, ${q.role[lang]}, ${q.company[lang]}`} data-alt={`${q.name[lang]}, ${q.role[lang]}, ${q.company[lang]}`} loading="lazy" decoding="async" data-s7-pic />
+          ))}
+        </span>
+      </button>
+      <div class="s7-say">
+        <div class="s7-stack s7-open" data-letter-open data-s7-letter>
+          {testimonials.map((q, i) => (
+            <div class={`s7-slide${i ? '' : ' is-on'}`} data-s7-slide aria-hidden={i ? 'true' : undefined}
+              data-company={q.company[lang]} data-letter={q.letter.src} data-letter-w={q.letter.w} data-letter-h={q.letter.h}>
+              <p class="s7-tag" data-s7-fade={i ? undefined : ''}>
+                <img src="/assets/home/s6-clients/quote.svg" width="33" height="24" alt="" />
+                <span>{q.company[lang]}</span>
+              </p>
+              <blockquote class="s7-text" data-s7-fill><p>{q.quote[lang]}</p></blockquote>
+            </div>
+          ))}
+        </div>
+        <div class="s7-bar" data-s7-fade>
+          <!-- the hairline is the autoplay's timer: its dark fill runs across in 20 s, then the next testimonial (section-clients.js) -->
+          <span class="s7-rule" aria-hidden="true"><span class="s7-rule-fill" data-s7-rule></span></span>
+          <div class="s7-stack s7-open" data-letter-open data-s7-letter>
+            {testimonials.map((q, i) => (
+              <div class={`s7-who${i ? '' : ' is-on'}`} data-s7-who aria-hidden={i ? 'true' : undefined}>
+                <span class="s7-name">{q.name[lang]}</span>
+                <span class="s7-role">{q.role[lang]}</span>
+              </div>
+            ))}
+          </div>
+          <div class="s7-nav">
+            <button class="s7-arr" type="button" data-s7-prev aria-label={t('s6.prev')}>
+              <svg viewBox="0 0 31 20" width="31" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M31 10H3M3 10C7.97 10 11 6.31 12 .5M3 10c4.97 0 8 3.69 9 9.5"/></svg>
+            </button>
+            <button class="s7-arr" type="button" data-s7-next aria-label={t('s6.next')}>
+              <svg viewBox="0 0 31 20" width="31" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 10h28m0 0c-4.97 0-8-3.69-9-9.5M28 10c-4.97 0-8 3.69-9 9.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="s7-b" data-bg="sky" data-s7-b>
+   <div class="s7-in" data-s7-in>
+    <div class="s7-grid" aria-hidden="true"><canvas data-s7-streaks></canvas></div>
+    <div class="s7-cta" data-s7-cta>
+      <h2 class="s7-cta-title" data-s7-cta-title>{lines(t('s6.cta')).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <a class="btn wipe s7-btn" href={quoteHref} data-s7-cta-btn>
+        <span>{t('s6.quoteBtn')}</span>
+        <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+      </a>
+    </div>
+   </div>
+  </div>
+</section>
+
+<style>
+  .s7 { position: relative; z-index: 1; margin-top: -2px; } /* 2px over section 5's last photo: no sub-pixel seam under its step */
+
+  /* ---------- screen 1: clients + quote (white), scrolls up normally over screen 2 ---------- */
+  .s7-a {
+    position: relative; z-index: 1; min-height: 100vh; overflow: hidden;
+    background: var(--color-bg-surface); color: var(--color-text-heading);
+    padding: calc(20 * var(--u)) 0 calc(141 * var(--k)); /* sector panel as far from the top as from the sides (user), quote ends 141 above the bottom */
+    display: flex; flex-direction: column;
+  }
+  /* heading (body/md) left, the counts (caption/md, 48 apart) right, on its last line */
+  .s7-head {
+    margin: calc(180 * var(--k)) var(--pad-r) calc(20 * var(--k)) var(--pad); /* 180 under the sector panel (user: 120 × 1.5) */
+    display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gut);
+  }
+  .s7-title { margin: 0; font: var(--type-body-md); letter-spacing: var(--ls-body-md); }
+  .s7-stats {
+    margin: 0; display: flex; gap: calc(48 * var(--u));
+    font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap;
+  }
+
+  /* logo row: two copies side by side, the strip slides one copy's width and starts over (hover: the cell's state only) */
+  /* two strips, running opposite ways (the second one in a shifted order) */
+  .s7-marquee { display: flex; flex-direction: column; }
+  .s7-strip { display: flex; width: max-content; }
+  .s7-strip + .s7-strip { margin-top: -1px; } /* shared hairline */
+  .s7-strip--rev .s7-row { animation-direction: reverse; }
+  .s7-row { display: flex; margin: 0; padding: 0 0 0 1px; list-style: none; flex: none; animation: s7-run 36s linear infinite paused; }
+  .s7-marquee.is-on .s7-row { animation-play-state: running; }
+  :global(html.lm-open) .s7-marquee.is-on .s7-row { animation-play-state: paused; } /* the letter popup is open (letter-modal.js) */
+  @keyframes s7-run { to { transform: translateX(-100%); } }
+  /* cells as section 2's (Figma 300 × 154 at 1920, scaled with the width), logo width as a share of the cell */
+  .s7-cell {
+    --wipe: var(--color-bg-primary); --cx: 0%; --cy: 0%;
+    position: relative; flex: none; display: grid; place-items: center;
+    width: 15.625vw; aspect-ratio: 300 / 154; margin-left: -1px;
+    border: 1px solid var(--color-border-default); transition: border-color .5s var(--ease-out), --cx .5s var(--ease-out), --cy .5s var(--ease-out);
+    clip-path: polygon(0 0, calc(100% - var(--cx)) 0, calc(100% - var(--cx)) var(--cy), 100% var(--cy), 100% 100%, 0 100%);
+  }
+  .s7-logo { position: relative; display: block; }
+  .s7-logo img { display: block; width: 100%; height: auto; transition: filter .5s var(--ease-out); }
+  /* hover (as section 2, Figma 368:2511): primary fill wipes in, notch cut out of the top-right corner, logo white */
+  .s7-cell:hover { z-index: 1; --cx: 9.4%; --cy: 42.4%; border-color: var(--color-border-primary); }
+  .s7-cell:hover .s7-logo img { filter: brightness(0) invert(1); }
+  @property --cx { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+  @property --cy { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+
+  /* testimonials on the 12-column grid (Figma 729:23845): photo columns 2–3 (289 × 350 frame), text columns 5–10 */
+  .s7-quote {
+    /* gap above: Figma 190 at 1920 (36 + a logo row's height, 15.625vw × 154 / 300 = 8.0208vw), now × 1.5 (user) */
+    margin: auto 0 0; padding: calc(1.5 * (36 * var(--k) + 8.0208vw)) var(--pad-r) 0 var(--pad); /* × 1.5 (user); main already stops at the rail */
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); align-items: start;
+  }
+  /* photo: exactly 2 grid columns, a button (opens the letter). Hover (section-clients.js, fine pointers): the frame
+     grows and is drawn towards the cursor, the photo zooms 5% and sways with the cursor's movement */
+  .s7-photo {
+    grid-column: 2 / span 2; position: relative; overflow: hidden; aspect-ratio: 289 / 350; will-change: transform;
+    display: block; width: 100%; padding: 0; border: 0; background: #e5e7f4; cursor: pointer;
+  }
+  .s7-photo:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: 4px; }
+  .s7-photo-in { position: absolute; inset: 0; display: block; will-change: transform; }
+  /* the clients' photos stacked; the next one is uncovered from the bottom (clip-path, section-clients.js) */
+  .s7-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; visibility: hidden; }
+  .s7-pic.is-on { visibility: visible; }
+  /* the quote and the name open the letter too (as the photo; its cursor tag), the arrows keep their own */
+  .s7-open { cursor: pointer; }
+  .s7-say { grid-column: 5 / span 6; display: flex; flex-direction: column; gap: calc(32 * var(--k)); }
+  /* the testimonials stacked in one cell: as tall as the longest, so the bar under them stays put */
+  .s7-stack { display: grid; }
+  .s7-stack > * { grid-area: 1 / 1; }
+  .s7-slide, .s7-who { visibility: hidden; }
+  .s7-slide.is-on, .s7-who.is-on { visibility: visible; }
+  .s7-slide { display: flex; flex-direction: column; gap: calc(32 * var(--k)); }
+  .s7-tag {
+    margin: 0; display: flex; align-items: flex-end; gap: calc(16 * var(--u));
+    font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase;
+  }
+  .s7-tag img { width: max(22px, calc(33 * var(--u))); height: auto; display: block; flex: none; }
+  .s7-tag span { line-height: 1; }
+  .s7-text { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  .s7-text p { margin: 0; }
+  /* the testimonials' text split into masked lines + words (section-clients.js SPLIT): the words rise out of / into
+     their line's mask one by one when the testimonial changes. The mask reaches a little above and below the line
+     (padding, given back by negative margins) so the Vietnamese stacked accents and the descenders aren't clipped.
+     Siblings' margins collapse (the larger wins, not the sum): each line gives the whole .3em back below it, the
+     first one its top .18em above, the last one only its bottom .12em */
+  .s7-quote :global(.s7-line-mask) { display: block; padding: .18em 0 .12em; margin: 0 0 -.3em; }
+  .s7-quote :global(.s7-line-mask:first-child) { margin-top: -.18em; }
+  .s7-quote :global(.s7-line-mask:last-child) { margin-bottom: -.12em; }
+  .s7-quote :global(.s7-line) { display: block; }
+  .s7-quote :global(.s7-w) { display: inline-block; }
+  /* hairline, then the signatory left and the arrows right */
+  .s7-bar {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--gut);
+    padding-top: calc(24 * var(--k));
+  }
+  /* the hairline, as section 3's: a 20% track, its dark fill runs in from the left (here by time: the autoplay, 20 s a
+     testimonial, section-clients.js); full when the autoplay is off (reduced motion) */
+  .s7-rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); overflow: hidden; }
+  .s7-rule-fill { display: block; height: 100%; background: var(--color-border-strong); transform-origin: 0 50%; transform: scaleX(var(--s7-rule, 1)); }
+  .s7-who { display: flex; flex-direction: column; gap: 10px; }
+  .s7-name { font: var(--type-body-md); letter-spacing: var(--ls-body-md); }
+  .s7-role { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; }
+  .s7-nav { display: flex; gap: 8px; flex: none; }
+  /* 48 squares, the 31 × 20 arrow centred; hover: primary, and the button is drawn towards the cursor (magnet(),
+     section-clients.js) */
+  .s7-arr {
+    width: max(40px, calc(48 * var(--k))); aspect-ratio: 1; display: grid; place-items: center;
+    padding: 0; border: 0; background: none; color: var(--color-text-heading); cursor: pointer;
+    transition: color .4s var(--ease-out);
+  }
+  .s7-arr svg { width: max(24px, calc(31 * var(--k))); height: auto; overflow: visible; pointer-events: none; }
+  .s7-arr:is(:hover, :focus-visible) { color: var(--color-bg-primary); }
+  .s7-arr:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: -2px; }
+
+  /* ---------- screen 2: closing call (dark), held back under screen 1 as it scrolls away (section-clients.js) ---------- */
+  .s7-b { position: relative; z-index: 0; height: 100vh; }
+  /* moved, not .s7-b itself (its box stays the scroll triggers' measure) */
+  .s7-in {
+    position: absolute; inset: 0; /* not clipped: the ground slides below this box, under the footer (section-clients.js) */
+    background: var(--scene-sky); color: var(--color-text-inverse);
+    display: flex; align-items: center; justify-content: center; padding-right: var(--rail);
+  }
+  /* the ground grid in perspective (the hero's colours: #2a4a70), lights running along its lines: drawn on a canvas
+     (section-clients.js) */
+  .s7-grid { position: absolute; inset: 0; pointer-events: none; }
+  .s7-grid canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .s7-cta { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(40 * var(--k)); width: calc(985 * var(--u)); }
+  .s7-cta-title { margin: 0; text-align: center; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; }
+  .s7-cta-title :global(.fx-line) { margin-inline: auto; } /* revealText's lines are fit-content: keep them centred */
+  /* default: surface fill, ink text; hover: primary fill wipes in (.wipe), inverse text, primary stroke */
+  .s7-btn {
+    --wipe: var(--color-bg-primary); --wipe-ink: var(--color-text-inverse);
+    background: var(--color-bg-surface); border-color: var(--color-bg-surface); color: var(--color-text-heading);
+  }
+  .s7-btn:is(:hover, :focus-visible) { color: var(--color-text-inverse); border-color: var(--color-border-primary); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .s7-row { animation: none; }
+  }
+  /* the footer after this section is see-through: the ground (held at the page bottom) is its background */
+  @media (prefers-reduced-motion: no-preference) {
+    /* (its lower part stays solid: the lifted ground ends a little above the footer's table, section-clients.js) */
+    :global(.has-scene .ft) { background: linear-gradient(to bottom, transparent 50%, var(--scene-sky) 62%); }
+    /* the shade over the ground (logo band) and the solid table under it: Footer.astro */
+  }
+</style>

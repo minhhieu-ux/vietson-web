@@ -2,16 +2,17 @@
 /**
  * Section 3 · Dịch vụ (Figma 426:36255 / 426:36782 / 439:38384, 12-column grid of 450:48495; card 450:47549).
  * Head (1820 wide, stops 20 short of the rail): tag + ↙ on the left, heading (H1) in columns 8–12; 48 below + hairline.
- * Card, Default: 4:3 photo (6 columns, 902 × 677 at 1920, as wide as section 2's client grid: --media-w) on the left,
+ * Card, Default: 3:2 photo (6 columns, 902 × 600 at 1920, Figma 426:36719; as wide as section 2's client grid: --media-w) on the left,
  * text column (columns 8–12, 749) on the right: name (H3) and description
- * (body/md, 404) at the top, number (Display, 20%) and button at the bottom; 48 below + hairline (none on the last).
+ * (body/md, 404) at the top, number (Display, 20%) and button at the bottom; 32 below + hairline (none on the last),
+ * cards 32 apart (Figma 523:64081).
  * Card, Scale (a folded bar): photo 323 / 436 / 549 wide at 1920, clipped to the bar; name and
- * button centred in one row (60 tall, or the name's 2 lines); 48 + hairline below.
+ * button centred in one row (60 tall, or the name's 2 lines); 32 + hairline below.
  * Scrolling stacks the cards (section3.js): each one sticks under the bars above it and folds into its bar while the
  * next one comes up, its photo shrinking as it goes. The markup / CSS is the "all open" layout (Figma "Section 3 -
  * full"), which is what reduced motion and narrow screens show; section3.js draws the folding with transforms only.
  * Each photo drifts inside its box as the card moves (parallax, section3.js).
- * Hover: the photo (or the button) shows a canvas notch on the photo; the card links to the service (hand cursor).
+ * Hover: the photo (or the button) cuts a notch out of the photo; the card links to the service (hand cursor).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,16 +23,17 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const descs = [t('s3.desc1'), t('s3.desc2'), t('s3.desc3'), t('s3.desc4')];
 const names = [t('s3.name1'), t('s3.name2'), t('s3.name3'), t('s3.name4')]; // line breaks intended (\n)
-// photo of card n: public/assets/home/s3-services/0n.jpg (overwrite the file to change it). It is the thumbnail of the
-// card's video, public/assets/home/s3-services/0n.mp4, played in the popup (VideoModal) from the play button; until a
-// card has its own clip it plays section 4's (if that exists), and with no clip at all the button is left out
+// media of card n: public/assets/home/s3-services/0n.webp (photo; 0n.jpg also works) and, optional, 0n.mp4 (a muted loop
+// played in the frame itself, the photo as its poster; overwrite the files to change them). With no mp4 the card shows
+// the photo. Current photos: 0n.webp, 2720 × 1530 (16:9), no clips (2026-12-15).
+// section3.js plays the clip only while its frame is over 85% of its open size (and on screen)
 const has = (url: string) => fs.existsSync(path.join(process.cwd(), 'public', url));
-const FALLBACK_VIDEO = '/assets/home/s4-video/video.mp4';
 const cards = menuServices.map((s, i) => {
   const n = String(i + 1).padStart(2, '0'), own = `/assets/home/s3-services/${n}.mp4`;
+  const img = ['webp', 'jpg'].map((ext) => `/assets/home/s3-services/${n}.${ext}`).find(has) ?? `/assets/home/s3-services/${n}.webp`;
   return {
-    lines: (names[i] || s.label[lang].join(' ')).split('\n'), href: s.href[lang], desc: descs[i], img: `/assets/home/s3-services/${n}.jpg`,
-    video: has(own) ? own : has(FALLBACK_VIDEO) ? FALLBACK_VIDEO : '',
+    lines: (names[i] || s.label[lang].join(' ')).split('\n'), href: s.href[lang], desc: descs[i], img,
+    video: has(own) ? own : '',
   };
 });
 ---
@@ -57,23 +59,16 @@ const cards = menuServices.map((s, i) => {
             <!-- s3-clip / s3-in: the card's cut-off bottom edge as a transform mask (section3.js) -->
             <div class="s3-clip"><div class="s3-in">
               <div class="s3-media">
-                <!-- s3-frame: the photo and its play button, scaled together as the card folds (section3.js) -->
+                <!-- s3-frame: the media, scaled as the card folds (section3.js) -->
                 <div class="s3-frame">
                   <!-- the photo is its own (duplicate) link so it can take the hover above the card's link layer -->
                   <a class="s3-img" href={c.href} tabindex="-1" aria-hidden="true">
-                    <img src={c.img} width="1024" height="1024" alt="" loading="lazy" decoding="async" />
-                    <span class="s3-notch"><i></i></span>
-                    <!-- folded card: the notch moves to the top-left (the bottom of the photo is hidden under the bar's edge) -->
-                    <span class="s3-notch s3-notch-tl"><i></i></span>
+                    <!-- s3-pic: photo + clip, one parallax layer (section3.js) -->
+                    <span class="s3-pic">
+                      <img src={c.img} width="2720" height="1530" alt="" loading="lazy" decoding="async" />
+                      {c.video && <video class="s3-vid" src={c.video} poster={c.img} muted loop playsinline preload="none" aria-hidden="true"></video>}
+                    </span>
                   </a>
-                  <!-- play (Figma Play 488:59916): 80 white square, blue ▶ (22); hover: the blue wipes in as on the
-                       menu buttons, a 9 × 21 notch opens at the bottom right (the photo shows through it) and the ▶
-                       turns white. Opens the card's video in the popup (video-modal.js) -->
-                  {c.video && (
-                    <button class="s3-play wipe" type="button" data-video={c.video} data-poster={c.img} aria-label={`${t('video.play')}: ${c.lines.join(' ')}`}>
-                      <span class="s3-play-tri" aria-hidden="true"></span>
-                    </button>
-                  )}
                 </div>
               </div>
               <div class="s3-body">
@@ -106,13 +101,16 @@ const cards = menuServices.map((s, i) => {
   .s3 { position: relative; z-index: 1; background: var(--color-bg-canvas); color: var(--color-text-heading); font-family: var(--font-body); }
   .s3 p, .s3 h2, .s3 h3, .s3 ul { margin: 0; }
   .s3 ul { list-style: none; padding: 0; }
+  /* vertical spaces of the stack (gaps, the cards' bottom padding): × the screen against the Figma frame 1920 × 1080
+     (width or height, whichever is smaller): exact at 1920 × 1080, smaller on a small or short desktop, larger above */
+  .s3 { --sk: min(calc(100vw / 1920), calc(100vh / 1080)); }
   /* grid margins: 20 left, 20 to the rail (1820 at 1920) */
   /* top: more room than Figma's 48 so the heading has room (and time on screen) below section 2's stepped edge */
   .s3-inner { padding: calc(350 * var(--k)) var(--pad-r) var(--pad) var(--pad); } /* top: 350 below the stepped edge (room to see the heading); bottom: into section 4 */
-  .s3-track { display: flex; flex-direction: column; gap: 48px; }
+  .s3-track { display: flex; flex-direction: column; gap: calc(48 * var(--sk)); } /* --sk: 48 at 1920 × 1080 */
 
   /* head (426:36082): tag + ↙ on the left, heading over the text column; 48 below, then a hairline */
-  .s3-head { position: relative; display: flex; justify-content: space-between; align-items: stretch; gap: 24px; padding-bottom: 49px; }
+  .s3-head { position: relative; display: flex; justify-content: space-between; align-items: stretch; gap: 24px; padding-bottom: calc(48 * var(--sk) + 1px); }
   .s3-tag { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
   /* caption/lg/bold, as section 2 (the Figma layer has no text style yet) */
   .s3-mono { font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; }
@@ -136,13 +134,15 @@ const cards = menuServices.map((s, i) => {
     font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; /* Heading/H1 */
   }
 
-  /* cards (426:36719), 48 apart; each: content, 48 + 1 below with the hairline at the bottom; the last ends flush */
-  .s3-list { display: flex; flex-direction: column; gap: 48px; }
+  /* cards (426:36719, group 523:63988), 32 apart; each: content, 32 + 1 below with the hairline at the bottom (open:
+     600 photo + 33 = 633, folded: 60 row + 33 = 93, or 103 with a 2-line name, at 1920); the last ends flush.
+     × --sk */
+  .s3-list { display: flex; flex-direction: column; gap: calc(32 * var(--sk)); }
   .s3-card { position: relative; }
   /* the mask for the card's cut-off bottom edge (section3.js moves .s3-clip up and .s3-in back down by the same amount);
      the moved-up mask box itself must not take the pointer over the card above it, only what shows through does */
   .s3-clip { position: relative; overflow: hidden; pointer-events: none; }
-  .s3-in { pointer-events: auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 49px; }
+  .s3-in { pointer-events: auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: calc(32 * var(--sk) + 1px); } /* 32 + the hairline (--sk) */
   .s3-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--color-border-strong); transform-origin: 0 50%; } /* draws in from the left (section3.js) */
   /* card divider (pattern of lamalama.com): a light track with a dark fill that runs in from the left as the card above
      it folds (section3.js, wide stack); full where nothing folds (narrow screens, reduced motion) */
@@ -154,40 +154,28 @@ const cards = menuServices.map((s, i) => {
      to the cap height) would be cut off at its flush bottom edge */
   .s3-card:last-child .s3-clip { overflow: visible; }
   .s3-card:last-child .s3-line { display: none; }
-  /* photo: --media-w wide (6 columns, 902 × 677 at 1920, = section 2's client grid), 4:3; the picture is 164% of the box
+  /* photo: --media-w wide (6 columns, 902 × 600 at 1920, = section 2's client grid), 3:2 (Figma 426:36719); the picture is 164% of the box
      tall, centred (Figma inset -32.13%). Folded it scales down from its top-left to 323 / 436 / 549 (section3.js) */
-  .s3-media { flex: none; width: var(--media-w); }
+  .s3-media { flex: none; width: var(--s3-media-w, var(--media-w)); } /* --s3-media-w: smaller on a short screen (section3.js), so the open card fits under the folded bars */
   .s3-frame { position: relative; z-index: 2; transform-origin: 0 0; }
-  .s3-img { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; }
-  /* play button (Figma Play 488:59916): 80 square, centred on the photo; hover cross-fades to the blue notched state.
-     Hidden once the card has folded into its bar (the photo's middle is under the bar's edge then) */
-  .s3-play {
-    --wipe: var(--color-bg-primary); --wipe-ink: var(--color-bg-surface); --pnx: 0px; --pny: 0px;
-    position: absolute; left: 50%; top: 50%; width: calc(80 * var(--u)); height: calc(80 * var(--u)); translate: -50% -50%;
-    display: grid; place-items: center; padding: 0; border: 0; background: var(--color-bg-surface); color: var(--color-bg-primary); cursor: pointer;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pny)), calc(100% - var(--pnx)) calc(100% - var(--pny)), calc(100% - var(--pnx)) 100%, 0 100%);
-    transition: color .6s var(--ease-out), --pnx .5s var(--ease-out), --pny .5s var(--ease-out), opacity .3s var(--ease-out), visibility .3s;
+  .s3-img { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 3 / 2; }
+  .s3-pic { position: absolute; left: 0; top: 50%; width: 100%; height: 164.26%; transform: translateY(-50%); }
+  .s3-pic > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  /* hover on the photo or the button: a notch cut out of the photo (clip-path, see-through to the canvas: no edge of
+     the photo can show around it, as a canvas-coloured cover let it on sub-pixel positions). Open card: at the bottom
+     right, 4.69% × 46.25% of the photo (--nb 0 → 1). Folded (section3.js sets .is-folded): at the top-left instead,
+     7.43% of the photo wide (24 / 32 / 41 at 1920, so it fits each photo) and half the visible bar tall (--nh, in the
+     scaled photo's own px, section3.js), so it never reaches the divider (--nt 0 → 1). The hover is read on the frame,
+     not the clipped photo, so the cut never takes the pointer away from it */
+  @property --nb { syntax: '<number>'; inherits: false; initial-value: 0; }
+  @property --nt { syntax: '<number>'; inherits: false; initial-value: 0; }
+  .s3-img {
+    transition: --nb .5s var(--ease-out), --nt .5s var(--ease-out);
+    clip-path: polygon(calc(7.43% * var(--nt)) 0, 100% 0, 100% calc(100% - 46.25% * var(--nb)), calc(100% - 4.69% * var(--nb)) calc(100% - 46.25% * var(--nb)),
+      calc(100% - 4.69% * var(--nb)) 100%, 0 100%, 0 calc(var(--nh, 0px) * var(--nt)), calc(7.43% * var(--nt)) calc(var(--nh, 0px) * var(--nt)));
   }
-  .s3-play:is(:hover, :focus-visible) { --pnx: calc(9 * var(--u)); --pny: calc(21 * var(--u)); color: var(--wipe-ink); }
-  /* the ▶: Figma's asset as a mask, filled with the text colour (blue → white with the wipe) */
-  .s3-play-tri {
-    width: calc(22 * var(--u)); aspect-ratio: 1; background: currentColor;
-    -webkit-mask: url(/assets/ui/icons/play.svg) center / contain no-repeat; mask: url(/assets/ui/icons/play.svg) center / contain no-repeat;
-  }
-  @property --pnx { syntax: '<length>'; inherits: false; initial-value: 0px; }
-  @property --pny { syntax: '<length>'; inherits: false; initial-value: 0px; }
-  .s3-card.is-folded .s3-play { opacity: 0; visibility: hidden; }
-  .s3-img img { position: absolute; left: 0; top: 50%; width: 100%; height: 164.26%; max-width: none; object-fit: cover; transform: translateY(-50%); }
-  /* hover on the photo or the button: a canvas notch at the photo's bottom right (4.69% × 46.25% of the photo) */
-  .s3-notch { position: absolute; right: -1px; bottom: -1px; width: calc(4.69% + 1px); height: calc(46.25% + 1px); pointer-events: none; }
-  .s3-notch i { position: absolute; inset: 0; background: var(--color-bg-canvas); scale: 0; transform-origin: 100% 100%; transition: scale .5s var(--ease-out); }
-  .s3-img:hover .s3-notch i, .s3-card:has(.s3-btn:hover) .s3-notch i { scale: 1; }
-  /* folded (section3.js sets .is-folded): the notch sits at the top-left instead, 7.43% of the photo wide (24 / 32 / 41
-     at 1920, so it fits each photo) and half the visible bar tall (--nh, in the scaled photo's own px), so it never
-     reaches the divider */
-  .s3-notch-tl { right: auto; bottom: auto; left: -1px; top: -1px; width: calc(7.43% + 1px); height: var(--nh, 0px); }
-  .s3-notch-tl i { transform-origin: 0 0; }
-  .s3-card:not(.is-folded) .s3-notch-tl, .s3-card.is-folded .s3-notch:not(.s3-notch-tl) { display: none; }
+  .s3-card:not(.is-folded) :is(.s3-frame:hover, .s3-frame:has(:focus-visible)) .s3-img, .s3-card:not(.is-folded):has(.s3-btn:hover) .s3-img { --nb: 1; }
+  .s3-card.is-folded .s3-frame:hover .s3-img, .s3-card.is-folded:has(.s3-btn:hover) .s3-img { --nt: 1; }
 
   /* text column (columns 8–12, 749 at 1920), as tall as the photo: name + description on top, number + button at the bottom */
   .s3-body { flex: none; width: var(--span5); align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
@@ -201,7 +189,7 @@ const cards = menuServices.map((s, i) => {
   .s3-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .s3-link:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: 4px; }
   .s3-desc { width: 21.04vw; } /* 404 at 1920 */
-  .s3-desc p { font: var(--type-body-md); letter-spacing: var(--ls-body-md); } /* body/md 20/130 */
+  .s3-desc p { font: var(--type-body-md); letter-spacing: var(--ls-body-md); white-space: pre-line; } /* \n in the text = the design's line break */ /* body/md 20/130 */
   .s3-foot { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
   /* Display at 20%, trimmed to the cap height (Figma text-box trim: 112 tall at 160) */
   .s3-num { font: var(--type-display); letter-spacing: var(--ls-display); text-transform: uppercase; opacity: .2; text-box: trim-both cap alphabetic; white-space: nowrap; }

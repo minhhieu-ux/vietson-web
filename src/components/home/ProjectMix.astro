@@ -1,0 +1,115 @@
+---
+/**
+ * Project mix by sector (Figma 743:24151 "26", frame 745:24960): a dark panel at the top of the home page's last
+ * section, above the clients. Ring of the listed projects by sector (from the counts, clockwise from the top; 250+ in
+ * its middle) + the table: sector (colour square), the 2017 profile's share, projects. Ring and table centred, 120 apart.
+ * Data: src/data/project-mix.ts. Motion (section-clients.js): the ring draws round once on view, the total counts up,
+ * the rows fade up; hovering a row or a ring piece dims the other sectors.
+ * Sizes: widths in --u, heights (and the ring) in --k, so the panel fits a short 1440 × 700 window.
+ */
+import { mixRows, mixText, mixCentre } from '../../data/project-mix';
+import type { Lang } from '../../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+
+// ring in a 634 box (Figma: outer r 317, inner 228); a 4-unit gap between the pieces, measured on the mid circle
+const R = 317, r = 228, C = 317, GAP = 4 / ((R + r) / 2);
+const total = mixRows.reduce((s, m) => s + m.count, 0);
+const pt = (rad: number, a: number) => `${(C + rad * Math.sin(a)).toFixed(2)} ${(C - rad * Math.cos(a)).toFixed(2)}`;
+let a0 = 0;
+const segs = mixRows.map((m) => {
+  const a1 = a0 + (m.count / total) * 2 * Math.PI;
+  const s = a0 + GAP / 2, e = a1 - GAP / 2, big = e - s > Math.PI ? 1 : 0;
+  a0 = a1;
+  return `M${pt(R, s)}A${R} ${R} 0 ${big} 1 ${pt(R, e)}L${pt(r, e)}A${r} ${r} 0 ${big} 0 ${pt(r, s)}Z`;
+});
+const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
+---
+<div class="pm" data-pm>
+    <figure class="pm-ring">
+      <svg viewBox="0 0 634 634" aria-hidden="true">
+        <defs>
+          <mask id="pm-draw" maskUnits="userSpaceOnUse" x="0" y="0" width="634" height="634">
+            <circle data-pm-draw cx="317" cy="317" r="272.5" fill="none" stroke="#fff" stroke-width="110" pathLength="1"
+              stroke-dasharray="1 1" transform="rotate(-90 317 317)" />
+          </mask>
+        </defs>
+        <g mask="url(#pm-draw)">
+          {segs.map((d, i) => (
+            <path class="pm-seg" data-pm-i={i} d={d} style={`fill:${mixRows[i].color}`} />
+          ))}
+        </g>
+      </svg>
+      <figcaption class="pm-total">
+        <span class="pm-num"><span data-pm-count data-count={mixCentre.value}>{mixCentre.value}</span><span class="pm-plus">{mixCentre.suffix}</span></span>
+        <span class="pm-lbl">{mixText.listed[lang]}</span>
+      </figcaption>
+    </figure>
+
+    <div class="pm-side">
+      <h2 class="pm-title" data-pm-fade>{mixText.title[lang]}</h2>
+      <table class="pm-table">
+        <thead data-pm-fade>
+          <tr><th scope="col">{mixText.sector[lang]}</th><th scope="col">{mixText.profile[lang]}</th><th scope="col">{mixText.projects[lang]} ({total})</th></tr>
+        </thead>
+        <tbody>
+          {mixRows.map((m, i) => (
+            <tr class="pm-row" data-pm-i={i} data-pm-fade>
+              <th scope="row">
+                <span class="pm-sector"><span class="pm-dot" style={`--c:${m.color}`} aria-hidden="true"></span><span class="pm-name">{m.name[lang]}</span></span>
+              </th>
+              <td>{pct(m.share)}</td>
+              <td>{m.count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+</div>
+
+<style>
+  /* panel (Figma 1820 × 981 at 1920): 20 in from the page and the rail, one fill (heading colour), corners 8 (user).
+     Ring (634) and table (657) side by side, 120 apart, centred in it; the room around them and the gap shrink with
+     the window below 1920 (--u stops at 1px) */
+  .pm {
+    margin: 0 calc(20 * var(--u)); padding: calc(174 * var(--k)) calc(80 / 1920 * 100vw);
+    border-radius: 8px; background: var(--color-bg-heading); color: var(--color-text-inverse);
+    display: grid; grid-template-columns: auto minmax(0, max(calc(657 * var(--u)), 540px)); justify-content: center; align-items: center;
+    column-gap: calc(120 / 1920 * 100vw);
+  }
+
+  /* ring: 634 at 1920, sized with the height so it fits short windows */
+  .pm-ring { position: relative; margin: 0; width: calc(634 * var(--k)); aspect-ratio: 1; }
+  .pm-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .pm-seg { transition: opacity .4s var(--ease-out); }
+  .pm[data-on] .pm-seg:not(.is-on) { opacity: .2; }
+  /* centre: 250 + a green "+" (Space Grotesk bold 96, -4.5%), 36 above "Dự án liệt kê" (caption/md) */
+  .pm-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(36 * var(--k)); text-transform: uppercase; }
+  .pm-num { font: 700 calc(96 * var(--k))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
+  .pm-plus { color: var(--color-text-highlight); }
+  .pm-lbl { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-box: trim-both cap alphabetic; }
+
+  /* table side: the title (body/xl), 56 above the table */
+  .pm-side { min-width: 0; }
+  .pm-title { margin: 0 0 calc(56 * var(--k)); font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  .pm-table { width: 100%; border-collapse: collapse; }
+  .pm-table th, .pm-table td { padding: calc(32 * var(--k)) 0; text-align: right; vertical-align: middle; white-space: nowrap; }
+  .pm-table thead th {
+    padding: 0 0 calc(20 * var(--k)); border-bottom: 1px solid rgb(255 255 255 / .12);
+    font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; font-weight: 400;
+    color: rgb(255 255 255 / .6); /* text at 60%, the line stays 12% */
+  }
+  .pm-table th:first-child { text-align: left; }
+  /* the figures' columns: 130 and 110, 40 apart (Figma) */
+  .pm-table th + th, .pm-table td { padding-left: calc(40 * var(--u)); }
+  .pm-table thead th:nth-child(2), .pm-row td:nth-child(2) { width: calc(130 * var(--u)); }
+  .pm-table thead th:nth-child(3), .pm-row td:nth-child(3) { width: calc(110 * var(--u)); }
+  .pm-row { transition: opacity .4s var(--ease-out); }
+  .pm-row:not(:last-child) { border-bottom: 1px solid rgb(255 255 255 / .12); }
+  .pm[data-on] .pm-row:not(.is-on) { opacity: .35; }
+  /* sector: a 20 square in its colour, 20 before the name (body/md); the figures in body/lg */
+  .pm-row th { white-space: normal; font: var(--type-body-md); letter-spacing: -.005em; }
+  .pm-sector { display: flex; gap: calc(20 * var(--u)); align-items: center; } /* inside the th, which stays a table cell */
+  .pm-row td { font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); font-variant-numeric: tabular-nums; }
+  .pm-dot { flex: none; width: calc(20 * var(--k)); height: calc(20 * var(--k)); background: var(--c); }
+</style>

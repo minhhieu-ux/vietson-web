@@ -1,20 +1,68 @@
 ---
 /**
- * Section 6: right after section 5 (its last photo's step is see-through, so it steps straight into it), the hero's
- * 3D journey again (hero-scene.js, SCENE.outro): .s6-scene is see-through and the fixed canvas shows behind it while
- * it is on screen; scrolling through it replays the journey from the start: the preloader (the frame rises, the
- * crane sets the near girder), then the scroll story (the last girder carried in, seated green, the crane leaving,
- * the camera pulling back to the frontal view), on its own clock, at the hero's pace; its height is set to the journey's
- * length by hero-scene.js.
+ * Section 6: right after section 5 (its last photo's step is see-through, so it steps straight into it). Its own 3D
+ * scene (stadium-scene.js, canvas #scene6 in HeroScene.astro): a long-span stadium steel frame that erects itself as
+ * the section is scrolled, the camera swinging out to the 3/4 overview; the last arch glows green as it seats.
+ * .s6-scene is see-through (the fixed canvas shows behind it); its height is set by stadium-scene.js
+ * (STADIUM.height screens).
+ * Over it, likova.space-style: a screen-tall layer pinned for the whole section (section6.js) with a hairline across
+ * the middle of the screen, one segment per figure, each filling as its stretch of the scroll goes by (white on white
+ * 20%, both ways); under it a caption on the left and a big number on the right (data/section6.ts). The figures change
+ * with the scroll: the old one's words and digits slide up out of their masks, the new one's slide in from below
+ * (the other way scrolling back).
  * Dark sky there (--scene-sky; also the page colour, data-bg="sky"), so the logo is white on it.
- * Content comes with the next design.
  */
+import { type Lang } from '../../i18n';
+import { s6Figures } from '../../data/section6';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+// words (captions) and characters (the number) in masks, for the slide
+const words = (s: string) => s.split(' ');
 ---
-<section class="s6" id="section-6" aria-hidden="true">
-  <div class="s6-scene" data-bg="sky" data-s6-scene></div>
+<section class="s6" id="section-6">
+  <div class="s6-scene" data-bg="sky" data-s6-scene>
+    <div class="s6-ui" data-s6-ui>
+      <div class="s6-bar" aria-hidden="true">
+        {s6Figures.map(() => <span class="s6-seg"><span class="s6-fill"></span></span>)}
+      </div>
+      <ol class="s6-figs">
+        {s6Figures.map((f, i) => (
+          <li class="s6-fig" data-s6-fig={i}>
+            <p class="s6-cap">{words(f.caption[lang]).map((w) => <span class="s6-m"><span class="s6-w">{w}</span></span>)}</p>
+            <p class="s6-num">
+              {f.pre && <span class="s6-pre">{words(f.pre[lang]).map((w) => <span class="s6-m"><span class="s6-w">{w}</span></span>)}</span>}
+              <span class="s6-big" aria-label={f.value}>{[...f.value].map((c) => <span class="s6-m" aria-hidden="true"><span class="s6-w">{c === ' ' ? ' ' : c}</span></span>)}</span>
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
 </section>
 
 <style>
   .s6 { position: relative; z-index: 1; margin-top: -2px; } /* 2px over the last photo: no sub-pixel seam under the step */
-  .s6-scene { min-height: 100vh; background: transparent; } /* hero-scene.js sets its height to the journey's length (SCENE.outro) */
+  .s6-scene { min-height: 100vh; background: transparent; } /* stadium-scene.js sets its height (STADIUM.height) */
+  /* the pinned layer (section6.js): a screen tall, the content area (left margin → before the rail) */
+  .s6-ui {
+    position: relative; height: 100vh; pointer-events: none; color: var(--color-text-inverse);
+    padding: 0 calc(var(--rail) + var(--pad-r)) 0 var(--pad);
+  }
+  /* the hairline across the middle of the screen: one segment per figure, 16 apart (a gutter) */
+  .s6-bar { position: absolute; top: 50%; left: var(--pad); right: calc(var(--rail) + var(--pad-r)); display: flex; gap: var(--gut); }
+  .s6-seg { flex: 1 0 0; height: 1px; background: color-mix(in srgb, var(--color-bg-surface) 20%, transparent); overflow: hidden; }
+  .s6-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+  /* the figures, stacked; the one shown has its words in place (section6.js), the others' words wait below their masks */
+  .s6-figs { list-style: none; margin: 0; padding: 0; position: absolute; top: calc(50% + max(20px, 1.667vw)); left: var(--pad); right: calc(var(--rail) + var(--pad-r)); display: grid; }
+  .s6-fig { grid-area: 1 / 1; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gut); }
+  .s6-cap, .s6-pre { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; max-width: var(--span5); }
+  .s6-num { margin: 0; display: flex; align-items: flex-start; gap: max(12px, 1.25vw); }
+  .s6-pre { margin-top: .1em; text-align: right; }
+  .s6-big { font: var(--type-display); letter-spacing: var(--ls-display); white-space: nowrap; }
+  /* masks: a word / a digit slides through its own (padding: accents and descenders are not clipped) */
+  .s6-m { display: inline-block; overflow: hidden; vertical-align: top; padding: .12em 0; margin: -.12em 0; }
+  .s6-cap .s6-m, .s6-pre .s6-m { margin-right: .3em; }
+  .s6-big .s6-m { padding: .12em .08em; margin: -.12em -.08em; } /* side room too: the Display's tight tracking lets a glyph overhang its box (the 1's flag) */
+  .s6-w { display: inline-block; transform: translateY(110%); will-change: transform; }
+  @media (prefers-reduced-motion: reduce) { .s6-w { will-change: auto; } }
 </style>

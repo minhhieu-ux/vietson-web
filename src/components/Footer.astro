@@ -1,0 +1,201 @@
+---
+/**
+ * Site footer (Figma 720:19411), at the end of every page (BaseLayout), dark (--scene-sky), one screen tall.
+ * - Top (608 of 1080): the logo across the whole width, 20 from the top. With motion it is the header logo, grown into
+ *   this slot as the footer comes up (footer.js); the inlined SVG (public/assets/ui/logo-footer.svg) keeps the room
+ *   and shows only with reduced motion. Over the page's ground (home: the last section's grid shows through, the
+ *   footer is see-through there) a shade: clear at the top, the scene's navy at the bottom (Figma "Overlay").
+ * - Bottom, on solid navy: a ruled table (#193954, 411 high): left (905 of 1859) the contacts in 4 rows (label caption
+ *   at 40%, value body/sm medium; hotline and email share a row; the last row: the Ministry of Industry and Trade's
+ *   "notified" badge), right 3 columns (menu, services, social: heading on top, links at the bottom). Lights run along
+ *   the rules, as on the grid behind (footer.js). Then a bar: ©, the legal pages, "Website by ORYON".
+ * Everything in the table and the bar that reads as a link is one: addresses → Google Maps, hotline → tel:, email →
+ * mailto:, badge → online.gov.vn, pages, socials, legal pages, oryon.design.
+ * Motion: src/scripts/footer.js (header logo grows into the slot, rules draw in, lights, the blocks fade up).
+ */
+import logoSvg from '../../public/assets/ui/logo-footer.svg?raw';
+import { nav, menuMain, menuServices, legal } from '../data/navigation';
+import { contact } from '../data/contact';
+import { useTranslations, type Lang } from '../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const lines = (s: string) => s.split('\n');
+const map = (s: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.replace('\n', ' '))}`;
+const ext = { target: '_blank', rel: 'noopener' };
+// a row: one or two pairs (label · value)
+const reach = [
+  [{ label: t('ft.office'), value: t('ft.officeAddr'), href: map(t('ft.officeAddr')), ext: true }],
+  [{ label: t('ft.factory'), value: t('ft.factoryAddr'), href: map(t('ft.factoryAddr')), ext: true }],
+  [
+    { label: t('ft.hotline'), value: contact.hotline, href: contact.phoneHref },
+    { label: t('ft.email'), value: contact.email, href: `mailto:${contact.email}` },
+  ],
+];
+const cols = [
+  { title: t('ft.menu'), links: menuMain.map((k) => ({ label: nav[k].menu[lang], href: nav[k].href[lang] })) },
+  { title: t('ft.services'), links: menuServices.map((s) => ({ label: (s.ft ?? s.label)[lang].join('\n'), href: s.href[lang] })) },
+  { title: t('ft.follow'), ext: true, links: [
+    { label: 'Facebook', href: contact.facebook },
+    { label: 'LinkedIn', href: contact.linkedin },
+    { label: 'YouTube', href: contact.youtube },
+    { label: 'Zalo', href: contact.zalo },
+  ] },
+];
+const year = new Date().getFullYear();
+---
+<footer class="ft" data-bg="sky" data-ft>
+  <div class="ft-top">
+    <div class="ft-logo" data-ft-logo aria-hidden="true" set:html={logoSvg} /><!-- not a link (user) -->
+  </div>
+
+  <div class="ft-foot">
+    <div class="ft-table">
+      <div class="ft-reach" role="group" aria-label={t('ft.reach')} data-ft-col>
+        {reach.map((row) => (
+          <div class="ft-row">
+            {row.map((r) => (
+              <p class="ft-pair">
+                <span class="ft-h">{r.label}</span>
+                <a class="ft-v ft-a" href={r.href} {...(r.ext ? ext : {})}>{lines(r.value).map((l, i) => <>{i > 0 && <br />}{l}</>)}</a>
+              </p>
+            ))}
+          </div>
+        ))}
+        <div class="ft-row">
+          <p class="ft-pair">
+            <span class="ft-h">{t('ft.cert')}</span>
+            <span class="ft-badge"><img src="/assets/ui/bct-badge.webp" width="387" height="144" alt={t('ft.bct')} loading="lazy" decoding="async" /></span>
+          </p>
+        </div>
+      </div>
+      {cols.map((c) => (
+        <nav class="ft-col" aria-label={c.title} data-ft-col>
+          <p class="ft-h">{c.title}</p>
+          <ul>{c.links.map((l) => <li><a class="ft-a" href={l.href} {...(c.ext ? ext : {})}>{lines(l.label).map((x, i) => <>{i > 0 && <br />}{x}</>)}</a></li>)}</ul>
+        </nav>
+      ))}
+      <!-- the rules, drawn in with the scroll (footer.js), in that order: top, the columns' edges, the contact rows'
+           dividers, bottom. h: across (from the left), v: down (from the top). Each carries a light (i) that runs along it -->
+      <span class="ft-ln ft-ln--top" data-ft-ln="h" aria-hidden="true"><i></i></span>
+      {[0, 1, 2].map((i) => <span class="ft-ln ft-ln--v" data-ft-ln="v" style={`--i:${i}`} aria-hidden="true"><i></i></span>)}
+      {[1, 2, 3].map((i) => <span class="ft-ln ft-ln--row" data-ft-ln="h" style={`--i:${i}`} aria-hidden="true"><i></i></span>)}
+      <span class="ft-ln ft-ln--bot" data-ft-ln="h" aria-hidden="true"><i></i></span>
+    </div>
+
+    <div class="ft-bar" data-ft-col>
+      <p class="ft-copy">© {year} {t('ft.copy')}</p>
+      <p class="ft-cell"><a class="ft-a ft-legal" href={legal.terms[lang]}>{t('ft.terms')}</a></p>
+      <p class="ft-cell"><a class="ft-a ft-legal" href={legal.privacy[lang]}>{t('ft.privacy')}</a></p>
+      <div class="ft-cell ft-cell--end">
+        <p class="ft-by">{t('ft.by')} <a class="ft-a ft-oryon" href="https://oryon.design" {...ext}>ORYON</a></p>
+        <button class="ft-up" type="button" data-ft-up aria-label={t('ft.top')}>
+          <svg viewBox="0 0 16 25" aria-hidden="true"><path pathLength="1" d="M8 25V2.42M8 2.42C8 6.43 5.04 8.87 .4 9.68M8 2.42c0 4.01 2.96 6.45 7.6 7.26" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ft {
+    --ft-line: #193954; /* Figma: the table's rules */
+    position: relative; z-index: 1;
+    margin-right: var(--rail); /* as main: the rail covers the right edge */
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    background: var(--scene-sky); color: var(--color-text-inverse);
+    font: var(--type-body-sm-medium); /* body/sm/medium, everywhere but the captions */
+    overflow: hidden;
+  }
+  /* the logo's band: the rest of the screen above the table (608 at 1080), the logo 20 from its top; the shade (Figma
+     "Overlay", lighter per user: clear for the first ~12%, 35% at 60%, the navy at the bottom so it meets the table) only shows where the footer is see-through */
+  .ft-top {
+    flex: 1; min-height: calc(608 * var(--k)); padding: var(--pad) var(--pad-r) 0 var(--pad);
+    background: linear-gradient(to bottom, rgb(2 23 42 / 0) 12%, rgb(2 23 42 / .35) 60%, var(--scene-sky) 100%);
+  }
+  .ft-logo { display: block; width: 100%; } /* the full content width (1820 at 1920) */
+  .ft-logo :global(svg) { display: block; width: 100%; height: auto; overflow: hidden; }
+  /* the header logo grows into this slot (footer.js): the footer's own copy only keeps the room */
+  .ft--grow .ft-logo :global(svg) { visibility: hidden; }
+
+  .ft-foot { background: var(--scene-sky); }
+  .ft p { margin: 0; }
+  .ft-h { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; line-height: 1; white-space: nowrap; opacity: .4; }
+
+  /* the table: contacts (905 of 1859) + 3 columns (318 each) */
+  .ft-table { position: relative; display: grid; grid-template-columns: 905fr repeat(3, 318fr); min-height: calc(411 * var(--k)); }
+  .ft-reach { display: grid; grid-template-rows: repeat(4, 1fr); }
+  /* a row: its pairs side by side (hotline · email: two halves 8 apart), each centred in the row */
+  .ft-row { display: flex; align-items: center; gap: 8px; }
+  .ft-pair {
+    flex: 1 0 0; min-width: 0; display: grid; grid-template-columns: max(96px, calc(114 * var(--u))) auto;
+    column-gap: 8px; align-items: center; justify-content: start; padding: calc(12 * var(--k)) var(--pad);
+  }
+  .ft-pair .ft-h { align-self: start; height: calc(var(--fs-body-sm) * 1.3); display: flex; align-items: center; } /* on the value's first line */
+  .ft-row:has(.ft-badge) .ft-h { align-self: center; }
+  .ft-badge { display: block; width: max(100px, calc(129 * var(--u))); } /* not a link (user); 129 × 48 at 1920 */
+  .ft-badge img { display: block; width: 100%; height: auto; }
+
+  /* rules (#193954), drawn in by footer.js: across from the left, down from the top; clipped, so their light only runs inside */
+  .ft-ln { position: absolute; background: var(--ft-line); pointer-events: none; overflow: hidden; }
+  .ft-ln[data-ft-ln='h'] { left: 0; right: 0; height: 1px; transform-origin: 0 50%; }
+  .ft-ln[data-ft-ln='v'] { top: 0; bottom: 0; width: 1px; transform-origin: 50% 0; }
+  .ft-ln--top { top: 0; }
+  .ft-ln--bot { bottom: 0; }
+  .ft-ln--v { left: calc((905 + var(--i) * 318) / 1859 * 100%); } /* each column's left edge */
+  .ft-ln--row { top: calc(var(--i) * 25%); right: auto; width: calc(905 / 1859 * 100%); } /* between the 4 contact rows */
+  /* the light: a short streak, bright at its head, fading behind. White, now and then green (footer.js sets .is-green
+     per run: user) */
+  .ft-ln i { --c: 255 255 255; position: absolute; left: 0; top: 0; opacity: 0; }
+  .ft-ln i.is-green { --c: 90 219 86; }
+  .ft-ln[data-ft-ln='h'] i { width: calc(160 * var(--u)); height: 100%; background: linear-gradient(to right, rgb(var(--c) / 0), rgb(var(--c))); }
+  .ft-ln[data-ft-ln='v'] i { height: calc(120 * var(--k)); width: 100%; background: linear-gradient(to bottom, rgb(var(--c) / 0), rgb(var(--c))); }
+
+  /* columns: heading on top, links at the bottom (gap 16) */
+  .ft-col { display: flex; flex-direction: column; justify-content: space-between; gap: calc(32 * var(--k)); padding: calc(32 * var(--k)) calc(32 * var(--u)); min-width: 0; }
+  .ft-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(16 * var(--k)); }
+
+  /* links: an underline draws in from the left on hover */
+  .ft-a {
+    color: inherit; text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size .4s var(--ease-out), opacity .3s var(--ease-out);
+  }
+  .ft-a:is(:hover, :focus-visible) { background-size: 100% 1px; }
+
+  /* bottom bar (20 around): two halves 16 apart (the right one starts at 937.5 at 1920), texts at 40% (full on hover);
+     ORYON white, underlined */
+  /* bottom bar (734:24024): 72 tall at 1080, 8 above / below, the back-to-top square 8 from the right. On the table's
+     columns: the copyright under the contact half, each link starting where its column's text does (32 in) */
+  .ft-bar { display: grid; grid-template-columns: 905fr repeat(3, 318fr); align-items: center; padding: calc(8 * var(--k)) 0; white-space: nowrap; }
+  .ft-copy { padding-left: var(--pad); opacity: .3; }
+  .ft-cell { min-width: 0; padding-left: calc(32 * var(--u)); }
+  .ft-cell--end { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: calc(8 * var(--u)); }
+  .ft-legal { opacity: .3; }
+  .ft-legal:is(:hover, :focus-visible) { opacity: 1; }
+  .ft-by { color: rgb(255 255 255 / .4); }
+  .ft-up {
+    flex: none; display: grid; place-items: center; width: calc(56 * var(--k)); height: calc(56 * var(--k));
+    padding: 0; border: 0; background: rgb(255 255 255 / .03); color: var(--color-text-highlight); cursor: pointer;
+    transition: background-color .3s;
+  }
+  .ft-up svg { display: block; width: calc(16 * var(--k)); height: auto; overflow: visible; }
+  /* hover: the arrow draws itself again, shaft from the bottom up, then the two barbs */
+  .ft-up path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .ft-up:is(:hover, :focus-visible) { background: rgb(255 255 255 / .08); }
+  .ft-up:is(:hover, :focus-visible) path { animation: ft-draw .7s cubic-bezier(.65, 0, .35, 1); }
+  @keyframes ft-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ft-up:is(:hover, :focus-visible) path { animation: none; } }
+  /* ORYON: underlined at rest; on hover the line runs off to the right and draws in again from the left */
+  .ft-oryon { color: var(--color-text-inverse); background-size: 100% 1px; background-position: 100% 100%; }
+  .ft-oryon:is(:hover, :focus-visible) { animation: ft-run .8s var(--ease-out); }
+  @keyframes ft-run {
+    0% { background-size: 100% 1px; background-position: 100% 100%; }
+    45% { background-size: 0 1px; background-position: 100% 100%; }
+    46% { background-size: 0 1px; background-position: 0 100%; }
+    100% { background-size: 100% 1px; background-position: 0 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ft-oryon:is(:hover, :focus-visible) { animation: none; } }
+</style>

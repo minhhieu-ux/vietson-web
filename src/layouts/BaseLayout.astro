@@ -14,6 +14,7 @@ import '../styles/hero-ui.css';
 import Logo from '../components/Logo.astro';
 import Rail from '../components/Rail.astro';
 import MenuPanel from '../components/MenuPanel.astro';
+import Footer from '../components/Footer.astro';
 import { useTranslations, languages, type Lang } from '../i18n';
 
 // noindex: pages that must not be indexed (404): no canonical / hreflang, robots noindex
@@ -55,7 +56,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <meta property="og:description" content={pageDescription} />
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonical} />
-  <meta property="og:image" content={new URL('/assets/home/s4-video/poster.jpg', site)} /> <!-- TODO: a 1200 × 630 share image -->
+  <meta property="og:image" content={new URL('/assets/home/s4-video/poster.webp', site)} /> <!-- TODO: a 1200 × 630 share image -->
   <meta property="og:locale" content={lang === 'vi' ? 'vi_VN' : 'en_US'} />
   <meta name="theme-color" content="#02172A" /> <!-- = --scene-sky (a meta tag cannot read CSS variables) -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -63,7 +64,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@600;700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" />
 </head>
-<body>
+<body class:list={{ 'has-scene': preloader }}><!-- has-scene: the home page (3D scene, clients section); a class, not :has(), which re-checks the whole page on every DOM change -->
   <div class="pt" aria-hidden="true"></div>
   <slot name="fixed" />
   <Logo lang={lang} />
@@ -73,6 +74,7 @@ const canonical = new URL(Astro.url.pathname, site);
   <div id="smooth-wrapper">
     <div id="smooth-content">
       <main><slot /></main>
+      <Footer lang={lang} />
     </div>
   </div>
 

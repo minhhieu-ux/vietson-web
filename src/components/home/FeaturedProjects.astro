@@ -2,14 +2,15 @@
 /**
  * Hero mini slideshow (Figma 338:8109, Slide 337:8070) + scroll-down hint (338:8135), fixed bottom-left on the hero,
  * 902 wide (6 columns): a progress bar (one segment per slide), 40 below it the slide (Figma, at 1920 × 1148): label
- * "Slide '2026" over the counter "01/05" (122 wide), 16, the photo 240 × 180, 64, the line about Việt Sơn
- * (body/md/medium, an arrow hanging in the gap on its left) over the caption (caption/lg, 80%): two lines, the work then the place. Every slide is rendered as
+ * "Slide '2026" over the counter "01/05" (122 wide), 16, the photo 240 × 150 (16:10), 64, the line about Việt Sơn
+ * (body/md/medium, an arrow hanging in the gap on its left) over the caption (caption/lg, 80%): one line, the service. Every slide is rendered as
  * a stacked layer; home.js shows one at a time (scroll + autoplay), the strip leaves once the crane has seated the
  * last girder. Over the slide the cursor is the arrow + "Xem chi tiết" label (home.js), no system cursor there.
  * Data: src/data/hero-slides.ts. [data-feat-in] marks the pieces that come in one after another (site.js entrance).
  */
 import { useTranslations, type Lang } from '../../i18n';
 import { heroSlides } from '../../data/hero-slides';
+import { heroServices } from '../../data/hero-services';
 import fs from 'node:fs';
 import path from 'node:path';
 // each slide's clip: the photo's name with .mp4 (public/assets/home/s1-hero/slides/0n.mp4), the photo is its poster;
@@ -20,8 +21,14 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const pad2 = (i: number) => String(i).padStart(2, '0');
 const year = new Date().getFullYear();
+// the hero slideshow is off for now (client request, 2026-12-10): true brings it back. Off, #fp and #fp-pointer are not
+// rendered; home.js and site.js skip their parts when the elements are missing
+const SHOW_SLIDES = false;
+// each service's headline (Figma 699:11656, data/hero-services.ts): a line per \n, *…* in the highlight green
+const lines = (s: string) => s.split('\n').map((l) => l.replace(/\*(.+?)\*/g, '<em>$1</em>'));
 const arrowSvg = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.75 16h22.5" pathLength="1" /><path d="M17.5 6.25 27.25 16l-9.75 9.75" pathLength="1" /></svg>';
 ---
+{SHOW_SLIDES && (
 <div class="fp" id="fp" aria-label={t('hero.featured')} role="region" data-hrefs={JSON.stringify(heroSlides.map((p) => p.href[lang]))}>
   <!-- progress (Figma 379:10276): one segment per slide, filled with the scroll / the autoplay (home.js) -->
   <div class="fp-progress" aria-hidden="true" data-feat-in>
@@ -32,13 +39,13 @@ const arrowSvg = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" str
     <a class="fp-card" id="fp-card" href={heroSlides[0].href[lang]}>
       <span class="fp-meta" data-feat-in aria-hidden="true">
         <span class="fp-mono"><span class="ln">{t('hero.slideLabel')}</span><span class="ln fp-dim">&lsquo;{year}</span></span>
-        <span class="fp-mono fp-count"><span class="fp-stack fp-fade">{heroSlides.map((_, i) => <span class="fp-layer" data-fp-i={i}><span>{pad2(i + 1)}</span></span>)}</span><span class="fp-dim">/{pad2(heroSlides.length)}</span></span>
+        <span class="fp-mono fp-count"><span class="fp-stack">{heroSlides.map((_, i) => <span class="fp-layer ln" data-fp-i={i}><span>{pad2(i + 1)}</span></span>)}</span><span class="fp-dim">/{pad2(heroSlides.length)}</span></span>
       </span>
       <span class="fp-photo" data-feat-in><span class="fp-zoom">
         {heroSlides.map((p, i) => (
           clip(p.img.src)
-            ? <video class="fp-img" data-fp-i={i} src={clip(p.img.src)} poster={p.img.src} width="240" height="180" muted loop playsinline preload={i === 0 ? 'auto' : 'none'} aria-label={i === 0 ? p.img.alt[lang] : undefined}></video>
-            : <img class="fp-img" data-fp-i={i} src={p.img.src} width="240" height="180" alt={i === 0 ? p.img.alt[lang] : ''} decoding="async" />
+            ? <video class="fp-img" data-fp-i={i} src={clip(p.img.src)} poster={p.img.src} width="240" height="150" muted loop playsinline preload={i === 0 ? 'auto' : 'none'} aria-label={i === 0 ? p.img.alt[lang] : undefined}></video>
+            : <img class="fp-img" data-fp-i={i} src={p.img.src} width="240" height="150" alt={i === 0 ? p.img.alt[lang] : ''} decoding="async" />
         ))}
       </span></span>
       <span class="fp-info" data-feat-in>
@@ -50,23 +57,78 @@ const arrowSvg = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" str
         </span>
         <span class="fp-mono fp-detail fp-stack">
           {heroSlides.map((p, i) => (
-            <span class="fp-layer ln" data-fp-i={i}><span>{p.caption[0][lang]}<br />{p.caption[1][lang]}</span></span>
+            <span class="fp-layer ln" data-fp-i={i}><span>{p.service[lang]}</span></span>
           ))}
         </span>
       </span>
     </a>
   </div>
 </div>
+)}
 
 <!-- cursor over the slide (Figma 337:8087): the arrow, then the frosted "Xem chi tiết" label on its right; follows the
      pointer (home.js), the system cursor is hidden there -->
-<div class="fp-pointer" id="fp-pointer" aria-hidden="true"><span class="fp-pointer-arrow" set:html={arrowSvg} /><span class="fp-pointer-tag">{t('hero.viewDetails')}</span></div>
+{SHOW_SLIDES && <div class="fp-pointer" id="fp-pointer" aria-hidden="true"><span class="fp-pointer-arrow" set:html={arrowSvg} /><span class="fp-pointer-tag">{t('hero.viewDetails')}</span></div>}
+
+<!-- bottom shade under the hero text (Figma 699:11626): transparent → the scene's navy, 285 tall at 1920 × 1080 -->
+<div class="hh-shade" id="hh-shade" aria-hidden="true"></div>
+
+<!-- hero text (Figma 707:16984), on the hero's bottom line (20 up): the service's headline bottom-left (4 columns), the
+     service caption over the progress bar bottom-right (columns 10–12; one segment per service: 80 wide, the current one
+     takes the rest and fills). home.js turns the services over, 5 s each (caption and headline lines slide up through
+     their masks; each headline line comes in with section 2's block reveal); it rides up and fades out as section 2 rises -->
+<div class="hh" id="hh">
+  <!-- each line: its text and a primary block for the reveal (as section 2's headings, revealText): the block scales in
+       from the left, then out to the right with the text wiping in behind it (home.js) -->
+  <h1 class="hh-title hh-stack">
+    {heroServices.map((s, i) => <span class="hh-layer" data-hh-i={i} aria-hidden={i ? 'true' : undefined}>{lines(s.title[lang]).map((l) => <span class="hh-ln"><span class="hh-lt"><span class="hh-tx" set:html={l} /><span class="fx-forme" aria-hidden="true"></span></span></span>)}</span>)}
+  </h1>
+  <div class="hh-svc">
+    <p class="hh-cap hh-stack">
+      {heroServices.map((s, i) => <span class="hh-layer" data-hh-i={i} aria-hidden={i ? 'true' : undefined}><span class="hh-ln"><span>{pad2(i + 1)}. {s.label[lang]}</span></span></span>)}
+    </p>
+    <div class="hh-progress" aria-hidden="true">
+      {heroServices.map((_, i) => <span class:list={['hh-seg', { 'is-on': i === 0 }]}><span class="hh-fill"></span></span>)}
+    </div>
+  </div>
+</div>
+
 
 <!-- custom cursor over the project card (Figma 337:8087): follows the pointer, the system cursor stays -->
 <div class="fp-cursor" id="fp-cursor" aria-hidden="true">{t('hero.viewDetails')}</div>
 
-<div class="sdown" id="sdown" aria-hidden="true" data-feat-in>
-  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M16 4.75v22.5" pathLength="1" /><path d="M6.25 17.5 16 27.25l9.75-9.75" pathLength="1" />
+<!-- hero cursor (Figma 754:14383, home.js): over the hero's background (.track) a ring below-right of the system cursor
+     (the cursor stays outside it, above it), 56 across (× --k), 1 line, white at 12%; over it the progress arc, white
+     (the idle crane's girders; scrolling: on from there, the 3D story's progress). Blended with difference, so it shows
+     on any ground. A click switches the crane's work lights (it replaces the old "Tháp cẩu" button). Fine pointers only,
+     not with reduced motion -->
+<div class="hc" id="hc" aria-hidden="true">
+  <div class="hc-in">
+    <svg class="hc-ring" viewBox="0 0 56 56" fill="none">
+      <circle class="hc-base" cx="28" cy="28" r="27.5" pathLength="1" transform="rotate(-90 28 28)" /><!-- drawn in from 12 o'clock when shown -->
+      <circle class="hc-seg" cx="28" cy="28" r="27.5" pathLength="1" transform="rotate(-90 28 28)" /><!-- the progress, from 12 o'clock -->
+    </svg>
+  </div>
+</div>
+<!-- over it, unblended (difference would turn the colours): the light bulb in its centre, 16 (Figma): lights off = the
+     bulb with rays in the highlight green (a click turns them on), lights on = the bulb struck through in primary (a
+     click turns them off). Once the ring has run to 100%, the whole circle in primary -->
+<div class="hc-top" id="hc-top" aria-hidden="true">
+  <svg class="hc-solid" viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="27.5" pathLength="1" transform="rotate(-90 28 28)" /></svg><!-- drawn in / back with the ring -->
+  <svg class="hc-bulb hc-bulb--on" viewBox="0 0 15.3333 15.8333" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <path d="M8.66667 15.3333H6.66667" />
+    <path d="M9.33333 14H6" />
+    <path d="M7.66667 0V2" />
+    <path d="M2.00933 2.34333L3.424 3.75733" />
+    <path d="M13.3233 2.34333L11.9093 3.75733" />
+    <path d="M9.93411e-09 8H2" />
+    <path d="M15.3333 8H13.3333" />
+    <path d="M11.6667 8C11.6674 7.31203 11.4907 6.63549 11.1537 6.03576C10.8166 5.43602 10.3305 4.93336 9.74242 4.57635C9.15434 4.21933 8.48411 4.02003 7.7965 3.9977C7.10889 3.97537 6.42715 4.13077 5.81714 4.44887C5.20713 4.76698 4.68947 5.23704 4.31419 5.81364C3.93891 6.39024 3.71869 7.05389 3.67481 7.74046C3.63093 8.42703 3.76487 9.11331 4.0637 9.733C4.36252 10.3527 4.81612 10.8848 5.38067 11.278C5.46895 11.3394 5.54106 11.4212 5.59086 11.5166C5.64067 11.6119 5.66667 11.7178 5.66667 11.8253V12.3333C5.66667 12.4217 5.70179 12.5065 5.7643 12.569C5.82681 12.6315 5.91159 12.6667 6 12.6667H9.33333C9.42174 12.6667 9.50652 12.6315 9.56904 12.569C9.63155 12.5065 9.66667 12.4217 9.66667 12.3333V11.8247C9.66666 11.7171 9.69267 11.6112 9.74247 11.5159C9.79227 11.4206 9.86439 11.3387 9.95267 11.2773C10.4819 10.9102 10.9142 10.4202 11.2127 9.84945C11.5112 9.27869 11.667 8.6441 11.6667 8Z" stroke-linecap="round" />
+  </svg>
+  <svg class="hc-bulb hc-bulb--off" viewBox="20 20 16 16" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <path d="M29.3031 35.6665H26.7159" />
+    <path d="M30.1654 33.9418H25.8534" />
+    <path d="M33.184 26.1801C33.1849 25.2902 32.9564 24.415 32.5203 23.6392C32.0843 22.8634 31.4555 22.2131 30.6947 21.7513C29.934 21.2894 29.067 21.0316 28.1775 21.0027C27.288 20.9738 26.4061 21.1749 25.6169 21.5864C24.8278 21.9979 24.1582 22.606 23.6727 23.3518C23.1873 24.0977 22.9024 24.9562 22.8456 25.8444C22.7888 26.7326 22.9621 27.6203 23.3487 28.422C23.7352 29.2236 24.322 29.912 25.0523 30.4206C25.1665 30.5 25.2598 30.6059 25.3242 30.7292C25.3887 30.8525 25.4223 30.9895 25.4223 31.1286V31.7858C25.4223 31.9002 25.4677 32.0098 25.5486 32.0907C25.6295 32.1716 25.7391 32.217 25.8535 32.217H30.1655C30.2799 32.217 30.3896 32.1716 30.4704 32.0907C30.5513 32.0098 30.5967 31.9002 30.5967 31.7858V31.1278C30.5967 30.9887 30.6304 30.8516 30.6948 30.7283C30.7592 30.605 30.8525 30.4992 30.9667 30.4197C31.6513 29.9447 32.2106 29.311 32.5967 28.5726C32.9829 27.8343 33.1844 27.0134 33.184 26.1801Z" stroke-linecap="round" />
+    <path d="M36 20L20 36" />
   </svg>
 </div>

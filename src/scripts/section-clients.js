@@ -1,0 +1,411 @@
+// Last section of the home page (SectionClients.astro): clients + quote (white), then the closing call (dark).
+// - Screen 1 scrolls up normally. Screen 2 sits under it (z-index) and is held back while screen 1 leaves: it moves up
+//   at (1 − HOLD) of the page's pace (as section 5's first photo coming in), so screen 1 uncovers it.
+// - Screen 2's ground: a grid on a floor in perspective (receding to a horizon, fading with distance), with lights
+//   running along its lines and turning 90° at crossings, as on the hero's ground (config.js look.grid): drawn on a
+//   canvas, every frame only while screen 2 is on screen (reduced motion: the grid alone, drawn once). The pointer
+//   tilts it (shift, horizon, roll), followed smoothly, as the hero's camera follows the mouse.
+// - The clients heading, the tag and the name fade up once (no block: user); the quote fills in with the scroll (fillText); the closing call's button fades up as its title shows.
+// - Testimonials (Figma 729:23845): one at a time, ← / → switch (slider()); the photo opens that client's letter
+//   (letter-modal.js), the frosted cursor label says so.
+// - The logo rows run (CSS animation) only while screen 1 is on screen. They come in once as they reach the screen:
+//   each strip slides in from the side it runs towards, its logos rise and fade in one after another.
+import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, getSmoother, holdScroll } from './gsap-setup.js';
+import { revealText, fillText, countUp } from './section2.js';
+import { viewCursor } from './view-cursor.js';
+
+const AUTO = 20; // s a testimonial stays before the next (autoplay, its hairline fills meanwhile: user)
+const DEPTH = 5; // cells the ground's lines recede while the footer's logo band passes over it (user: trượt sâu vào trong)
+const HOLD = 0.75; // share of the scroll screen 2 holds back while screen 1 uncovers it (user: 70–80%)
+// streaks (hero: config.js look.grid.streaks): every = s between starts, max at once, speed in cells / s, tail in
+// cells, cells = each straight run, turns = 90° turns per light
+const ST = { every: [0.8, 1.2], max: 5, speed: 4.4, tail: 2.5, cells: [4, 9], turns: [1, 2], color: '111 159 216' };
+
+export function initSectionClients() {
+  const a = document.querySelector('[data-s7-a]'), b = document.querySelector('[data-s7-b]');
+  if (!a || !b) return;
+  const reduce = prefersReducedMotion();
+
+  const marquee = a.querySelector('[data-s7-marquee]');
+  if (marquee) ScrollTrigger.create({ trigger: a, start: 'top bottom', end: 'bottom top', onToggle: (s) => marquee.classList.toggle('is-on', s.isActive) });
+
+  if (!reduce && marquee) {
+    const strips = [...marquee.querySelectorAll('.s7-strip')];
+    const logos = strips.map((st) => [...st.querySelectorAll('.s7-logo')]);
+    gsap.set(strips, { xPercent: (i) => (i ? -4 : 4), autoAlpha: 0 });
+    gsap.set(logos.flat(), { yPercent: 60, autoAlpha: 0 });
+    ScrollTrigger.create({
+      trigger: marquee, start: 'top 85%', once: true,
+      onEnter: () => {
+        gsap.to(strips, { xPercent: 0, autoAlpha: 1, duration: 1.2, ease: 'power3.out', stagger: 0.12 });
+        logos.forEach((l, i) => gsap.to(l, { yPercent: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out', stagger: 0.06, delay: 0.2 + i * 0.12 }));
+      },
+    });
+  }
+  if (!reduce) {
+    gsap.fromTo(b.querySelector('[data-s7-in]'), { y: () => -HOLD * innerHeight }, {
+      y: 0, ease: 'none',
+      scrollTrigger: { trigger: b, start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true },
+    });
+  }
+  // screen 2 as the footer comes over it (user): the ground and the call stay put on the screen while the footer's logo
+  // band (see-through on this page) slides over them, and both recede into the distance: the grid's lines run off
+  // towards the horizon (DEPTH cells), the call shrinks and fades as it goes. Once the footer's table (opaque, its
+  // shade above it) reaches the screen's bottom, the ground goes up with the page, its bottom edge under the table's
+  // top, so no empty band ever shows below it; at the page end its horizon is above the screen and its near lines
+  // fill the logo band (Figma 720:19411: the ground sits ≈ 464 of 1080 up, about the table's height)
+  const setDepth = ground(b, reduce);
+  if (!reduce) {
+    const cta = b.querySelector('[data-s7-cta]'), grid = b.querySelector('.s7-grid');
+    const band = document.querySelector('[data-ft] .ft-top');
+    const hold = () => band?.offsetHeight || 0.56 * innerHeight; // scroll while the logo band passes
+    const st = { trigger: b, start: 'top top', end: () => `+=${hold()}`, scrub: true, invalidateOnRefresh: true };
+    if (grid) {
+      gsap.to(grid, { y: () => hold(), ease: 'none', scrollTrigger: {
+        ...st, onUpdate: (self) => setDepth?.(self.progress * DEPTH), onLeave: () => setDepth?.(DEPTH), onLeaveBack: () => setDepth?.(0),
+      } });
+    }
+    if (cta) {
+      gsap.timeline({ scrollTrigger: st })
+        .to(cta, { y: () => hold() - 0.12 * innerHeight, scale: 0.55, ease: 'none', duration: 1 }, 0) // stays, rising to the horizon
+        .to(cta, { autoAlpha: 0, ease: 'power1.in', duration: 0.75 }, 0);
+    }
+  }
+  slider(a, reduce);
+  mixHover(a);
+  if (!reduce) {
+    const photo = a.querySelector('[data-s7-photo]');
+    photoHover(photo);
+    viewCursor(photo, 'fp-cursor--s5', () => photo.dataset.cursor);
+    a.querySelectorAll('[data-s7-letter]').forEach((el) => viewCursor(el, 'fp-cursor--s5', () => photo.dataset.cursor));
+  }
+
+  const run = () => {
+    if (reduce) return;
+    // every testimonial's quote (stacked in one place: they fill in together, whichever is on show)
+    // split with masked lines and word boxes (.s7-w) too: the slider moves those words (SPLIT)
+    a.querySelectorAll('[data-s7-fill]').forEach((fill) => fillText(fill, { start: 'top 85%', end: 'bottom 55%', split: { ...SPLIT, type: 'lines,words,chars' } }));
+    mix(a);
+    document.querySelectorAll('[data-s7-fade]').forEach((el) => {
+      gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+    });
+    // the closing call: its title sits in the held-back layer (.s7-in, moved), so the trigger is screen 2's own box,
+    // which does not move.
+    // The block slides across the title (revealText), then the button fades up as the text shows
+    const title = b.querySelector('[data-s7-cta-title]'), btn = b.querySelector('[data-s7-cta-btn]');
+    if (title) {
+      const tl = revealText(title, { auto: false });
+      if (btn) { gsap.set(btn, { autoAlpha: 0, y: 24 }); tl.to(btn, { autoAlpha: 1, y: 0, duration: 1, ease: 'power3.out' }, 1.1); }
+      // (user) it starts once screen 2 fills the screen, and the page stays put until it has played: the scroll is
+      // held (holdScroll) at that point and let go when the button is in. Arriving there from far (a reload lower
+      // down), it just plays, no hold
+      tl.call(() => holdScroll('s7-cta', false));
+      ScrollTrigger.create({
+        trigger: b, start: 'top top', once: true,
+        onEnter: (self) => {
+          const sm = getSmoother();
+          if (sm && Math.abs(sm.scrollTop() - self.start) < 0.5 * innerHeight) { sm.scrollTop(self.start); holdScroll('s7-cta', true); }
+          tl.play();
+        },
+      });
+    }
+  };
+  // split text after the web fonts are in (line breaks depend on them)
+  if (document.fonts?.ready) document.fonts.ready.then(run); else run();
+}
+
+// sector mix panel (ProjectMix.astro): the ring draws round clockwise once it is in view, the total counts up, the
+// title / head / rows fade up one after another. Hover (any motion setting): a row or a ring piece dims the other sectors
+function mix(root) {
+  const pm = root.querySelector('[data-pm]');
+  if (!pm) return;
+  const draw = pm.querySelector('[data-pm-draw]'), num = pm.querySelector('[data-pm-count]');
+  gsap.set(draw, { attr: { 'stroke-dashoffset': 1 } });
+  gsap.set(pm.querySelectorAll('[data-pm-fade]'), { autoAlpha: 0, y: 24 });
+  ScrollTrigger.create({
+    trigger: pm, start: 'top 70%', once: true,
+    onEnter: () => {
+      gsap.to(draw, { attr: { 'stroke-dashoffset': 0 }, duration: 1.8, ease: 'power3.inOut' });
+      gsap.to(pm.querySelectorAll('[data-pm-fade]'), { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, delay: 0.2 });
+    },
+  });
+  if (num) countUp(num, pm, 'top 70%');
+}
+function mixHover(root) {
+  const pm = root.querySelector('[data-pm]');
+  if (!pm) return;
+  // the logo turns white while the dark panel is under it (site.js; from when the panel covers most of the logo, 20–68 from the top)
+  ScrollTrigger.create({
+    trigger: pm, start: 'top top+=60', end: 'bottom top+=48', invalidateOnRefresh: true,
+    onToggle: (st) => document.dispatchEvent(new CustomEvent('vs:dark', { detail: { key: 'pm', on: st.isActive } })),
+  });
+  const items = [...pm.querySelectorAll('[data-pm-i]')];
+  const on = (i) => {
+    if (i == null) pm.removeAttribute('data-on'); else pm.setAttribute('data-on', '');
+    items.forEach((el) => el.classList.toggle('is-on', el.dataset.pmI === i));
+  };
+  items.forEach((el) => {
+    el.addEventListener('pointerenter', () => on(el.dataset.pmI));
+    el.addEventListener('pointerleave', () => on(null));
+  });
+}
+
+// testimonials: ← / → show the previous / next one (looping). The next photo is uncovered over the current one
+// (clip-path, from the bottom going forward, from the top going back, settling from a slight zoom). The text goes
+// word by word, as demo-tesla.webflow.io's testimonials (user): SplitText lines with a mask (overflow clip, SPLIT)
+// and words inside them; the old words rise out of their line's mask one after another, the new ones rise in from
+// under theirs, a line at a time, WORD.line apart (overlapping). Stacked in one cell each (CSS), .is-on marks the one on show
+const WORD = { d: 0.45, line: 0.07, lag: 0.12, ease: 'power2.out' }; // per line: 0.45 s, 0.07 s apart
+const SPLIT = { type: 'lines,words', mask: 'lines', tag: 'span', linesClass: 's7-line', wordsClass: 's7-w', autoSplit: true };
+function slider(a, reduce) {
+  const pics = [...a.querySelectorAll('[data-s7-pic]')], slides = [...a.querySelectorAll('[data-s7-slide]')];
+  const whos = [...a.querySelectorAll('[data-s7-who]')], photo = a.querySelector('[data-s7-photo]');
+  const prev = a.querySelector('[data-s7-prev]'), next = a.querySelector('[data-s7-next]');
+  const n = slides.length;
+  if (n < 2) { prev?.closest('.s7-nav')?.remove(); return; }
+  let idx = 0, busy = null;
+  // the company, name and role split into masked lines + words here (the quote by fillText, with the same SPLIT
+  // vars); autoSplit re-splits them on reflow, so the words (.s7-w) are looked up at each change. Two groups that run
+  // side by side, as the reference's text and name sliders: [company, quote] and [name, role]. The quote mark stays
+  if (!reduce) {
+    const parts = [...a.querySelectorAll('.s7-tag span, .s7-name, .s7-role')];
+    const splitParts = () => parts.forEach((el) => SplitText.create(el, { ...SPLIT, aria: 'auto' }));
+    if (document.fonts?.ready) document.fonts.ready.then(splitParts); else splitParts();
+  }
+  const words = (i) => [[...slides[i].querySelectorAll('.s7-w')], [...whos[i].querySelectorAll('.s7-w')]];
+
+  const go = (dir) => {
+    busy?.progress(1); // a quick second click: finish the running change at once, then start the next
+    const from = idx, to = (idx + dir + n) % n;
+    idx = to;
+    a.dataset.s7Cur = String(to); // the one on show, at once (both are .is-on during the change): letter-modal.js reads it
+    const out = [slides[from], whos[from]], inn = [slides[to], whos[to]];
+    [...inn, pics[to]].forEach((el) => { el.classList.add('is-on'); el.removeAttribute('aria-hidden'); });
+    out.forEach((el) => el.setAttribute('aria-hidden', 'true'));
+    pics[from].alt = ''; pics[to].alt = pics[to].dataset.alt || '';
+    if (photo) photo.setAttribute('aria-label', `${photo.dataset.label} ${slides[to].dataset.company}`);
+    const wOut = reduce ? [] : words(from), wIn = reduce ? [] : words(to);
+    const finish = () => {
+      [...out, pics[from]].forEach((el) => el.classList.remove('is-on'));
+      gsap.set([pics[from], pics[to]], { clearProps: 'opacity,transform,clipPath,zIndex' });
+      if (wOut.length) gsap.set([...wOut, ...wIn].flat(), { clearProps: 'opacity,transform' });
+      busy = null;
+    };
+    if (reduce) { finish(); return; }
+    const tl = gsap.timeline({ onComplete: finish });
+    tl.fromTo(pics[to], { zIndex: 1, clipPath: dir > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.12 },
+      { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1, ease: 'power3.inOut' }, 0);
+    tl.to(pics[from], { scale: 1.05, duration: 1, ease: 'power3.inOut' }, 0);
+    // line by line, close together (user): a line's words flip as one, each line WORD.line after the one above it,
+    // not waiting for it to finish
+    const byLine = (g) => { const ls = [...new Set(g.map((w) => w.closest('.s7-line')))]; return (i, w) => Math.max(0, ls.indexOf(w.closest('.s7-line'))) * WORD.line; };
+    wOut.forEach((g) => tl.to(g, { yPercent: -100, opacity: 0, duration: WORD.d, ease: WORD.ease, stagger: byLine(g) }, 0));
+    wIn.forEach((g) => tl.fromTo(g, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: WORD.d, ease: WORD.ease, stagger: byLine(g) }, WORD.lag));
+    busy = tl;
+  };
+  // autoplay (user): the hairline's fill runs across in AUTO s, then the next one; an arrow restarts the run. It runs
+  // only while the quote is on screen, the page is shown and the letter popup is closed (not by the scroll), and holds
+  // while the pointer or the keyboard focus is in the testimonial (so it never changes under someone reading it)
+  const fill = a.querySelector('[data-s7-rule]');
+  let timer = null;
+  if (!reduce && fill) {
+    timer = gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: AUTO, ease: 'none', paused: true, onComplete: () => { go(1); timer.restart(); sync(); } });
+    let seen = false, held = false, focused = false;
+    const sync = () => {
+      const run = seen && !held && !focused && !document.hidden && !document.documentElement.classList.contains('lm-open');
+      if (run) timer.resume(); else timer.pause();
+    };
+    ScrollTrigger.create({ trigger: a.querySelector('[data-s7-quote]'), start: 'top bottom', end: 'bottom top', onToggle: (st) => { seen = st.isActive; sync(); } });
+    document.addEventListener('visibilitychange', sync);
+    const quote = a.querySelector('[data-s7-quote]');
+    quote?.addEventListener('pointerenter', () => { held = true; sync(); });
+    quote?.addEventListener('pointerleave', () => { held = false; sync(); });
+    quote?.addEventListener('focusin', () => { focused = true; sync(); });
+    quote?.addEventListener('focusout', (e) => { if (!quote.contains(e.relatedTarget)) { focused = false; sync(); } });
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    const restart = () => { timer.restart(); sync(); };
+    prev?.addEventListener('click', restart);
+    next?.addEventListener('click', restart);
+  }
+  prev?.addEventListener('click', () => go(-1));
+  next?.addEventListener('click', () => go(1));
+  if (!reduce) [prev, next].forEach(magnet);
+}
+
+// magnetic button (the testimonials' arrows, fine pointers): while the cursor is over it, the button follows it by
+// PULL of the cursor's offset from its centre, and the arrow inside a little further; leaving, both spring back
+const MAG = { pull: 0.35, inner: 0.2 };
+function magnet(btn) {
+  if (!btn || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const icon = btn.querySelector('svg');
+  const bx = gsap.quickTo(btn, 'x', { duration: 0.5, ease: 'power3.out' }), by = gsap.quickTo(btn, 'y', { duration: 0.5, ease: 'power3.out' });
+  const ix = gsap.quickTo(icon, 'x', { duration: 0.6, ease: 'power3.out' }), iy = gsap.quickTo(icon, 'y', { duration: 0.6, ease: 'power3.out' });
+  btn.addEventListener('pointermove', (e) => {
+    const r = btn.getBoundingClientRect();
+    // measured from the box where it rests (minus its current pull), so the pull doesn't feed on itself
+    const dx = e.clientX - (r.left + r.width / 2 - gsap.getProperty(btn, 'x'));
+    const dy = e.clientY - (r.top + r.height / 2 - gsap.getProperty(btn, 'y'));
+    bx(dx * MAG.pull); by(dy * MAG.pull); ix(dx * MAG.inner); iy(dy * MAG.inner);
+  });
+  btn.addEventListener('pointerleave', () => {
+    bx(0); by(0); ix(0); iy(0);
+  });
+}
+
+// the director's photo on hover (fine pointers only): the whole frame grows 10% and is drawn towards the cursor, never more than PULL of its
+// size; the photo inside zooms 5% and drifts a little further; the cursor's sideways speed sways it (a slight rotation
+// that settles back once the cursor stops)
+const PULL = 0.06, SWAY = 2.5; // share of the frame's size; degrees at most
+function photoHover(frame) {
+  if (!frame || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const inner = frame.firstElementChild;
+  const fx = gsap.quickTo(frame, 'x', { duration: 0.6, ease: 'power3.out' });
+  const fy = gsap.quickTo(frame, 'y', { duration: 0.6, ease: 'power3.out' });
+  const ix = gsap.quickTo(inner, 'x', { duration: 0.8, ease: 'power3.out' });
+  const iy = gsap.quickTo(inner, 'y', { duration: 0.8, ease: 'power3.out' });
+  const rot = gsap.quickTo(frame, 'rotation', { duration: 0.5, ease: 'power2.out' });
+  let lastX = null, settle;
+  frame.addEventListener('pointerenter', (e) => {
+    lastX = e.clientX;
+    gsap.to(inner, { scale: 1.05, duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
+    gsap.to(frame, { scale: 1.1, duration: 0.6, ease: 'power3.out', overwrite: 'auto' }); // the whole frame grows 10% (user)
+  });
+  frame.addEventListener('pointermove', (e) => {
+    const r = frame.getBoundingClientRect();
+    const cx = gsap.utils.clamp(-1, 1, (e.clientX - r.left - r.width / 2) / (r.width / 2));
+    const cy = gsap.utils.clamp(-1, 1, (e.clientY - r.top - r.height / 2) / (r.height / 2));
+    const w = frame.offsetWidth, h = frame.offsetHeight;
+    fx(cx * PULL * w); fy(cy * PULL * h);
+    ix(cx * PULL * 0.5 * w); iy(cy * PULL * 0.5 * h);
+    if (lastX != null) rot(gsap.utils.clamp(-SWAY, SWAY, (e.clientX - lastX) * 0.25));
+    lastX = e.clientX;
+    clearTimeout(settle); settle = setTimeout(() => rot(0), 90);
+  });
+  frame.addEventListener('pointerleave', () => {
+    lastX = null; clearTimeout(settle);
+    fx(0); fy(0); ix(0); iy(0); rot(0);
+    gsap.to(inner, { scale: 1, duration: 0.8, ease: 'power3.out', overwrite: 'auto' });
+    gsap.to(frame, { scale: 1, duration: 0.8, ease: 'power3.out', overwrite: 'auto' });
+  });
+}
+
+// the ground of screen 2: a floor grid seen from above its plane (camera CAM_H cells up, horizon at HORIZON of the
+// height), lines fading towards the horizon, and lights running along them
+const G = { horizon: 0.36, camH: 2.6, focal: 0.9, far: 46, halfW: 40, line: '42 74 112', alpha: 0.9,
+  // the pointer tilts the view, as the hero's camera follows the mouse: sideways shift (cells), horizon up / down
+  // (share of the height), roll (degrees) at the screen's edges; ease = how fast it follows (per frame at 60 fps)
+  tilt: { x: 1.2, y: 0.02, roll: 0.5, ease: 0.035 } }; // was 3 / 0.05 / 1.5 / 0.06 (user: shook too much)
+function ground(b, reduce) {
+  const cv = b.querySelector('[data-s7-streaks]');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
+  const rndInt = (r) => Math.round(rnd(r));
+  let W = 0, H = 0, dpr = 1, hor = 0, f = 0, near = 1, fade = null;
+  // the pointer, -1 → 1 across screen 2 (target) and followed smoothly (current)
+  let tx = 0, ty = 0, cx = 0, cy = 0, h0 = 0;
+  // how far the floor has moved away from the camera (cells): scrolled as the footer comes (setDepth)
+  let zOff = 0;
+  // world (x across, z away from the camera, in cells) → screen; the camera slides sideways with the pointer
+  const P = (x, z) => { const v = z + zOff; return [W / 2 + ((x - cx * G.tilt.x) * f) / v, hor + (G.camH * f) / v]; };
+  const size = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    h0 = H * G.horizon; hor = h0 + cy * G.tilt.y * H; f = H * G.focal;
+    near = (G.camH * f) / (H - h0); // the depth at the bottom of the screen
+    gradient();
+  };
+  const gradient = () => {
+    fade = ctx.createLinearGradient(0, H, 0, hor);
+    // fading with distance, gone well before the horizon: near it the lines crowd together, and any ink left there
+    // reads as a lighter band, a seam between ground and sky (user: one colour, as the hero, whose fog does this)
+    fade.addColorStop(0, `rgb(${G.line} / ${G.alpha})`);
+    fade.addColorStop(0.3, `rgb(${G.line} / ${G.alpha * 0.5})`);
+    fade.addColorStop(0.6, `rgb(${G.line} / ${G.alpha * 0.14})`);
+    fade.addColorStop(0.82, `rgb(${G.line} / 0)`);
+    fade.addColorStop(1, `rgb(${G.line} / 0)`);
+  };
+  const drawGrid = () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // roll round the horizon's middle (the lines run past the edges, so the corners stay covered)
+    ctx.translate(W / 2, hor); ctx.rotate((cx * G.tilt.roll * Math.PI) / 180); ctx.translate(-W / 2, -hor);
+    ctx.strokeStyle = fade; ctx.lineWidth = 1;
+    ctx.beginPath();
+    const n0 = near * 0.8; // from a little below the screen's bottom
+    // horizontal lines not snapped to the px: snapped, they jumped a px at a time as the view moved (judder)
+    // (world z; the lines that come from behind the camera as the floor recedes fill the near end)
+    for (let z = Math.ceil(n0 - zOff); z + zOff <= G.far; z++) { const y = P(0, z)[1]; ctx.moveTo(-W * 0.1, y); ctx.lineTo(W * 1.1, y); }
+    for (let x = -G.halfW; x <= G.halfW; x++) { const a = P(x, n0 - zOff), c = P(x, G.far - zOff); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); }
+    ctx.stroke();
+  };
+  if (reduce) {
+    const once = () => { size(); drawGrid(); };
+    once(); ScrollTrigger.addEventListener('refresh', once);
+    return null;
+  }
+
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // a light: a path along the grid lines (nodes in cells), its length in cells, its start time
+  const spawn = (t) => {
+    let x = Math.round(rnd([-14, 14])), z = Math.round(rnd([Math.ceil(near), 22]));
+    let d = DIRS[Math.floor(Math.random() * 4)];
+    const pts = [[x, z]];
+    const legs = rndInt(ST.turns) + 1;
+    for (let i = 0; i < legs; i++) {
+      const n = rndInt(ST.cells);
+      x += d[0] * n; z = Math.max(Math.ceil(near), z + d[1] * n); pts.push([x, z]);
+      d = d[0] ? DIRS[2 + Math.floor(Math.random() * 2)] : DIRS[Math.floor(Math.random() * 2)]; // turn 90°
+    }
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+    return { pts, len, t0: t };
+  };
+  const at = (L, s) => { // point at distance s (cells) along the path
+    for (let i = 1; i < L.pts.length; i++) {
+      const [x0, z0] = L.pts[i - 1], [x1, z1] = L.pts[i], seg = Math.abs(x1 - x0) + Math.abs(z1 - z0);
+      if (s <= seg || i === L.pts.length - 1) { const k = seg ? Math.min(1, s / seg) : 0; return [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k]; }
+      s -= seg;
+    }
+    return L.pts[0];
+  };
+  let lights = [], next = 0, on = false, raf = 0;
+  // the pointer anywhere over the ground (screen 2, then the footer over it): relative to the canvas where it is now
+  addEventListener('pointermove', (e) => {
+    if (!on) return;
+    const r = cv.getBoundingClientRect(), c = gsap.utils.clamp(-1, 1);
+    tx = c(((e.clientX - r.left) / r.width) * 2 - 1); ty = c(((e.clientY - r.top) / r.height) * 2 - 1);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+  let last = 0;
+  const frame = (ms) => {
+    const t = ms / 1000;
+    // follow the pointer (frame-rate independent ease)
+    const k = 1 - Math.pow(1 - G.tilt.ease, Math.min(4, (ms - (last || ms)) / 16.67)); last = ms;
+    cx += (tx - cx) * k; cy += (ty - cy) * k;
+    hor = h0 + cy * G.tilt.y * H; gradient();
+    if (t >= next && lights.length < ST.max) { const L = spawn(t); if (L.len > 0) lights.push(L); next = t + rnd(ST.every); }
+    drawGrid();
+    ctx.lineCap = 'round';
+    lights = lights.filter((L) => {
+      const head = (t - L.t0) * ST.speed;
+      if (head - ST.tail > L.len) return false;
+      const N = 14; // the tail in short pieces, fading behind the head; dimmer with distance, as the grid
+      for (let i = 0; i < N; i++) {
+        const s1 = Math.min(L.len, head - (i / N) * ST.tail), s0 = Math.min(L.len, head - ((i + 1) / N) * ST.tail);
+        if (s1 <= 0) break;
+        const w1 = at(L, s1), w0 = at(L, Math.max(0, s0)), p1 = P(w1[0], w1[1]), p0 = P(w0[0], w0[1]);
+        const depth = Math.max(0, Math.min(1, 1 - (w1[1] + zOff - near) / (G.far - near)));
+        ctx.lineWidth = 1 + depth;
+        ctx.strokeStyle = `rgb(${ST.color} / ${(0.95 * (1 - i / N) * depth).toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      }
+      return true;
+    });
+    raf = on ? requestAnimationFrame(frame) : 0;
+  };
+  const toggle = (v) => { on = v; if (on && !raf) { size(); next = 0; raf = requestAnimationFrame(frame); } };
+  ScrollTrigger.create({ trigger: b, start: 'top bottom', endTrigger: document.querySelector('[data-ft]') || b, end: 'bottom top', onToggle: (s) => toggle(s.isActive), onRefresh: () => { size(); drawGrid(); } });
+  return (v) => { zOff = v; if (!on) drawGrid(); };
+}

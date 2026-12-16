@@ -1,7 +1,9 @@
 ---
 /**
  * Section 2 · Về Việt Sơn (Figma 426:32745 / 341:8384, 12-column grid of 450:48495).
- * Left (6 columns): label + headline, then the client logos in a 1 · 2 · 3 staircase.
+ * Left (6 columns): label + headline, then a video thumbnail (Figma 718:19410: 360 × 225, 80 below the headline;
+ *   a click opens the video popup). The group pins once its bottom is 20 above the screen's bottom (section2.js).
+ *   (The client logos moved to the last section, SectionClients.astro.)
  * Right (columns 8–12): intro + "Về chúng tôi →", then the milestones list.
  * It rises over the hero through the stepped mask in home.js (the section itself is .s2); the top band of
  * the section is left empty for that transition. Motion: src/scripts/section2.js.
@@ -15,21 +17,16 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const aboutHref = nav.about.href[lang];
 
-// staircase rows, logo width as a share of its cell (Figma 426:32745, logo-client/2: one colour, primary; widths set
-// against the old 266px cell, the logos keep their size in proportion to the cell)
-const clients = [
-  [{ name: 'Vingroup', src: 'vingroup.svg', w: 39.2, iw: 104, ih: 64 }],
-  [{ name: 'Sabeco', src: 'sabeco.svg', w: 30, iw: 80, ih: 80 }, { name: 'Thaco', src: 'thaco.svg', w: 54.6, iw: 145, ih: 26 }],
-  [{ name: 'Co.opmart', src: 'coopmart.svg', w: 44.1, iw: 117, ih: 51 }, { name: 'Behn Meyer', src: 'behnmeyer.svg', w: 58.7, iw: 156, ih: 41 }, { name: 'GO!', src: 'go.svg', w: 33.3, iw: 89, ih: 45 }],
-];
+// the video under the heading: poster + clip (the popup, VideoModal.astro / video-modal.js)
+const video = { src: '/assets/home/s4-video/video.mp4', poster: '/assets/home/s2-about/video-thumb.webp' };
 // count-up values (data-count); acc = green accent after the number, unit = plain text after it (Figma 362:1250)
 const sep = lang === 'vi' ? '.' : ',';
 const stats = [
-  { count: 20, acc: '+', label: t('s2.stat1') },
-  { count: 60, acc: '+', label: t('s2.stat2') },
-  { count: 250, acc: '+', label: t('s2.stat4') },
-  { count: 18, label: t('s2.stat3') },
-  { count: 96000, thousands: sep, acc: '+', label: t('s2.stat5') },
+  { count: 21, acc: '+', label: t('s2.stat1') },
+  { count: 250, acc: '+', label: t('s2.stat2') },
+  { count: 10, acc: '+', label: t('s2.stat3') },
+  { count: 500, acc: '+', label: t('s2.stat4') },
+  { count: 200000, thousands: sep, acc: '+', label: t('s2.stat5') },
 ];
 ---
 <!-- data-theme-start: near the end the outer step column still leads the section top by ≈ 0.17 screen (home.js), so its
@@ -46,18 +43,13 @@ const stats = [
         <h2 class="s2-title" id="s2-title" data-heading>{t('s2.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
       </div>
 
-      <div class="s2-clients" aria-label={t('s2.clients')} role="group">
-        <ul class="s2-stairs" data-s2-stairs>
-          {clients.map((row, r) => row.map((c, i) => (
-            <li class="s2-cell wipe" style={`grid-row:${r + 1};grid-column:${i + 1}`}>
-              <span class="s2-edges" aria-hidden="true"><span class="s2-edge s2-edge-t"></span><span class="s2-edge s2-edge-r"></span><span class="s2-edge s2-edge-b"></span><span class="s2-edge s2-edge-l"></span></span>
-              <span class="s2-logo" style={`width:${c.w}%`}>
-                <img src={`/assets/home/s2-about/clients/${c.src}`} width={c.iw} height={c.ih} alt={c.name} loading="lazy" decoding="async" />
-              </span>
-            </li>
-          )))}
-        </ul>
-      </div>
+      <button class="s2-video" type="button" data-video={video.src} data-poster={video.poster} aria-label={t('video.play')} data-s2-video>
+        <img src={video.poster} width="960" height="540" alt="" loading="lazy" decoding="async" />
+        <span class="s2-video-scrim" aria-hidden="true">
+          <span class="s2-play wipe"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 8 3 15V1z" fill="currentColor"/></svg></span>
+          <span class="s2-video-label">Video</span>
+        </span>
+      </button>
     </div>
 
     <div class="s2-right">
@@ -107,7 +99,7 @@ const stats = [
   .s2 p, .s2 ul { margin: 0; }
   /* steps: plain blocks moved with transform only (composited, no repaint while scrolling) */
   .s2-steps { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--band) + 60vh + 2px); display: flex; pointer-events: none; }
-  .s2-steps span { flex: 1 0 0; height: 100%; background: var(--color-bg-surface); will-change: transform; margin-right: -1px; } /* 1px overlap: no hairline between columns */
+  .s2-steps span { flex: 1 0 0; height: 100%; background: var(--color-bg-surface); will-change: transform; margin-right: -1px; pointer-events: auto; } /* 1px overlap: no hairline between columns. The white takes the pointer: once it covers the hero, the hero cursor goes (home.js hit-tests the track) */
   .s2-steps span:last-child { margin-right: 0; }
   .s2-row { position: relative; z-index: 1; }
   /* bottom edge steps down on the right (Figma 404:22072: 124 tall; 160 here, asked taller); its left edge sits midway between the client grid's
@@ -120,13 +112,31 @@ const stats = [
   .s2 ul { list-style: none; padding: 0; }
   .s2-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 48px; }
 
-  /* left group (6 columns): pinned while the milestones scroll (section2.js); heading on top, logos at the bottom,
-     20 from the screen bottom as on the left (Figma 341:8384) */
-  .s2-left {
-    width: var(--span6);
-    height: calc(100vh - var(--s2-top) - var(--pad)); min-height: 560px;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
+  /* left group (6 columns): heading, then the video 80 below (Figma 718:19410); pinned once its bottom is 20 above the
+     screen's bottom, while the milestones scroll (section2.js, Figma 341:8384) */
+  .s2-left { width: var(--span6); display: flex; flex-direction: column; align-items: flex-start; gap: 4.167vw; }
+  /* video thumbnail: 360 × 225 at 1920, scaled with the width; 20% black + a touch of blur over the photo, a white
+     56 square with the play mark + "Video" (body/lg) centred, 20 apart. Hover: the photo zooms a little, the square
+     fills primary (.wipe) and its mark turns white */
+  .s2-video {
+    position: relative; display: block; width: 18.75vw; min-width: 240px; aspect-ratio: 360 / 225; padding: 0; border: 0;
+    overflow: hidden; cursor: pointer; background: var(--color-bg-canvas);
   }
+  .s2-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
+  .s2-video:is(:hover, :focus-visible) img { transform: scale(1.06); }
+  .s2-video-scrim {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: max(14px, 1.042vw);
+    background: rgb(0 0 0 / .2); backdrop-filter: blur(.5px); -webkit-backdrop-filter: blur(.5px);
+  }
+  .s2-play {
+    --wipe: var(--color-bg-primary); --wipe-ink: var(--color-text-inverse);
+    display: grid; place-items: center; width: max(40px, 2.917vw); aspect-ratio: 1; background: var(--color-bg-surface); color: var(--color-bg-primary);
+  }
+  .s2-video:is(:hover, :focus-visible) .s2-play { color: var(--wipe-ink); }
+  .s2-video:is(:hover, :focus-visible) .s2-play::before { transform: scaleX(1); transform-origin: left center; transition-duration: .6s; transition-timing-function: var(--ease-out); }
+  .s2-play svg { width: max(12px, .833vw); height: auto; position: relative; }
+  .s2-video-label { font: var(--type-body-lg); line-height: 1.2; letter-spacing: var(--ls-body-lg); color: var(--color-text-inverse); }
+  .s2-video:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: 2px; }
   .s2-head { display: flex; flex-direction: column; gap: 1.667vw; } /* tagline + heading, 32 apart (Figma Rich text) */
   /* right group: columns 8–12 (--span5, 749 at 1920; grid in hero-ui.css); intro copy 676 wide, left-aligned */
   /* starts level with the heading: Figma keeps an invisible tagline (15) + 24 above the copy */
@@ -147,37 +157,8 @@ const stats = [
   }
   @media (min-width: 601px) { .s2-title { white-space: nowrap; } } /* the three lines never wrap */
 
-  /* 1 · 2 · 3 staircase of logo cells (295 × 154) with shared hairlines (Figma 426:32745): as wide as section 3's
-     card photos (--media-w, 6 columns, 902 at 1920) + the 1px left hairline */
-  .s2-stairs { width: calc(var(--media-w) + 1px); display: grid; grid-template-columns: repeat(3, 1fr); padding: 1px 0 0 1px !important; }
-  .s2-cell {
-    aspect-ratio: 295 / 154; display: grid; place-items: center;
-    border: 0; padding: 1px; margin: -1px 0 0 -1px; /* 1px ring kept as padding: .wipe clips at the padding box, so the hairline (.s2-edge) has to sit inside it */
-  }
-  /* hairline as 4 strips round the cell, so it can be drawn in with transforms (left → right, section2.js) */
-  .s2-edges { position: absolute; inset: 0; pointer-events: none; }
-  .s2-edge { position: absolute; background: var(--color-border-default); transition: background-color .5s var(--ease-out); }
-  .s2-edge-t { left: 0; right: 0; top: 0; height: 1px; transform-origin: 0 50%; }
-  .s2-edge-r { top: 0; bottom: 0; right: 0; width: 1px; transform-origin: 50% 0; }
-  .s2-edge-b { left: 0; right: 0; bottom: 0; height: 1px; transform-origin: 0 50%; }
-  .s2-edge-l { top: 0; bottom: 0; left: 0; width: 1px; transform-origin: 50% 0; }
-  .s2-cell:hover .s2-edge { background: var(--color-border-primary); }
-  .s2-logo { position: relative; display: block; }
-  .s2-logo img { display: block; width: 100%; height: auto; object-fit: contain; transition: filter .5s var(--ease-out); }
-  /* hover: primary fill wipes in (global .wipe), the one-colour logo turns white */
-  /* hover (Figma 368:2511, Variant2): primary fill + a notch cut out of the top-right corner (28 × 72 at 298 × 170, kept in proportion) */
-  .s2-cell {
-    --wipe: var(--color-bg-primary); --cx: 0%; --cy: 0%; position: relative;
-    clip-path: polygon(0 0, calc(100% - var(--cx)) 0, calc(100% - var(--cx)) var(--cy), 100% var(--cy), 100% 100%, 0 100%);
-    transition: --cx .5s var(--ease-out), --cy .5s var(--ease-out);
-  }
-  .s2-cell:hover { z-index: 1; --cx: 9.4%; --cy: 42.4%; }
-  @property --cx { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
-  @property --cy { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
-  .s2-cell:hover .s2-logo img { filter: brightness(0) invert(1); }
-
   .s2-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 5.833vw; } /* copy → button 112 at 1920 (Figma 426:32768) */
-  .s2-copy { display: flex; flex-direction: column; gap: .833vw; width: 35.21vw; max-width: 100%; } /* 676 wide, paragraphs 16 apart (Figma Frame 53) */
+  .s2-copy { display: flex; flex-direction: column; gap: .833vw; width: 100%; } /* the whole column (was 676 as in Figma Frame 53; asked closer to the edge: --pad-r, as the left), paragraphs 16 apart */
   .s2-copy p { font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); text-wrap: pretty; } /* body/xl (Figma 421:28348) */
 
   /* milestones (Figma Frame 64): label (caption/lg/regular), 32, then hairline · 40 + 32 · figure · 48 · label · 32 + 40 · hairline … */

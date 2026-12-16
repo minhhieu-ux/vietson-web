@@ -4,21 +4,19 @@
  *
  * Slideshow (section5.js): one photo per project, as wide as the main viewport and a screen tall,
  * stacking as on likova.space (pinned; each next photo slides up over the one before), and a dark info box (Figma
- * Infor/1 462:52109: 596 × 480 at 1920 = 4 columns, 20 from the left and the bottom, a 49 × 102 notch at its top
- * right) that holds still over them, then leaves with the last photo: title, client, the facts (contract, kind,
- * area, place), a progress bar (one segment per project, filled with the scroll) and year · counter. The last photo
- * has a see-through step cut out of its bottom right (111 tall, the right 60%): section 6's 3D shows through it; as
- * the section leaves, the cut rises across the left part too (over the box) until the bottom edge is straight.
+ * Infor/1 462:52109, 508:63425: 596 × 480 at 1920 = 4 columns, 20 from the left and the bottom; no notch any more,
+ * user) that holds still over them, then leaves with the last photo: a progress bar (one segment per
+ * project, filled with the scroll), the title, then "Thông tin" · year and the facts (contract, kind, area, place).
+ * A click on a photo or the title opens the project detail (ProjectDetail.astro). The last photo's bottom edge is
+ * straight (its see-through step was dropped: user, "không cần khấc nữa").
  *
- * The "Xem chi tiết" cursor follows the pointer over the photos (view-cursor.js), a click opens the project.
+ * The "Xem chi tiết" cursor follows the pointer over the photos (view-cursor.js).
  */
 import { useTranslations, type Lang } from '../../i18n';
 import { featuredProjects } from '../../data/projects';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const n = String(featuredProjects.length).padStart(2, '0');
-const num = (i: number) => String(i + 1).padStart(2, '0');
 ---
 <section class="s5" id="section-5" data-bg="surface" aria-label={t('s5.projects')} data-s5>
   <div class="s5-slides" data-s5-slides>
@@ -33,28 +31,21 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
     <!-- the box sits at the bottom of the first screen (a screen-tall dock, so its height can follow its text) -->
     <div class="s5-dock">
     <div class="s5-info" data-s5-info>
-      <!-- per project (stacked in one cell, the one shown has .is-on): title + client, the facts -->
-      <div class="s5-stack">
-        {featuredProjects.map((p, i) => (
-          <article class:list={['s5-card', i === 0 && 'is-on']} aria-hidden={i === 0 ? undefined : 'true'} inert={i === 0 ? undefined : true} data-s5-i={i}>
-            <div class="s5-head s5-fx">
-              <h3 class="s5-name"><a class="s5-link" href={p.href[lang]}>{p.title[lang]}</a></h3>
-              <p class="s5-client">{p.client[lang]}</p>
-            </div>
-            <ul class="s5-facts s5-fx">{p.facts.map((f) => <li>{f[lang]}</li>)}</ul>
-          </article>
-        ))}
-      </div>
       <!-- shared: one segment per project, filled with the scroll (section5.js) -->
       <div class="s5-progress" aria-hidden="true">
         {featuredProjects.map(() => <span class="s5-seg"><span class="s5-fill"></span></span>)}
       </div>
+      <!-- per project (stacked in one cell, the one shown has .is-on): the title at the top; at the bottom,
+           "Thông tin" · year and the facts between hairlines (Figma Infor/1 462:52109, 508:63425) -->
       <div class="s5-stack">
         {featuredProjects.map((p, i) => (
-          <p class:list={['s5-foot', i === 0 && 'is-on']} aria-hidden="true" data-s5-i={i}>
-            <span class="s5-fx s5-hl">&lsquo;{p.year}</span>
-            <span class="s5-fx"><span class="s5-hl">{num(i)}</span>/{n}</span>
-          </p>
+          <article class:list={['s5-card', i === 0 && 'is-on']} aria-hidden={i === 0 ? undefined : 'true'} inert={i === 0 ? undefined : true} data-s5-i={i}>
+            <h3 class="s5-name s5-fx"><a class="s5-link" href={p.href[lang]} data-s5-open={i}>{p.title[lang]}</a></h3>
+            <div class="s5-meta s5-fx">
+              <p class="s5-cap"><span>{t('s5.info')}</span><span>&lsquo;{p.year}</span></p>
+              <ul class="s5-facts">{p.facts.map((f) => <li>{f[lang]}</li>)}</ul>
+            </div>
+          </article>
         ))}
       </div>
     </div>
@@ -64,7 +55,7 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
 </section>
 
 <style>
-  .s5 { position: relative; --step-h: calc(111 * var(--u)); } /* no background: the step below the last photo is see-through (section 6's 3D) */
+  .s5 { position: relative; }
 
   .s5-slides { position: relative; }
   .s5-list { margin: 0; padding: 0; list-style: none; }
@@ -75,49 +66,45 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
   .s5.is-stack .s5-list { position: relative; height: 100vh; overflow: hidden; }
   .s5.is-stack .s5-item { position: absolute; inset: 0; will-change: transform; }
   .s5.is-stack .s5-img { top: -10%; height: 120%; will-change: transform; } /* room for ±8% drift (section5.js) */
-  /* last photo: a see-through step at its bottom right (the right 60%, 111 tall), section 6's 3D seen through it (the
-     canvas is shown from then, hero-scene.js). The photos under it are cut the same way while it slides in, and the
-     left part of the bottom edge rises to its level as the section leaves (section5.js, clip-paths) */
-  .s5-item:last-child { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--step-h)), 40% calc(100% - var(--step-h)), 40% 100%, 0 100%); }
   .s5 { --c4: calc(4 * var(--col) + 3 * var(--gut)); } /* 4 columns: 596 at 1920 */
 
   /* the box (Figma Infor/1 462:52109): 4 columns, 596 × 480 at 1920 (taller if the text needs it), 20 from the left
-     and the bottom of the screen; its notch (49 × 102, top right) is a clip-path polygon (section5.js paints it) */
+     and the bottom of the screen; a plain rectangle (the notch dropped: user) */
   .s5-dock { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 100vh; pointer-events: none; }
   .s5-info {
-    --p: max(20px, 1.667vw);    /* 32 */
-    --p2: max(10px, .833vw);    /* 16 */
+    --p: max(24px, 2.5vw);      /* 48: padding inside the box */
+    --gp: max(20px, 1.667vw);   /* 32: progress → title */
+    --g: max(8px, .625vw);      /* 12: between a fact and its hairlines */
     position: absolute; left: var(--pad); bottom: var(--pad); pointer-events: auto;
     width: var(--c4); min-height: calc(var(--c4) * 480 / 596);
-    display: flex; flex-direction: column; justify-content: space-between;
+    display: flex; flex-direction: column; gap: var(--gp); padding-top: var(--p);
     background: var(--color-bg-heading); color: var(--color-text-inverse);
-    clip-path: polygon(0 0, 91.779% 0, 91.779% 21.25%, 100% 21.25%, 100% 100%, 0 100%);
   }
   .s5-info p, .s5-info ul { margin: 0; }
+  /* progress (top): one 1px segment per project, 4 apart, white at 30%, filled in white (section5.js) */
+  .s5-progress { display: flex; gap: 4px; padding: 0 var(--p); }
+  .s5-seg { flex: 1 0 0; height: 1px; background: color-mix(in srgb, var(--color-bg-surface) 30%, transparent); overflow: hidden; }
+  .s5-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
   /* the projects stack in one cell; the one shown has .is-on */
-  .s5-stack { display: grid; }
-  .s5-stack:first-child { flex: 1; }
-  .s5-card, .s5-foot { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
-  .s5-card.is-on, .s5-foot.is-on { visibility: visible; }
-  .s5-card { display: flex; flex-direction: column; justify-content: space-between; gap: var(--p); }
-  /* title (body/xl) + client (body/sm/medium, 80%), 8 apart, 32 inside the box (clear of the notch on the right) */
-  .s5-head { display: flex; flex-direction: column; gap: max(6px, .417vw); padding: var(--p) calc(var(--p) + 8.221%) 0 var(--p); }
-  .s5-name { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); } /* body/xl: bold 32, 1.2, -2% */
-  .s5-client { font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); opacity: .8; } /* body/sm/medium 16 */
-  /* the title's link covers the box */
+  .s5-stack { flex: 1; display: grid; }
+  .s5-card { grid-area: 1 / 1; min-width: 0; visibility: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: var(--p); }
+  .s5-card.is-on { visibility: visible; }
+  /* title: body/xl (bold 32, 1.2, -2%), 48 inside the box */
+  .s5-name { margin: 0; padding: 0 var(--p); font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  /* the title's link covers the box (it opens the project detail, section5.js) */
   .s5-link { color: inherit; text-decoration: none; }
   .s5-link::after { content: ''; position: absolute; inset: 0; }
   .s5-link:focus-visible { outline: none; }
-  .s5-info:has(.s5-link:focus-visible) { outline: 2px solid var(--color-border-inverse); outline-offset: -6px; } /* inside: the clip-path would cut an outer ring */
-  /* facts: body/sm/medium, one per line, 8 apart */
-  .s5-facts { list-style: none; padding: var(--p2) var(--p); display: flex; flex-direction: column; gap: max(6px, .417vw); font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); }
-  /* progress: one 1px segment per project, 2 apart, white at 30%, filled in white (section5.js) */
-  .s5-progress { display: flex; gap: 2px; padding: var(--p) var(--p) var(--p2); }
-  .s5-seg { flex: 1 0 0; height: 1px; background: color-mix(in srgb, var(--color-bg-surface) 30%, transparent); overflow: hidden; }
-  .s5-fill { display: block; height: 100%; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
-  /* year · counter: caption/md/regular, green but for "/03" */
-  .s5-foot { display: flex; justify-content: space-between; padding: var(--p); font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; }
-  .s5-foot > span { text-box: trim-both cap alphabetic; }
-  .s5-hl { color: var(--color-text-highlight); }
+  .s5-info:has(.s5-link:focus-visible) { outline: 2px solid var(--color-border-inverse); outline-offset: -6px; }
+  /* bottom block: full width, 48 inside; "Thông tin" · year (caption/md, 50%), 20 above the facts */
+  .s5-meta { padding: var(--p); display: flex; flex-direction: column; gap: max(12px, 1.042vw); }
+  .s5-cap { display: flex; justify-content: space-between; gap: 16px; font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; opacity: .5; white-space: nowrap; }
+  .s5-cap > span { text-box: trim-both cap alphabetic; }
+  /* facts: body/sm/medium, one per line, a white 40% hairline above each (none under the last), 12 below it */
+  .s5-facts {
+    list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--g); /* no hairline under the last (Figma 462:52109) */
+    font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium);
+  }
+  .s5-facts li { padding-top: var(--g); border-top: 1px solid color-mix(in srgb, var(--color-border-inverse) 40%, transparent); }
 
 </style>

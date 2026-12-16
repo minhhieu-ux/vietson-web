@@ -20,11 +20,12 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 // the clip is optional: without it the poster stands in (no request for a missing file)
-const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.jpg';
+const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.webp';
 const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
 // a statement: one mask per line (\n), *…* in green
 const sayLines = (key: string) => t(key).split('\n').map((l) => l.split(/\*(.+?)\*/).map((part, i) => ({ part, accent: i % 2 === 1 })));
-const says = ['s4.say1', 's4.say2'].map(sayLines);
+// one statement: the two sentences together, 4 lines (user: merged, the text reveals as one)
+const says = [[...sayLines('s4.say1'), ...sayLines('s4.say2')]];
 ---
 <section class="s4" id="section-4" data-bg="surface" data-bg-under aria-labelledby="s4-title" data-s4>
   <div class="s4-stage">
@@ -41,7 +42,7 @@ const says = ['s4.say1', 's4.say2'].map(sayLines);
     <!-- the white sheet with its window (clip-path set by section4.js) -->
     <span class="s4-sheet rail-edge" aria-hidden="true"></span>
   </div>
-  <!-- Figma 485:58927: under the window, on white; label left, heading + button right; 240 below, a hairline row:
+  <!-- Figma 485:58927: under the window, on white; label left, heading + button right; 180 below, a hairline row:
        count left, two intro paragraphs right (8 columns, 48 apart); the photos follow 64 below -->
   <div class="s4-intro rail-edge">
     <div class="s4-top">
@@ -74,12 +75,16 @@ const says = ['s4.say1', 's4.say2'].map(sayLines);
      screen's bottom over the video); once the sheet is drawn the intro goes back on top, covering the seam */
   .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); box-shadow: 0 -2px 0 var(--color-bg-black); }
   .s4-stage.is-front { z-index: 1; }
-  /* fills the stage and stays put; it only scales down a little about its middle as section 3 leaves (section4.js) */
-  .s4-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; will-change: transform; }
+  /* fills the stage (the screen less the rail), 8% spare above and below for the parallax: it drifts up into place as
+     section 3 leaves; no zoom, not even as the window closes in (section4.js ZOOM 0) */
+  .s4-video { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; transform-origin: 50% 50%; will-change: transform; }
   /* the veil over the video (Figma: #010B13 at 30% → 74% behind the statements); opacity 0 → 1 = 0 → 74% */
-  .s4-veil { position: absolute; inset: 0; background: rgb(1 11 19 / .74); opacity: 0; pointer-events: none; }
+  /* 4px past the stage's top and bottom (the stage clips it) and on its own layer like the video: with inset 0, at a
+     fractional scroll position the composited video showed a half-pixel row above the veil's edge (a light hairline at
+     the top of the screen, flickering as the scroll moved; seen at DPR 2) */
+  .s4-veil { position: absolute; inset: -4px 0; background: rgb(1 11 19 / .74); opacity: 0; pointer-events: none; will-change: opacity; }
   /* the statements (Figma 491:60962): Space Grotesk bold 64 at 1920, line-height 1.2, -3%, centred on the screen,
-     white with the end in green; they rise in word by word (section4.js) */
+     white with the end in green; the words rise into masks, the letters light up (section4.js) */
   .s4-says { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; padding: 0 var(--pad); visibility: hidden; } /* section4.js shows it once its lines are out of their masks */
   .s4-say {
     grid-area: 1 / 1; margin: 0; text-align: center; color: var(--color-text-inverse);
@@ -87,16 +92,26 @@ const says = ['s4.say1', 's4.say2'].map(sayLines);
   }
   .s4-say em { font-style: normal; color: var(--color-text-highlight); }
   .s4-ln { display: block; } /* one line each, exactly 1.2 tall (Figma) */
+  /* the word masks (section4.js, SplitText mask: 'words'): .25em of room above and below for the Vietnamese marks and
+     descenders, given back by the negative margin so the line height stays 1.2 */
+  .s4-say :global(.s4-w-mask) { padding-block: .25em; margin-block: -.25em; }
   @media (prefers-reduced-motion: reduce) { .s4-veil, .s4-says { display: none; } } /* no pin there, nothing to hold them */
   /* full sheet, no window drawn yet: invisible until section4.js sets the clip (window larger than the screen) */
   .s4-sheet { position: absolute; inset: 0; background: var(--color-bg-surface); clip-path: inset(0 0 100% 0); }
-  /* heading block of section 5 (Figma 485:58927): right under the sheet's screen, 160 above the tagline; 240 from the
-     button to the hairline row, 64 below that row down to the photos; tagline in column 1, title + button in columns 5–12 */
+  /* heading block of section 5 (Figma 485:58927): right under the sheet's screen, 160 above the tagline; 180 from the
+     button to the hairline row; below that row as much as the side margins (20) down to the photos; tagline in column 1,
+     title + button in columns 5–12. The vertical spaces scale with --vk: the screen against the 1920 × 1080 frame
+     (width or height, whichever is smaller), so they shrink on a small or a short screen and grow above 1920 */
   .s4-intro {
     position: relative; background: var(--color-bg-surface);
     /* 1px tucked under the stage: no hairline of the video between the sheet and this block (sub-pixel edges) */
-    margin-top: -1px; padding: calc(160 * var(--u) + 1px) var(--pad-r) calc(64 * var(--u)) var(--pad);
-    display: flex; flex-direction: column; gap: calc(240 * var(--u)); /* 240 to the hairline row */
+    --vk: min(calc(100vw / 1920), calc(100vh / 1080)); /* 1px on the 1920 × 1080 frame */
+    /* top: Figma's 636 (× --vk) from the window's bottom edge to the first line, less the part of it that is below the
+       window inside the screen (half the screen less the mark's lower half, which scales with the width; section4.js
+       gives --s4-mark-below); +1: the px tucked under the stage */
+    --s4-win-gap: calc(50vh - var(--s4-mark-below, 229) * 100vw / 1920);
+    margin-top: -1px; padding: calc(max(0px, 636 * var(--vk) - var(--s4-win-gap)) + 1px) var(--pad-r) var(--pad) var(--pad); /* bottom = the side margins */
+    display: flex; flex-direction: column; gap: calc(180 * var(--vk)); /* 180 to the hairline row (Figma default) */
   }
   .s4-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
   /* hairline row (Figma 480:57106): strong top hairline, 24 above the text, everything on the bottom line */

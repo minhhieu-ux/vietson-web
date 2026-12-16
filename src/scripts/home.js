@@ -6,7 +6,11 @@ import { initSection2 } from './section2.js';
 import { initSection3 } from './section3.js';
 import { initSection4 } from './section4.js';
 import { initSection5 } from './section5.js';
+import { initSectionClients } from './section-clients.js';
+import { limitWheel } from './scroll-limit.js';
+import { initProjectDetail } from './project-detail.js';
 import { initVideoModal } from './video-modal.js';
+import { initLetterModal } from './letter-modal.js';
 
 getSmoother();
 
@@ -23,16 +27,13 @@ if (fp && fpTrack) {
   const reduce = prefersReducedMotion();
   const card = document.getElementById('fp-card');
   const arrow = document.getElementById('fp-arrow');
-  const sdown = document.getElementById('sdown');
   const imgs = [...fp.querySelectorAll('.fp-img')];
   const COUNT = imgs.length;
   const END = SCENE.scroll.craneReturnStart + 0.25 * SCENE.scroll.craneReturnLength; // crane is leaving
   const links = JSON.parse(fp.dataset.hrefs || '[]');
   const layers = (i) => [...fp.querySelectorAll(`.fp-layer[data-fp-i="${i}"]`)];
-  const fading = (l) => !!l.closest('.fp-fade'); // the /01 counter stays put and only cross-fades
-  // the moving pieces: the span inside each line mask (.ln), the caption's two lines move as one
-  const lines = (i) => layers(i).filter((l) => !fading(l)).flatMap((l) => (l.matches('.ln') ? [l.firstElementChild] : [...l.querySelectorAll('.ln > span')]));
-  const counters = (i) => layers(i).filter(fading);
+  // the moving pieces: the span inside each line mask (.ln): the counter (01), the title's lines, the caption
+  const lines = (i) => layers(i).flatMap((l) => (l.matches('.ln') ? [l.firstElementChild] : [...l.querySelectorAll('.ln > span')]));
 
   // the arrow redraws line by line every time it is triggered (slide change, keyboard focus on the card); on hover it
   // runs to the pointer instead (below)
@@ -50,6 +51,21 @@ if (fp && fpTrack) {
   const stopClip = (i) => { if (isClip(imgs[i]) && i !== cur) imgs[i].pause(); };
   const label = (el, v) => { if (isClip(el)) { if (v) el.setAttribute('aria-label', v); else el.removeAttribute('aria-label'); } else el.alt = v; };
   const labelOf = (el) => (isClip(el) ? el.getAttribute('aria-label') || '' : el.alt);
+  // text (counter, title, caption): every change runs at one pace, start to end. While one runs, the latest asked
+  // slide waits and goes next (the ones skipped over in a fast scroll are never shown), so lines never pile up
+  const OUT = 0.5, IN = 0.7, IN_AT = 0.25;
+  let txt = 0, txtBusy = false, txtNext = null, txtDir = 1;
+  const showText = (next, dir) => {
+    if (txtBusy) { txtNext = next; txtDir = dir; return; }
+    if (next === txt) return;
+    const prev = txt;
+    txt = next; txtBusy = true;
+    gsap.to(lines(prev), { yPercent: -140 * dir, duration: OUT, ease: 'power3.in', stagger: 0.03,
+      onComplete: () => gsap.set(layers(prev), { visibility: 'hidden' }) });
+    gsap.set(layers(next), { visibility: 'visible' });
+    gsap.fromTo(lines(next), { yPercent: 140 * dir }, { yPercent: 0, duration: IN, ease: 'power3.out', stagger: 0.05, delay: IN_AT,
+      onComplete: () => { txtBusy = false; if (txtNext !== null) { const n = txtNext; txtNext = null; showText(n, txtDir); } } });
+  };
   let cur = 0;
   const show = (next, dir = next > cur ? 1 : -1) => {
     if (next === cur) return;
@@ -60,21 +76,15 @@ if (fp && fpTrack) {
     label(imgs[next], labelOf(imgs[prev])); label(imgs[prev], '');
     if (started && !gone) playClip(next);
     gsap.delayedCall(reduce ? 0 : 1, () => stopClip(prev));
-    gsap.killTweensOf([...lines(prev), ...lines(next), ...imgs, ...counters(prev), ...counters(next)]);
-    // counter: same place, cross-fade
-    gsap.to(counters(prev), { autoAlpha: 0, duration: reduce ? 0 : 0.3 });
-    gsap.fromTo(counters(next), { autoAlpha: 0 }, { autoAlpha: 1, duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.25 });
+    gsap.killTweensOf(imgs);
     if (reduce) {
-      gsap.set(layers(prev).filter((l) => !fading(l)), { visibility: 'hidden' }); gsap.set(layers(next).filter((l) => !fading(l)), { visibility: 'visible' });
-      gsap.set(lines(next), { yPercent: 0 });
+      gsap.set(layers(txt), { visibility: 'hidden' }); gsap.set(layers(next), { visibility: 'visible' });
+      gsap.set(lines(next), { yPercent: 0 }); txt = next;
       imgs.forEach((im, i) => gsap.set(im, { clipPath: i === next ? 'inset(0% 0 0 0)' : 'inset(100% 0 0 0)' }));
       return;
     }
-    // text: old lines slide out, new lines slide in, line by line
-    gsap.to(lines(prev), { yPercent: -140 * dir, duration: 0.5, ease: 'power3.in', stagger: 0.03,
-      onComplete: () => gsap.set(layers(prev).filter((l) => !fading(l)), { visibility: 'hidden' }) });
-    gsap.set(layers(next).filter((l) => !fading(l)), { visibility: 'visible' });
-    gsap.fromTo(lines(next), { yPercent: 140 * dir }, { yPercent: 0, duration: 0.7, ease: 'power3.out', stagger: 0.05, delay: 0.25 });
+    // text: old lines slide out, new lines slide in, line by line (up going forward, down going back), at one pace
+    showText(next, dir);
     // photo: the new one wipes over the old one (from below when scrolling down, from above going back)
     imgs.forEach((im, i) => { im.style.zIndex = i === next ? 2 : i === prev ? 1 : 0; });
     gsap.fromTo(imgs[next], { clipPath: dir > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.15 },
@@ -107,11 +117,9 @@ if (fp && fpTrack) {
   else document.addEventListener('vs:content-in', startAuto, { once: true });
   paint();
 
-  // the strip leaves once the crane is leaving; the scroll hint has done its job on the first scroll
-  // (it comes back at the very top)
+  // the strip leaves once the crane is leaving
   const out = gsap.to(fp, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power3.inOut', paused: true });
-  const outSd = sdown && gsap.to(sdown, { autoAlpha: 0, y: 16, duration: 0.5, ease: 'power3.inOut', paused: true });
-  let gone = false, sdGone = false;
+  let gone = false;
   const st = ScrollTrigger.create({
     trigger: fpTrack, start: 'top top', end: 'bottom bottom',
     onUpdate: (self) => {
@@ -121,8 +129,6 @@ if (fp && fpTrack) {
       lastP = Math.min(p, END);
       const g = p >= END;
       if (g !== gone) { gone = g; g ? out.play() : out.reverse(); fp.inert = g; if (isClip(imgs[cur])) g ? imgs[cur].pause() : imgs[cur].play().catch(() => {}); }
-      const sg = self.scroll() - self.start > 8;
-      if (outSd && sg !== sdGone) { sdGone = sg; sg ? outSd.play() : outSd.reverse(); sdown.classList.toggle('is-off', sg); }
     },
   });
 
@@ -218,15 +224,219 @@ if (s2 && steps.length && !prefersReducedMotion()) {
 
 initSection2();
 initSection3();
-initVideoModal();
 initSection4();
 initSection5();
+initProjectDetail();
+initLetterModal(); // the last section's client photo
+initVideoModal(); // section 2's video thumbnail
+
+// last section: clients, quote, closing call (replaced the stadium section 6; stadium-scene.js / section6.js kept, unused)
+initSectionClients();
 
 const canvas = document.getElementById('scene');
 const track = document.getElementById('track');
 const section2 = document.querySelector('.s2');
 if (canvas && track && section2) {
-  const scene3d = initHeroScene({ canvas, track, section2, outro: document.querySelector('[data-s6-scene]') }); // section 6: the scene again
+  const scene3d = initHeroScene({ canvas, track, section2 }); 
+  // the hero's scroll story at a speed limit (scroll-limit.js): a hard spin of the wheel no longer skips it. Up to the
+  // last girder seated (SCENE.scroll.assemblyEnd) at most the whole track per HERO_MIN_S seconds; from there the limit
+  // eases off (× up to HERO_FREE, smoothly) over the rest of the hero, so by its end the scroll is back to its normal
+  // pace and runs on into section 2 without a stop
+  const HERO_MIN_S = 3, HERO_FREE = 10; // was 5 (user: nearer the deployed pace)
+  const heroSt = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom' });
+  const seatP = SCENE.scroll?.assemblyEnd ?? 0.55;
+  limitWheel({
+    range: () => [heroSt.start, heroSt.end],
+    rate: (y) => {
+      const len = heroSt.end - heroSt.start, p = (y - heroSt.start) / Math.max(1, len);
+      const k = Math.min(1, Math.max(0, (p - seatP) / (1 - seatP))), e = k * k * (3 - 2 * k);
+      return (len / HERO_MIN_S) * Math.pow(HERO_FREE, e);
+    },
+  });
+  // hero text (FeaturedProjects.astro #hh, Figma 699:11643, data/hero-services.ts): the services turn over, HH_S
+  // seconds each. The current progress segment widens (CSS, .is-on) and fills over its 7 s, the ones before it stay
+  // full; after the last the bar empties and it starts again. Caption and headline change together: the old lines
+  // slide up out of their masks; the new caption slides up in, the new headline comes in with section 2's block reveal. Starts once the preloader is done. Not with
+  // reduced motion (the first service stays).
+  // As section 2 rises over the hero the text, the lights button and the bottom shade fade out with the scroll
+  // (scrubbed, back in scrolling up), the text riding up as it goes; faded out they are hidden and the turning stops.
+  const hh = document.getElementById('hh'), shade = document.getElementById('hh-shade');
+  if (hh) {
+    const HH_S = 7;
+    const layers = (q) => [...hh.querySelectorAll(`${q} .hh-layer`)];
+    const caps = layers('.hh-cap'), titles = layers('.hh-title');
+    const segs = [...hh.querySelectorAll('.hh-seg')], fills = segs.map((g) => g.firstElementChild);
+    const n = caps.length;
+    // off-mask shift: past the mask's .3em overhang plus the marks and descenders below / above the line box
+    const OUT = 170;
+    let tl = null, away = false;
+    if (!prefersReducedMotion() && n > 1) {
+      const capLns = (i) => [...caps[i].querySelectorAll('.hh-ln > span')];
+      const titleLns = (i) => [...titles[i].querySelectorAll('.hh-lt')];
+      const lns = (i) => [...capLns(i), ...titleLns(i)];
+      // headline reveal, as section 2's headings (section2.js revealText, 1.25× speed): per line a primary block scales
+      // in from the left, flips its origin and scales out to the right; the text wipes in right behind its trailing
+      // edge. Lines 0.08 s apart. Every headline waits hidden (clipped) until its turn
+      const HIDDEN = 'inset(-0.5em 100% -0.5em 0%)', SHOWN = 'inset(-0.5em 0% -0.5em 0%)', RV = 0.8;
+      const reveal = (i, at, t = tl) => titleLns(i).forEach((lt, k) => {
+        const tx = lt.firstElementChild, forme = lt.lastElementChild, o = at + 0.08 * k;
+        t.set(lt, { yPercent: 0 }, at).set(tx, { clipPath: HIDDEN }, at)
+          .set(forme, { transformOrigin: '0% 0%', scaleX: 0 }, o)
+          .to(forme, { scaleX: 1, ease: 'power4.inOut', duration: RV }, o)
+          .set(forme, { transformOrigin: '100% 0%' }, o + RV)
+          .to(forme, { scaleX: 0, ease: 'power4.inOut', duration: RV }, o + RV)
+          .fromTo(tx, { clipPath: HIDDEN }, { clipPath: SHOWN, ease: 'power4.inOut', duration: RV, immediateRender: false }, o + RV);
+      });
+      gsap.set([...caps, ...titles], { visibility: 'visible' });
+      for (let i = 1; i < n; i++) gsap.set(capLns(i), { yPercent: OUT });
+      gsap.set(titles.map((t) => [...t.querySelectorAll('.hh-tx')]).flat(), { clipPath: HIDDEN });
+      // one step per service, HH_S long: its segment widens (CSS .is-on, the one before narrows back at the same time)
+      // and fills; at the start its caption slides in (not the very first time: it is already in) and its headline
+      // reveals line by line (the first time too, once the preloader is done); at the end caption and headline slide
+      // up out of their masks; then the next step starts at once. Wrapping round to the first, the bar empties.
+      let cur = 0, first = true;
+      const step = () => {
+        segs.forEach((g, i) => g.classList.toggle('is-on', i === cur));
+        // only the service on show is read out (all the layers stay visible for the masks; the h1 holds them all)
+        [...caps, ...titles].forEach((l) => { if (+l.dataset.hhI === cur) l.removeAttribute('aria-hidden'); else l.setAttribute('aria-hidden', 'true'); });
+        tl = gsap.timeline({ onComplete: () => { cur = (cur + 1) % n; step(); } });
+        if (!first) tl.fromTo(capLns(cur), { yPercent: OUT }, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.06 }, 0);
+        if (!first && cur === 0) tl.to(fills.slice(1), { scaleX: 0, duration: 0.6, ease: 'power2.inOut' }, 0);
+        if (!first) reveal(cur, 0.1); // the first headline came in with the intro
+        tl.fromTo(fills[cur], { scaleX: 0 }, { scaleX: 1, duration: HH_S, ease: 'none' }, 0)
+          .to(lns(cur), { yPercent: -OUT, duration: 0.6, ease: 'power3.in', stagger: 0.05 }, HH_S - 0.75);
+        first = false;
+        if (away) tl.pause();
+      };
+      // intro, once the logo is in (site.js 'vs:logo-in'), in the user's order: 1 logo (site.js) → 2 the bottom shade
+      // slides up → 3 the headline reveals → 4 the service caption + progress bar (and the lights button) come up; only
+      // then does the bar start filling. Animated on transforms / the inner pieces: the opacity of .hh, the shade and
+      // .cl belongs to the scroll fade below
+      const svc = hh.querySelector('.hh-svc');
+      const lateIn = [svc].filter(Boolean);
+      if (shade) gsap.set(shade, { yPercent: 100 });
+      gsap.set(lateIn, { autoAlpha: 0, y: 24 });
+      let started = false;
+      const go = () => {
+        if (started) return; started = true;
+        const intro = gsap.timeline({ onComplete: step });
+        if (shade) intro.to(shade, { yPercent: 0, duration: 1.1, ease: 'power3.out' }, 0);
+        reveal(0, 0.45, intro);
+        intro.to(lateIn, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12 }, 0.45 + 2 * RV - 0.15);
+        tl = intro; // paused with the rest while the text is away
+      };
+      if (window.__vsLogoIn) go(); else document.addEventListener('vs:logo-in', go, { once: true });
+      setTimeout(go, 12000); // safety net: the headline waits hidden, so it must not wait for a logo that never comes
+    }
+    // section 2's white steps (.s2-steps) run up to ~55vh ahead of its top: the middle one comes in as the section top
+    // is ~155% down the screen, the left one (under the text) at ~125%. The text and the shade sit under the page
+    // (hero-ui.css, z-index 0), so the steps slide over them as they fade; the lights button sits over it (it takes
+    // clicks), so it is gone before the middle step reaches it (~150%).
+    const setAway = (els, g) => els.forEach((el) => { el.classList.toggle('is-gone', g); el.inert = g; });
+    if (section2) {
+      const textEls = [hh, shade].filter(Boolean);
+      const range = { trigger: section2, start: 'top 160%', end: 'top 85%', scrub: true };
+      // the text also rides up a little (light parallax: 10% of the screen over the fade, user: "nhẹ thôi")
+      gsap.fromTo(hh, { y: 0 }, { y: () => -innerHeight * 0.1, ease: 'none', scrollTrigger: { ...range, invalidateOnRefresh: true } });
+      gsap.fromTo(textEls, { opacity: 1 }, {
+        opacity: 0, ease: 'none',
+        scrollTrigger: {
+          ...range,
+          onUpdate: (self) => {
+            const g = self.progress >= 0.999;
+            if (g === away) return;
+            away = g; setAway(textEls, g);
+            if (tl) g ? tl.pause() : tl.play();
+          },
+        },
+      });
+    }
+  }
+  // hero cursor (FeaturedProjects.astro #hc, #hc-top, Figma 754:14383): over the hero's background (.track) a ring by
+  // the system cursor. At the top its arc runs round in 10 s, and each lap switches the crane's work lights (on, then
+  // off, ...); scrolled, it runs on from where it was to 100% with the 3D story (to the end of the pull-back to the
+  // frontal view), and back again scrolling up; at 100% the circle turns primary. In its centre the light bulb: a
+  // click switches the lights at once (off on each visit; the scene flickers the lamps on / fades them out,
+  // hero-scene.js 'vs:crane-lights'), in place of the old "Tháp cẩu" button.
+  const hc = document.getElementById('hc'), top = document.getElementById('hc-top');
+  if (hc && top && scene3d?.setLights && !prefersReducedMotion() && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const seg = hc.querySelector('.hc-seg'), inner = hc.querySelector('.hc-in');
+    const S = SCENE.scroll, STORY = S.zoomStart + S.zoomLength;
+    const story = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom' });
+    const seen = ScrollTrigger.create({ trigger: track, start: 'top bottom', end: 'bottom top' }); // the hero on screen
+    track.classList.add('has-hc');
+    const fol = [hc, top]; // both ride with the pointer
+    const xTo = gsap.quickTo(fol, 'x', { duration: 0.25, ease: 'power3.out' }), yTo = gsap.quickTo(fol, 'y', { duration: 0.25, ease: 'power3.out' });
+    // ready: only once the preloader is over (the crane back at rest, hero-scene.js 'vs:preload-done'), not with the content
+    let over = false, ready = !!window.__vsPreloadDone, shown = false, disp = 0, done = false, wasTop = true, from = 0;
+    if (!ready) document.addEventListener('vs:preload-done', () => { ready = true; show(); }, { once: true });
+    // shown: every line of the ring (the faint circle, the progress arc, the primary circle once full) draws
+    // itself in from 12 o'clock; hidden (off the hero's background, e.g. over a button): it draws back the same way,
+    // to 12 o'clock, then goes. One value, rv (0 → 1: how far round it is drawn), clips them all (ticker below); the
+    // centre (dot, arrow) comes and goes with it (--rv). From wherever it is, so a quick in / out never jumps
+    const base = hc.querySelector('.hc-base'), solid = top.querySelector('.hc-solid circle');
+    const rv = { v: 0 };
+    let showTl = null;
+    const show = () => {
+      const on = over && ready;
+      if (on === shown) return;
+      shown = on;
+      showTl?.kill();
+      showTl = on
+        ? gsap.timeline().set(fol, { autoAlpha: 1 }).to(rv, { v: 1, duration: 0.7, ease: 'power3.inOut' })
+        : gsap.timeline().to(rv, { v: 0, duration: 0.5, ease: 'power2.inOut' }).set(fol, { autoAlpha: 0 });
+    };
+    // over the hero's background or not: what is under the pointer, checked every frame (not pointerenter / leave: a
+    // scroll with the mouse still moves section 2 over it, or the hero away, with no pointer event)
+    let px = -1, py = -1;
+    addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; xTo(px); yTo(py); }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { px = -1; }); // off the window
+    const hover = () => {
+      // (the hero off screen: nothing to hit-test, the page further down skips it)
+      const o = px >= 0 && (seen.isActive || over) && document.elementFromPoint(px, py) === track;
+      if (o === over) return;
+      over = o;
+      if (o && !shown) gsap.set(fol, { x: px, y: py });
+      show();
+    };
+    const press = () => {
+      gsap.fromTo(inner, { scale: 0.84 }, { scale: 1, duration: 0.6, ease: 'back.out(3)', overwrite: 'auto' });
+    };
+    // the lights: on / off, the bulb swaps (CSS .is-lit). By default (the page at its top, once the preloader is over)
+    // the ring runs round in LAP s and each full lap switches them (user: one lap, the lights come on; then off on the
+    // next, and so on), whether the ring is shown or not. A click switches them at once, the ring gives and the lap
+    // starts again
+    const LAP = 10;
+    let lit = false, lap = 0;
+    const setLit = (on) => {
+      lit = on; top.classList.toggle('is-lit', on);
+      document.dispatchEvent(new CustomEvent('vs:crane-lights', { detail: { on } }));
+    };
+    track.addEventListener('click', () => { setLit(!lit); press(); lap = 0; });
+    document.addEventListener('vs:beam-queued', () => { if (shown) press(); }); // a girder asked for with the V key
+    // per frame: at the top the ring is the lap's timer; scrolled, it runs on from where it was to 100% with the 3D
+    // story (eased so the change of mode never jumps)
+    let last = 0;
+    gsap.ticker.add((time) => {
+      const dt = Math.min(0.1, time - last); last = time;
+      hover();
+      const atTop = story.progress < 0.002;
+      if (atTop && ready && !document.hidden) {
+        lap += dt / LAP;
+        if (lap >= 1) { lap = 0; setLit(!lit); }
+      }
+      if (atTop !== wasTop) { wasTop = atTop; if (!atTop) from = disp; }
+      if (!shown && hc.style.visibility === 'hidden') { if (atTop) disp = lap; return; }
+      if (atTop) disp = lap; // the timer: drawn as it is (it wraps from full to empty at each lap)
+      else disp += (from + (1 - from) * Math.min(1, story.progress / STORY) - disp) * (1 - Math.exp(-dt * 8));
+      const d = !atTop && disp > 0.995; // run to 100% by the scroll: the circle turns primary
+      if (d !== done) { done = d; hc.classList.toggle('is-done', d); top.classList.toggle('is-done', d); }
+      const k = Math.min(disp, rv.v); // the progress, clipped by how far the ring is drawn in
+      seg.style.strokeDashoffset = String(1 - k);
+      base.style.strokeDashoffset = solid.style.strokeDashoffset = String(1 - rv.v);
+      top.style.setProperty('--rv', rv.v.toFixed(3));
+    });
+  }
   // /?export → panel to save stills of the 3D scene as PNG (for UI assets)
   // (local and preview deployments only: __VS_EXPORT__ is false in production, see astro.config.mjs)
   if (__VS_EXPORT__ && scene3d && new URLSearchParams(location.search).has('export')) {

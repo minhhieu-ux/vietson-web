@@ -20,12 +20,22 @@
 import { gsap, ScrollTrigger, getSmoother, prefersReducedMotion, WIDE } from './gsap-setup.js';
 import { revealText } from './section2.js';
 
-const DRIFT = () => 32 * Math.max(1, innerWidth / 1920); // the stack's slide up per fold after the first, growing above 1920 wide
+const DRIFT = () => 32 * Math.min(innerWidth / 1920, innerHeight / 1080); // the stack's slide up per fold after the first: × --sk (the screen against 1920 × 1080, as the gaps)
 const FOLD_W = [323, 436, 549]; // folded photo widths at 1920, Figma 439:38409 (open: 890 then; used as ratios)
 const HEAD_FADE = 240;        // px of fold over which the heading (scrolled up behind the logo) fades out
 const PARALLAX = 0.14;        // photo drift inside its box, × box height each way (the picture has 32% spare each way)
+// photo entry, once (the classic GSAP image reveal): when the box's top edge first comes over the bottom of the screen,
+// a curtain lifts: the picture layer comes up from below its box (hidden by the box's overflow) while the photo inside
+// it moves back down by the same amount, so the photo itself holds still and only the edge rises; at the same time the
+// photo settles from a slight zoom. Timed (REVEAL_DUR, power3.inOut), not scrubbed. REVEAL_OFF: how far below, × box
+// height (the picture's top sits 32% above the box, plus up to PARALLAX of drift: 1.46 clears it); REVEAL_ZOOM: the
+// starting zoom
+const REVEAL_OFF = 1.5, REVEAL_DUR = 1.4, REVEAL_ZOOM = 0.25;
 const STEP_VH = 0.6;          // scroll per card fold, × viewport height (1px fold per px ≈ 0.5 = the page's own pace; the first version 1.5)
-const foldEase = (x) => 1 - (1 - x) * (1 - x); // power2.out: most of the fold early, then it settles
+// power2.out over x^1.6: a slower start than plain power2.out (the open card holds a beat longer, time to see its clip,
+// after edifis.ca), then most of the fold, then it settles
+const foldEase = (x) => { const s = Math.pow(x, 1.6); return 1 - (1 - s) * (1 - s); };
+const PLAY_AT = 0.85;         // a card's clip plays only while its frame is over this share of its open width
 
 const ty = (y) => `translate3d(0,${y}px,0)`;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -91,13 +101,31 @@ export function initSection3() {
     seen.observe(el.querySelector('.s3-name'));
   });
 
-  // photo parallax: inside its box (the picture is 164% of it tall) the picture drifts against the card's movement,
+  // photo entry + parallax (REVEAL_OFF above): inside its box (the picture is 164% of it tall) the picture drifts against the card's movement,
   // ±PARALLAX of the box height from the bottom of the screen to the top, so it moves slower than the card. Works
   // through the stack's transforms (a stuck card holds still). Once per frame, only while the section is on screen and
   // something moved: all four boxes are read first, then the pictures written (no read after a write)
-  const pics = cardEls.map((el) => ({ box: el.querySelector('.s3-img'), img: el.querySelector('.s3-img img'), last: '' }));
+  const pics = cardEls.map((el) => ({ box: el.querySelector('.s3-img'), img: el.querySelector('.s3-pic'), vid: el.querySelector('.s3-vid'), media: [...el.querySelectorAll('.s3-pic > *')], playing: false, last: '', lastIn: '', rev: 0 }));
+  // the entry: each box's first time on screen (an IntersectionObserver rather than a ScrollTrigger: on wide screens the
+  // cards move by transforms inside the pin, which ScrollTrigger's start positions don't see) (scrolling up into a box already above the screen: just there)
+  const revIo = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    revIo.unobserve(e.target);
+    const p = pics.find((q) => q.box === e.target);
+    if (e.boundingClientRect.top < 0) { p.rev = 1; lastKey = ''; return; }
+    gsap.to(p, { rev: 1, duration: REVEAL_DUR, ease: 'power3.inOut', onUpdate: () => { lastKey = ''; } });
+  }));
+  pics.forEach((p) => revIo.observe(p.box));
+  // the clips: muted loops, only while the frame is large (> PLAY_AT of its open size) and on screen; never with
+  // reduced motion (the photo stays, as the poster)
+  const noAuto = prefersReducedMotion();
+  const setPlay = (p, on) => {
+    if (!p.vid || noAuto || on === p.playing) return;
+    p.playing = on;
+    if (on) p.vid.play().catch(() => { p.playing = false; }); else p.vid.pause();
+  };
   let onScreen = false, lastKey = '';
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(s3);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (!onScreen) pics.forEach((p) => setPlay(p, false)); }).observe(s3);
   gsap.ticker.add(() => {
     if (!onScreen) return;
     // keyed on where the boxes are, not window.scrollY: ScrollSmoother keeps moving the content ~1s after scrollY settles
@@ -108,11 +136,18 @@ export function initSection3() {
     const full = pics[0].box.offsetWidth; // unscaled box width (all the same): r.width / full = the folding scale
     pics.forEach((p, i) => {
       const r = rects[i];
-      if (r.bottom < -50 || r.top > vh + 50) return;
+      const visible = r.bottom > 0 && r.top < vh && r.height > 0;
+      setPlay(p, visible && (full ? r.width / full : 1) > PLAY_AT);
+      if (r.bottom < -50 || (r.top > vh + 50 && p.rev)) return;
       const q = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
       const k = full ? r.width / full : 1;
-      const t = `translate3d(0, calc(-50% + ${(-q * PARALLAX * r.height / (k || 1)).toFixed(1)}px), 0)`;
+      const h = r.height / (k || 1); // the box's own height (the folding scale undone)
+      const rev = (1 - p.rev) * REVEAL_OFF * h;
+      const t = `translate3d(0, calc(-50% + ${(-q * PARALLAX * h + rev).toFixed(1)}px), 0)`;
       if (t !== p.last) { p.last = t; p.img.style.transform = t; }
+      // the photo inside the layer: back down by the same amount (it holds still, the edge rises), and the zoom
+      const ti = p.rev >= 1 ? '' : `translate3d(0, ${(-rev).toFixed(1)}px, 0) scale(${(1 + REVEAL_ZOOM * (1 - p.rev)).toFixed(4)})`;
+      if (ti !== p.lastIn) { p.lastIn = ti; p.media.forEach((m) => { m.style.transform = ti; }); }
     });
   });
 
@@ -124,7 +159,7 @@ export function initSection3() {
       const q = (s) => el.querySelector(s);
       return {
         el, line: q('.s3-line'), fill: q('.s3-fill'), clip: q('.s3-clip'), in: q('.s3-in'), img: q('.s3-frame'), name: q('.s3-name'),
-        desc: q('.s3-desc'), foot: q('.s3-foot'), notchTl: q('.s3-notch-tl'), folded: false, hover: false, nh: '0px', num: q('.s3-num'), btn: q('.s3-btn'), link: q('.s3-link'),
+        desc: q('.s3-desc'), foot: q('.s3-foot'), notchTl: q('.s3-img'), folded: false, hover: false, nh: '0px', num: q('.s3-num'), btn: q('.s3-btn'), link: q('.s3-link'),
         lineY: gsap.quickSetter(q('.s3-line'), 'y', 'px'), // GSAP: the hairline's draw-in (scaleX) shares its transform
         last: '', m: {}, p: 0,
       };
@@ -136,9 +171,30 @@ export function initSection3() {
     cards.forEach((c) => { c.onIn = hoverOn(c); c.onOut = hoverOff(c); c.el.addEventListener('pointerenter', c.onIn); c.el.addEventListener('pointerleave', c.onOut); });
     let S = 0, TOTAL = 0, STEP = 1, FOLDS = 0, DR = 0; // DR: drift per fold, px // TOTAL: px of fold; the pin lasts FOLDS × STEP px of scroll
 
+    // ---- photo size on a short screen: the photos scale with the width (--media-w), the stack needs room in the
+    // height. Each card, when open, must fit under the bars folded above it (and its own hairline), the side margin
+    // above and below: the open photo's width is capped by the height left (3:2), set as --s3-media-w (CSS)
+    const fitPhotos = (pad) => {
+      s3.style.removeProperty('--s3-media-w');
+      const full = cardEls[0].querySelector('.s3-media')?.offsetWidth || 0;
+      if (!full) return;
+      const side = cards[0].el.getBoundingClientRect().left, last = cards.length - 1, dr = last > 1 ? DRIFT() : 0;
+      const listGap = parseFloat(getComputedStyle(cardEls[0].parentElement).rowGap) || 0; // between the cards (32)
+      const bars = cards.map((c) => Math.max(c.btn.offsetHeight, c.name.offsetHeight) + pad + listGap); // a folded bar + the gap below it
+      let maxH = Infinity, above = 0;
+      cards.forEach((c, i) => {
+        const top = side + dr * Math.max(0, last - Math.max(1, i)); // the stack's top while card i is open (drift)
+        maxH = Math.min(maxH, innerHeight - side - top - above - (i < last ? pad : 0));
+        above += bars[i];
+      });
+      const w = Math.floor(Math.max(0, maxH) * 3 / 2);
+      if (w < full) s3.style.setProperty('--s3-media-w', `${Math.max(w, full * 0.4)}px`);
+    };
+
     // ---- sizes (on refreshInit: before the pin measures the section, so the trimmed height counts)
     const measure = () => {
-      const pad = parseFloat(getComputedStyle(cards[0].in).paddingBottom) || 0; // 48 + the hairline
+      const pad = parseFloat(getComputedStyle(cards[0].in).paddingBottom) || 0; // 32 + the hairline
+      fitPhotos(pad);
       let start = 0;
       cards.forEach((c, i) => {
         const { m } = c;
@@ -147,7 +203,7 @@ export function initSection3() {
         m.btnH = c.btn.offsetHeight;
         m.nameH = c.name.offsetHeight;
         m.row = Math.max(m.btnH, m.nameH);            // the folded bar's row: the button, or the name's 2 lines
-        m.Hb = m.row + pad;                           // folded: the row + 48 + hairline (109 / 119 at 1920)
+        m.Hb = m.row + pad;                           // folded: the row + 32 + hairline (93 / 103 at 1920)
         m.btnTop = c.foot.offsetTop + c.foot.offsetHeight - m.btnH; // its top in the card (bottom of the foot row; offsetParent: .s3-clip)
         m.nameTop = c.name.offsetTop;
         m.k = FOLD_W[Math.min(i, FOLD_W.length - 1)] / 890; // folded photo: 323 / 436 / 549 of the open 890 (Figma 439:38409)
@@ -237,7 +293,6 @@ export function initSection3() {
     const cardOf = (t) => cards.findIndex((c) => c.el.contains(t));
     // mouse click on a folded card opens it; an open card's links work as usual (keyboard: the focus below opens it)
     const onClick = (e) => {
-      if (e.target.closest('.s3-play')) return; // the play button opens the video popup (video-modal.js)
       const i = cardOf(e.target);
       if (i < 0 || cards[i].p < 0.5 || e.detail === 0) return;
       e.preventDefault(); openCard(i);
@@ -259,7 +314,7 @@ export function initSection3() {
         c.el.classList.remove('is-folded'); c.folded = false; c.el.removeEventListener('pointerenter', c.onIn); c.el.removeEventListener('pointerleave', c.onOut); c.notchTl?.style.removeProperty('--nh');
         gsap.set(c.line, { y: 0 });
       });
-      track.style.marginBottom = ''; head.style.opacity = '';
+      track.style.marginBottom = ''; head.style.opacity = ''; s3.style.removeProperty('--s3-media-w');
     };
   });
 }
