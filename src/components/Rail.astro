@@ -5,6 +5,8 @@
  */
 import SocialLinks from './SocialLinks.astro';
 import { nav } from '../data/navigation';
+import { contact } from '../data/contact';
+import ProfileIcon from './ProfileIcon.astro';
 import { useTranslations, otherLang, type Lang } from '../i18n';
 
 interface Props { lang: Lang; }
@@ -19,6 +21,11 @@ const swap = otherLang(lang);
   <div class="rnav">
     <button class="vi rmenu" type="button" data-open-menu aria-controls="pn" aria-label={t('a11y.menuOpen')}><span class="vt">{t('menu.label')}</span></button>
     <div class="rbot">
+      <!-- 393:14332: the company profile (PDF), above the language -->
+      <a class="rprof wipe" href={contact.profile} download={contact.profileName} aria-label={t('ft.profileAria')}>
+        <ProfileIcon />
+        <span class="vt rprof-t">{t('ft.profile')}</span>
+      </a>
       <a class="lang wipe" href={swap.href} lang={swap.lang} hreflang={swap.lang}>{swap.label}</a>
       <div class="rsoc"><SocialLinks lang={lang} /></div>
     </div>

@@ -7,8 +7,8 @@
  *   footer is see-through there) a shade: clear at the top, the scene's navy at the bottom (Figma "Overlay").
  * - Bottom, on solid navy: a ruled table (#193954, 411 high): left (905 of 1859) the contacts in 4 rows (label caption
  *   at 40%, value body/sm medium; hotline and email share a row; the last row: the Ministry of Industry and Trade's
- *   "notified" badge), right 3 columns (menu, services, social: heading on top, links at the bottom). Lights run along
- *   the rules, as on the grid behind (footer.js). Then a bar: ©, the legal pages, "Website by ORYON".
+ *   "notified" badge, ISO 45001, ISO 9001), right 3 columns (menu, services, social: heading on top, links at the bottom). Lights run along
+ *   the rules, as on the grid behind (footer.js). Then a bar: ©, E-PROFILE (the company profile PDF, public/assets/docs), the legal pages, "Website by ORYON".
  * Everything in the table and the bar that reads as a link is one: addresses → Google Maps, hotline → tel:, email →
  * mailto:, badge → online.gov.vn, pages, socials, legal pages, oryon.design.
  * Motion: src/scripts/footer.js (header logo grows into the slot, rules draw in, lights, the blocks fade up).
@@ -16,6 +16,7 @@
 import logoSvg from '../../public/assets/ui/logo-footer.svg?raw';
 import { nav, menuMain, menuServices, legal } from '../data/navigation';
 import { contact } from '../data/contact';
+import ProfileIcon from './ProfileIcon.astro';
 import { useTranslations, type Lang } from '../i18n';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -64,9 +65,13 @@ const year = new Date().getFullYear();
           </div>
         ))}
         <div class="ft-row">
-          <p class="ft-pair">
+          <p class="ft-pair ft-pair--certs">
             <span class="ft-h">{t('ft.cert')}</span>
-            <span class="ft-badge"><img src="/assets/ui/bct-badge.webp" width="387" height="144" alt={t('ft.bct')} loading="lazy" decoding="async" /></span>
+            <span class="ft-certs"><!-- 761:14627: 129 × 48, 64, 60, 32 apart; not links (user) -->
+              <img class="ft-cert ft-cert--bct" src="/assets/ui/bct-badge.webp" width="387" height="144" alt={t('ft.bct')} loading="lazy" decoding="async" />
+              <img class="ft-cert ft-cert--45001" src="/assets/ui/iso-45001.svg" width="64" height="64" alt="ISO 45001" loading="lazy" decoding="async" />
+              <img class="ft-cert ft-cert--9001" src="/assets/ui/iso-9001.svg" width="60" height="60" alt="ISO 9001" loading="lazy" decoding="async" />
+            </span>
           </p>
         </div>
       </div>
@@ -85,7 +90,14 @@ const year = new Date().getFullYear();
     </div>
 
     <div class="ft-bar" data-ft-col>
-      <p class="ft-copy">© {year} {t('ft.copy')}</p>
+      <div class="ft-copy-cell">
+        <p class="ft-copy">© {year} {t('ft.copy')}</p>
+        <!-- 762:14781: the company profile (PDF), downloaded -->
+        <a class="ft-profile" href={contact.profile} download={contact.profileName} aria-label={t('ft.profileAria')}>
+          <ProfileIcon />
+          <span class="ft-profile-t">{t('ft.profile')}</span>
+        </a>
+      </div>
       <p class="ft-cell"><a class="ft-a ft-legal" href={legal.terms[lang]}>{t('ft.terms')}</a></p>
       <p class="ft-cell"><a class="ft-a ft-legal" href={legal.privacy[lang]}>{t('ft.privacy')}</a></p>
       <div class="ft-cell ft-cell--end">
@@ -131,12 +143,16 @@ const year = new Date().getFullYear();
   .ft-row { display: flex; align-items: center; gap: 8px; }
   .ft-pair {
     flex: 1 0 0; min-width: 0; display: grid; grid-template-columns: max(96px, calc(114 * var(--u))) auto;
-    column-gap: 8px; align-items: center; justify-content: start; padding: calc(12 * var(--k)) var(--pad);
+    column-gap: calc(56 * var(--u)); align-items: center; justify-content: start; padding: calc(12 * var(--k)) var(--pad);
   }
+  .ft-pair + .ft-pair { column-gap: 8px; padding-inline: 0; } /* email: its value 8 after the label (Figma 736:24046) */
   .ft-pair .ft-h { align-self: start; height: calc(var(--fs-body-sm) * 1.3); display: flex; align-items: center; } /* on the value's first line */
-  .ft-row:has(.ft-badge) .ft-h { align-self: center; }
-  .ft-badge { display: block; width: max(100px, calc(129 * var(--u))); } /* not a link (user); 129 × 48 at 1920 */
-  .ft-badge img { display: block; width: 100%; height: auto; }
+  .ft-pair--certs .ft-h { align-self: center; }
+  .ft-certs { display: flex; align-items: center; gap: calc(32 * var(--u)); }
+  .ft-cert { display: block; height: auto; }
+  .ft-cert--bct { width: max(100px, calc(129 * var(--u))); }
+  .ft-cert--45001 { width: max(50px, calc(64 * var(--u))); }
+  .ft-cert--9001 { width: max(47px, calc(60 * var(--u))); }
 
   /* rules (#193954), drawn in by footer.js: across from the left, down from the top; clipped, so their light only runs inside */
   .ft-ln { position: absolute; background: var(--ft-line); pointer-events: none; overflow: hidden; }
@@ -155,7 +171,7 @@ const year = new Date().getFullYear();
 
   /* columns: heading on top, links at the bottom (gap 16) */
   .ft-col { display: flex; flex-direction: column; justify-content: space-between; gap: calc(32 * var(--k)); padding: calc(32 * var(--k)) calc(32 * var(--u)); min-width: 0; }
-  .ft-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(16 * var(--k)); }
+  .ft-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(20 * var(--k)); }
 
   /* links: an underline draws in from the left on hover */
   .ft-a {
@@ -170,7 +186,17 @@ const year = new Date().getFullYear();
   /* bottom bar (734:24024): 72 tall at 1080, 8 above / below, the back-to-top square 8 from the right. On the table's
      columns: the copyright under the contact half, each link starting where its column's text does (32 in) */
   .ft-bar { display: grid; grid-template-columns: 905fr repeat(3, 318fr); align-items: center; padding: calc(8 * var(--k)) 0; white-space: nowrap; }
-  .ft-copy { padding-left: var(--pad); opacity: .3; }
+  /* © (114 wide) then E-PROFILE 56 after it: under the contacts' labels and values */
+  .ft-copy-cell { display: grid; grid-template-columns: max(96px, calc(114 * var(--u))) auto; column-gap: calc(56 * var(--u)); justify-content: start; align-items: center; padding-left: var(--pad); }
+  .ft-copy { opacity: .3; }
+  .ft-profile {
+    display: inline-flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(12 * var(--k)) 0;
+    color: inherit; text-decoration: none; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase;
+  }
+  .ft-profile :global(.pf-ico) { flex: none; display: block; width: calc(21.5 / 24 * max(20px, calc(24 * var(--u)))); height: auto; overflow: visible; }
+  /* hover: the label underlines (as the other links), the icon redraws (hero-ui.css .pf-ico) */
+  .ft-profile-t { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .4s var(--ease-out); }
+  .ft-profile:is(:hover, :focus-visible) .ft-profile-t { background-size: 100% 1px; }
   .ft-cell { min-width: 0; padding-left: calc(32 * var(--u)); }
   .ft-cell--end { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: calc(8 * var(--u)); }
   .ft-legal { opacity: .3; }

@@ -6,6 +6,8 @@
  */
 import Lines from './Lines.astro';
 import { nav, menuMain, menuServices } from '../data/navigation';
+import { contact } from '../data/contact';
+import ProfileIcon from './ProfileIcon.astro';
 import SocialLinks from './SocialLinks.astro';
 import { useTranslations, languages, homeHref, otherLang, type Lang } from '../i18n';
 
@@ -27,6 +29,11 @@ const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentC
           <li data-pn-item><a class="pn-row" href={nav[k].href[lang]}><span class="ar" aria-hidden="true"><svg viewBox="0 0 31 20" fill="none" stroke="currentColor" stroke-width="3"><path pathLength="1" d="M0 10.5H28"/><path pathLength="1" d="M19 1.5C20 7 23.03 10.5 28 10.5C23.03 10.5 20 14 19 19.5"/></svg></span><span>{nav[k].menu[lang]}</span></a></li>
         ))}
       </ul>
+      <!-- 763:15677: the company profile (PDF), at the bottom of the links' block, above the services -->
+      <a class="pn-prof" href={contact.profile} download={contact.profileName} aria-label={t('ft.profileAria')} data-pn-item>
+        <ProfileIcon />
+        <span class="uline">{t('ft.profile')}</span>
+      </a>
       <div class="pn-services" data-pn-item>
         <p class="pn-svc-label">{t('menu.services')}</p>
         <ul>{menuServices.map((l) => <li><a href={l.href[lang]}>{l.label[lang].join(' ')}</a></li>)}</ul>
@@ -58,6 +65,9 @@ const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentC
       <!-- the rail's MENU on top of it: opening, MENU slides out up as Đóng slides in from below (site.js) -->
       <button class="vi rmenu pn-closetxt" type="button" tabindex="-1" aria-hidden="true"><span class="pn-swap"><span class="vt">{t('menu.close')}</span><span class="vt pn-was">{t('menu.label')}</span></span></button>
       <div>
+        <!-- the rail's E-Profile cell, over it: the open side column has none (Figma 323:7016), so opening slides it
+             out to the left, closing back in (site.js), instead of it vanishing as the panel covers the rail -->
+        <span class="pn-prof-clip" aria-hidden="true"><span class="rprof pn-prof-was"><ProfileIcon /><span class="vt rprof-t">{t('ft.profile')}</span></span></span>
         <!-- Figma 557:4480: the page's language as a round flag over the contacts (shows it; switching is VN / EN in the
              clock row). Only the Vietnamese flag is in the design so far: the English page shows "EN" there. .pn-was: the
              rail's language label in the same cell, pushed out by the flag as the menu opens (site.js) -->

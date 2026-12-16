@@ -1,0 +1,12 @@
+---
+/**
+ * E-Profile icon (Figma download-cloud-02, 763:15006): 21.5 × 19.5, stroke 1.5, currentColor. Inline so its strokes can
+ * redraw on hover (hero-ui.css .pf-ico: the cloud, then the arrow); used by the rail, the menu and the footer.
+ */
+interface Props { class?: string; }
+const { class: cls } = Astro.props;
+---
+<svg class:list={['pf-ico', cls]} viewBox="0 0 21.5 19.5" width="21.5" height="19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+  <path pathLength="1" d="M18.75 14.4928C19.9715 13.484 20.75 11.9579 20.75 10.25C20.75 7.21243 18.2876 4.75 15.25 4.75C15.0315 4.75 14.8271 4.636 14.7161 4.44774C13.4121 2.23484 11.0044 0.75 8.25 0.75C4.10786 0.75 0.75 4.10786 0.75 8.25C0.75 10.3161 1.58545 12.1871 2.93695 13.5435"/>
+  <path pathLength="1" d="M10.75 9.75V18.75M14.75 14.75L10.75 18.75L6.75 14.75"/>
+</svg>

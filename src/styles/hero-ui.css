@@ -392,6 +392,17 @@ main { margin-right: var(--rail); }
   font: 400 max(12px, calc(var(--size-caption-lg) * var(--rk)))/1.1 var(--font-caption); letter-spacing: var(--ls-caption); text-transform: uppercase; /* caption/lg/regular, as the menu's VN / EN */
 }
 
+/* E-Profile (393:14332): the download icon over a vertical body/sm medium label, 24 above / below, 12 apart; hover: the
+   green fills in as on the cells under it */
+.rprof {
+  --wipe: var(--color-bg-accent); --wipe-ink: var(--color-text-heading);
+  display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--rk));
+  padding: calc(24 * var(--rk)) 0; border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-heading); text-decoration: none;
+}
+.rprof .pf-ico { position: relative; display: block; width: calc(21.5 * var(--rk)); height: auto; overflow: visible; }
+.rprof-t { position: relative; font: 500 max(12px, calc(var(--size-body-sm) * var(--rk)))/var(--lh-body-sm) var(--font-body); letter-spacing: 0; }
+
 /* quote CTA: blue, vertical uppercase label + arrow */
 .cta {
   --wipe: var(--color-bg-accent); --wipe-ink: var(--color-text-heading);
@@ -476,6 +487,16 @@ main { margin-right: var(--rail); }
 .pn-row:is(:hover, :focus-visible) .ar { width: calc(31 * var(--pk)); margin-right: calc(16 * var(--pk)); }
 .pn-row:is(:hover, :focus-visible) .ar svg { transform: none; transition-delay: .05s; }
 
+/* E-Profile (763:15677): 70 tall, 24 in, icon + body/sm medium 8 apart, pushed to the bottom of the links' block */
+.pn-prof {
+  margin-top: auto; display: flex; align-items: center; gap: calc(8 * var(--pk));
+  height: calc(70 * var(--pk)); padding: 0 calc(24 * var(--pk)); flex: none;
+  color: var(--color-text-heading); text-decoration: none;
+  font: 500 max(13px, calc(var(--size-body-sm) * var(--pk)))/var(--lh-body-sm) var(--font-body);
+}
+.pn-prof .pf-ico { flex: none; display: block; width: calc(21.5 * var(--pk)); height: auto; overflow: visible; }
+.pn-prof:is(:hover, :focus-visible) .uline { background-position: left bottom; background-size: 100% 1px; transition-duration: .6s; transition-timing-function: var(--ease-out); }
+
 .pn-services {
   display: flex; flex-direction: column; justify-content: space-between;
   height: calc(3 * var(--rail)); /* Figma 323:6969 (181): 3 rail cells, so its top line is level with the flag cell's next to it */
@@ -543,6 +564,9 @@ main { margin-right: var(--rail); }
 .pn.is-fresh .pn-close path { animation: none; }
 .pn.is-opening .vi:hover::before { transform: scaleY(1); transition: none; } /* Đóng under the pointer that clicked MENU: its stroke already
    drawn while the panel opens (site.js), so MENU's stroke carries on unbroken as the label turns to Đóng */
+.pn-prof-clip { display: block; overflow: hidden; }
+.pn-prof-was { visibility: hidden; pointer-events: none; background: var(--color-bg-surface); }
+.pn-prof-was.is-hot { background: var(--color-bg-accent); } /* the rail's cell was hovered as the menu opened: it leaves green */
 .pn-flag .pn-was { font: 400 max(12px, calc(var(--size-caption-lg) * var(--rk)))/1.1 var(--font-caption); text-transform: uppercase; } /* as the rail's .lang */
 .pn-social { /* "Đóng" on top (like the rail's MENU), contact icons at the bottom */
   flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: calc(24 * var(--pk));
@@ -581,6 +605,11 @@ main { margin-right: var(--rail); }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 :is(.mbtn, .pn-close):is(:hover, :focus-visible) path { animation: redraw .7s var(--ease-out) both; }
+/* E-Profile (rail, menu, footer): the cloud erases forward and redraws, the arrow just after it */
+.pf-ico path { stroke-dasharray: 1; }
+:is(.rprof, .pn-prof, .ft-profile):is(:hover, :focus-visible) .pf-ico path { animation: redraw .7s var(--ease-out) both; }
+:is(.rprof, .pn-prof, .ft-profile):is(:hover, :focus-visible) .pf-ico path:nth-child(2) { animation-delay: .1s; }
+@media (prefers-reduced-motion: reduce) { :is(.rprof, .pn-prof, .ft-profile) .pf-ico path { animation: none !important; } }
 :is(.mbtn, .pn-close):is(:hover, :focus-visible) path:nth-child(2) { animation-delay: .08s; }
 
 /* ↗: the shaft runs tail → tip, then both arms run out from the tip (same timing as the menu / close icons) */

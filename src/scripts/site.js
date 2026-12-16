@@ -120,10 +120,10 @@ if (rail && btn && pn) {
   const ROW_IN = 0.5, ROW_GAP = 0.04; // per row (s), and between rows: the whole panel is in within ~0.9s
   const OUT_IN = 0.4, OUT_GAP = 0.03; // the same when closing (bottom row first)
   const MENU_PUSH = 0.55; // the page slides left this share of the panel's width while the menu is open (333 at 1920)
-  // each row's content (rows in the same order as the bands; the gap row has none)
+  // each row's content (rows in the same order as the bands; the gap row: the E-Profile link at its bottom)
   const rowItems = () => {
     const lis = [...pn.querySelectorAll('.pn-body > ul > li')];
-    return [[pn.querySelector('.pn-head'), closeBtn], ...lis.map((li, i) => (i ? [li] : [li, pn.querySelector('.pn-closetxt')])), [], [pn.querySelector('.pn-services')],
+    return [[pn.querySelector('.pn-head'), closeBtn], ...lis.map((li, i) => (i ? [li] : [li, pn.querySelector('.pn-closetxt')])), [pn.querySelector('.pn-prof')], [pn.querySelector('.pn-services')],
       [pn.querySelector('.pn-foot')], [cta.querySelector('[data-pn-item]')]].map((r) => r.filter(Boolean));
   };
   // the side column: the contact icons are the same as the rail's and stay put; only the language cell changes, the
@@ -131,6 +131,7 @@ if (rail && btn && pn) {
   // only: closing, the flag stays and goes with its band
   const flagIn = () => [...pn.querySelectorAll('.pn-flag > :not(.pn-was)')];
   const flagWas = () => pn.querySelector('.pn-flag .pn-was');
+  const profWas = () => pn.querySelector('.pn-prof-was'); // the rail's E-Profile cell, slid out the same way
   const svcRow = () => pn.querySelectorAll('.pn-body > ul > li').length + 2; // head, links, the gap row, then services
   const SIDE_IN = 0.9, sideW = () => pn.querySelector('.pn-side').offsetWidth;
   // menu ⇄ close: the close button starts as the rail's menu button (navy, green burger) and turns into itself (green,
@@ -182,7 +183,8 @@ if (rail && btn && pn) {
   };
   const morphReset = () => {
     gsap.set(closeBtn, { clearProps: 'backgroundColor,color' }); xPaths.forEach((pth, i) => gsap.set(pth, X_ON[i]));
-    gsap.set([swapNow(), swapWas(), ...flagIn(), flagWas()].filter(Boolean), { clearProps: 'transform,visibility' });
+    gsap.set([swapNow(), swapWas(), ...flagIn(), flagWas(), profWas()].filter(Boolean), { clearProps: 'transform,visibility' });
+    profWas()?.classList.remove('is-hot');
     gsap.set([...chars(swapNow()), ...chars(swapWas())], { clearProps: 'transform' });
   };
   let tl, rowP = null; // rowP: each row's reveal (0 closed → 1 open), shared by open / close
@@ -228,6 +230,11 @@ if (rail && btn && pn) {
     if (fw) tl.set(fw, { visibility: 'visible' }, 0)
       .fromTo(fw, { x: 0 }, { x: () => -sideW(), duration: SIDE_IN, ease: 'power3.inOut' }, svcRow() * ROW_GAP)
       .fromTo(flagIn(), { x: () => sideW() }, { x: 0, duration: SIDE_IN, ease: 'power3.inOut' }, svcRow() * ROW_GAP);
+    const pw = profWas();
+    if (pw) {
+      pw.classList.toggle('is-hot', !!rail.querySelector('.rprof:hover, .rprof:focus-visible'));
+      tl.set(pw, { visibility: 'visible' }, 0).fromTo(pw, { x: 0 }, { x: () => -sideW(), duration: SIDE_IN, ease: 'power3.inOut' }, (svcRow() - 1) * ROW_GAP);
+    }
     closeBtn?.focus({ preventScroll: true });
   }
 
@@ -253,6 +260,8 @@ if (rail && btn && pn) {
     if (fw) tl.set(fw, { visibility: 'visible' }, 0)
       .fromTo(fw, { x: () => -sideW() }, { x: 0, duration: 0.45, ease: 'power3.inOut' }, 0)
       .fromTo(flagIn(), { x: 0 }, { x: () => sideW(), duration: 0.45, ease: 'power3.inOut' }, 0);
+    const pw = profWas(); // the rail's E-Profile back in from the left
+    if (pw) tl.set(pw, { visibility: 'visible' }, 0).fromTo(pw, { x: () => -sideW() }, { x: 0, duration: 0.45, ease: 'power3.inOut' }, 0);
     const back = arwFrom(); // the panel's ↗ shrinks back down to the rail's spot as it erases
     gsap.set(pnArwSvg, { transformOrigin: '0 0' });
     tl.to(pnArwSvg, { x: back.x, y: back.y, scale: back.scale, duration: 0.4, ease: 'power3.in' }, 0);
