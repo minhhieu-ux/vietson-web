@@ -2,6 +2,8 @@
  * Two locales. Vietnamese is the default and lives at the root (/),
  * English lives under /en/ (see `i18n` in astro.config.mjs).
  */
+import { nav } from '../data/navigation';
+
 export const languages = { vi: 'Tiếng Việt', en: 'English' } as const;
 export type Lang = keyof typeof languages;
 export const defaultLang: Lang = 'vi';
@@ -215,9 +217,13 @@ export function getLangFromUrl(url: URL): Lang {
   return first in languages ? (first as Lang) : defaultLang;
 }
 
-/** The language switch in the rail: shows the other language and links to its home. */
-export function otherLang(lang: Lang): { lang: Lang; label: string; href: string } {
-  return lang === 'vi' ? { lang: 'en', label: 'EN', href: '/en/' } : { lang: 'vi', label: 'VI', href: '/' };
+/** The language switch in the rail: shows the other language and links to the same page in it (a page of the menu,
+ *  by its path), else to its home. */
+export function otherLang(lang: Lang, path?: string): { lang: Lang; label: string; href: string } {
+  const to: Lang = lang === 'vi' ? 'en' : 'vi';
+  const clean = (p: string) => p.replace(/\/+$/, '') || '/';
+  const page = path ? Object.values(nav).find((n) => clean(n.href[lang]) === clean(path)) : undefined;
+  return { lang: to, label: to.toUpperCase(), href: page ? page.href[to] : to === 'en' ? '/en/' : '/' };
 }
 
 export function homeHref(lang: Lang): string {

@@ -129,6 +129,10 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
     animation: pm-bob 5s ease-in-out infinite alternate; }
   .pm-water svg { position: absolute; left: 0; top: 0; width: 200%; max-width: none; height: 100%; display: block; animation: pm-flow 8s linear infinite; }
   .pm-water path { fill: #0e68b2; }
+  /* hover on the centre (user): the water a little higher, its waves taller (stretched up from the bottom); it flows
+     faster too (section-clients.js speeds the animations up) */
+  .pm-water { transform-origin: 50% 100%; transition: transform 1.2s var(--ease-out); }
+  .pm-total:hover .pm-water { transform: scaleY(1.14); }
   .pm-water--back { animation-duration: 6.5s; animation-direction: alternate-reverse; }
   .pm-water--back svg { animation-duration: 12s; animation-direction: reverse; }
   .pm-water--back path { fill: #3b7fc4; opacity: .55; }
@@ -144,8 +148,8 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   @keyframes pm-blink { 50% { opacity: .45; } }
   @keyframes pm-ping { from { scale: 1; opacity: .7; } 75%, to { scale: 2.6; opacity: 0; } }
   .pm-fig { display: flex; flex-direction: column; align-items: center; gap: calc(20 * var(--k)); }
-  /* 250 + a green "+": Space Grotesk medium 112, -4.5% */
-  .pm-num { font: 500 calc(112 * var(--k))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; white-space: nowrap; }
+  /* 250 + a green "+": Space Grotesk regular 96 (user: 16 smaller than Figma 112, regular), -4.5% */
+  .pm-num { font: 400 calc(96 * var(--k))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; white-space: nowrap; }
   .pm-plus { color: var(--color-text-highlight); }
   /* body/md/medium */
   .pm-lbl { font: 500 var(--fs-body-md)/1.3 var(--font-body); letter-spacing: -.005em; white-space: nowrap; }

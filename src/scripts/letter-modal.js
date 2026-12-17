@@ -1,17 +1,28 @@
 // Letter popup (LetterModal.astro): a click on a [data-letter-open] button (the last section's client photo) opens
 // the scan of the letter of the testimonial on show (the active [data-s7-slide]: data-letter, -letter-w, -letter-h).
-// As the video popup (video-modal.js): the letter slides up from below the screen, the backdrop fades in; closes on
-// the X, Escape or a click on the backdrop; meanwhile the smooth scroll is held, Tab stays on the X, and on close the
-// focus returns to the photo (keyboard only: ScrollSmoother would scroll to it).
+// The letter comes as paper folded in three (as 2025.driftime.com): it rises tilted back, straightens, and unfolds by
+// itself, top third first, then the bottom one; it stays a little bent at the folds, the creases showing. No X (user):
+// a click anywhere or Escape folds it again and lets it fall. Meanwhile the smooth scroll is held, the focus stays in
+// the popup, and on close it returns to the photo (keyboard only: ScrollSmoother would scroll to it).
 import { gsap, holdScroll, prefersReducedMotion } from './gsap-setup.js';
 
 export function initLetterModal() {
   const lm = document.getElementById('lm');
   if (!lm) return;
-  const box = lm.querySelector('.lm-box'), img = lm.querySelector('.lm-img');
-  const scrim = lm.querySelector('.lm-scrim'), closeBtn = lm.querySelector('.lm-close');
+  const box = lm.querySelector('.lm-box'), img = lm.querySelector('.lm-img'), scrim = lm.querySelector('.lm-scrim');
+  const paper = lm.querySelector('.lm-paper');
+  const top = lm.querySelector('.lm-panel--top'), bot = lm.querySelector('.lm-panel--bot');
   const reduce = prefersReducedMotion();
-  let opener = null, isOpen = false, byKey = false;
+  let opener = null, isOpen = false, byKey = false, tl = null;
+
+  // a fold's angle (deg) and the shade that goes with it: the more it turns, the less light it catches
+  const fold = (el, deg) => gsap.set(el, { rotationX: deg, '--sh': (Math.abs(deg) / 180) * 0.22 });
+  const angle = { t: 0, b: 0 };
+  const draw = () => { fold(top, angle.t); fold(bot, angle.b); };
+  // folded: the top third over the front, the bottom one under it (a hair less than 180deg each, so the top stays in front)
+  const FOLD_T = -178, FOLD_B = 179;
+  // open: not quite flat, as a letter that was folded (the top third a little towards you, the bottom one away)
+  const REST_T = -2, REST_B = -1.5; // a hint only (user: the creases must not get in the way of reading)
 
   const open = (btn, key) => {
     // the testimonial on show: slider() keeps its index on the section (data-s7-cur), set as soon as a change starts
@@ -22,30 +33,49 @@ export function initLetterModal() {
     if (isOpen || !slide?.dataset.letter) return;
     isOpen = true; opener = btn; byKey = key;
     box.style.setProperty('--ar', `${slide.dataset.letterW} / ${slide.dataset.letterH}`);
+    paper.style.setProperty('--src', `url("${slide.dataset.letter}")`);
     img.src = slide.dataset.letter;
     img.alt = slide.dataset.company || '';
     lm.hidden = false;
     document.documentElement.classList.add('lm-open'); // the page under it holds still (the logo strips pause: SectionClients.astro)
     holdScroll('letter', true);
-    gsap.killTweensOf([scrim, box]);
-    if (!reduce) {
-      gsap.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' });
-      gsap.fromTo(box, { y: () => (innerHeight + box.offsetHeight) / 2 }, { y: 0, duration: 1.2, ease: 'power3.out', delay: 0.05 });
-    }
-    (byKey ? closeBtn : lm).focus({ preventScroll: true });
+    lm.focus({ preventScroll: true });
+    tl?.kill();
+    if (reduce) { angle.t = REST_T; angle.b = REST_B; draw(); return; }
+    angle.t = FOLD_T; angle.b = FOLD_B; draw();
+    gsap.set(box, { y: () => (innerHeight + box.offsetHeight) / 2, rotationX: 55, scale: 0.8 });
+    gsap.set(scrim, { opacity: 0 });
+    // the scan decoded first, so the panels don't come up blank (at most a short wait)
+    Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]).then(() => {
+      if (!isOpen) return;
+      tl = gsap.timeline()
+        .to(scrim, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0)
+        .to(box, { y: 0, scale: 1, duration: 1.1, ease: 'power3.out' }, 0)
+        .to(box, { rotationX: 0, duration: 1.4, ease: 'power2.inOut' }, 0.1)
+        .to(angle, { t: REST_T, duration: 1.1, ease: 'power2.inOut', onUpdate: draw }, 0.45)
+        .to(angle, { b: REST_B, duration: 1.1, ease: 'power2.inOut', onUpdate: draw }, 0.85);
+    });
   };
 
   const close = () => {
     if (!isOpen) return;
     isOpen = false;
-    const done = () => { lm.hidden = true; img.removeAttribute('src'); gsap.set([scrim, box], { clearProps: 'all' }); };
+    const done = () => {
+      lm.hidden = true; img.removeAttribute('src'); paper.style.removeProperty('--src');
+      gsap.set([scrim, box, top, bot], { clearProps: 'all' });
+    };
     holdScroll('letter', false);
     document.documentElement.classList.remove('lm-open');
     if (byKey) opener?.focus({ preventScroll: true });
+    tl?.kill();
     if (reduce) { done(); return; }
-    gsap.killTweensOf([scrim, box]);
-    gsap.to(box, { y: (innerHeight + box.offsetHeight) / 2, duration: 0.8, ease: 'power3.in' });
-    gsap.to(scrim, { opacity: 0, duration: 0.55, ease: 'power2.inOut', delay: 0.4, onComplete: done });
+    // folds back (bottom then top, quicker than it opened), tips back and falls
+    tl = gsap.timeline({ onComplete: done })
+      .to(angle, { b: FOLD_B, duration: 0.55, ease: 'power2.in', onUpdate: draw }, 0)
+      .to(angle, { t: FOLD_T, duration: 0.55, ease: 'power2.in', onUpdate: draw }, 0.2)
+      .to(box, { rotationX: 55, scale: 0.85, duration: 0.7, ease: 'power2.in' }, 0.35)
+      .to(box, { y: () => (innerHeight + box.offsetHeight) / 2, duration: 0.7, ease: 'power3.in' }, 0.5)
+      .to(scrim, { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, 0.7);
   };
 
   // ScrollSmoother scrolls to whatever gets focus: the popup keeps its focus events to itself, and a mouse press on
@@ -60,6 +90,6 @@ export function initLetterModal() {
   document.addEventListener('keydown', (e) => {
     if (!isOpen) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-    if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); } // the X is the only stop
+    if (e.key === 'Tab') { e.preventDefault(); lm.focus({ preventScroll: true }); } // nothing to tab to: the popup keeps it
   });
 }

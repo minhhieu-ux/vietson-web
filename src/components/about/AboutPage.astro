@@ -1,0 +1,303 @@
+---
+/**
+ * About page (Về Việt Sơn), shared by /ve-viet-son (vi) and /en/about (en). Built on the wireframe Figma 794:31680
+ * ("V5 / 05 — Về chúng tôi", user) in the home page's look: its type, colours, hairlines, buttons and motion.
+ *   1. Intro: the factory / site video full screen under a shade, the message, the video popup.
+ *   2. Vision, mission & core values (white).
+ *   3. Milestones: five steps, each with its highlight (canvas).
+ *   4. Capabilities: factory + people, photos and figures that count up, link to Capabilities & Factory (white).
+ *   5. Certificates & key partners, client logos (canvas).
+ *   6. Closing call: the company profile (PDF) and a quote request (white); the footer follows (BaseLayout).
+ * Texts: src/data/about.ts. Motion: src/scripts/about.js.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import VideoModal from '../VideoModal.astro';
+import { about, aboutClients } from '../../data/about';
+import { nav } from '../../data/navigation';
+import { contact } from '../../data/contact';
+import type { Lang } from '../../i18n';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const A = about;
+const tx = (v: string | Record<Lang, string>) => (typeof v === 'string' ? v : v[lang]);
+const br = (s: string) => s.split('\n');
+const sep = lang === 'vi' ? '.' : ',';
+const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.webp';
+const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>';
+---
+<BaseLayout lang={lang} title={A.meta.title[lang]} description={A.meta.description[lang]} alternates={{ vi: nav.about.href.vi, en: nav.about.href.en }}>
+  <VideoModal slot="fixed" lang={lang} />
+
+  <!-- 1. intro: the video under a shade, the message at the bottom left -->
+  <section class="ab-hero" data-bg="sky" aria-labelledby="ab-title">
+    <video class="ab-hero-video" autoplay muted loop playsinline preload="metadata" poster={POSTER} aria-hidden="true" data-ab-video><source src={VIDEO} type="video/mp4" /></video>
+    <span class="ab-hero-shade" aria-hidden="true"></span>
+    <div class="ab-hero-in">
+      <p class="ab-mono ab-mono--inv" data-ab-up>{A.hero.label[lang]}</p>
+      <h1 class="ab-h1" id="ab-title" data-ab-reveal>{br(A.hero.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h1>
+      <div class="ab-hero-foot" data-ab-up>
+        <p class="ab-hero-lead">{A.hero.lead[lang]}</p>
+        <button class="btn btn--inv wipe" type="button" data-video={VIDEO} data-poster={POSTER}>
+          <span>{A.hero.video[lang]}</span>
+          <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 4.2v11.6L15.6 10z"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. vision, mission, core values -->
+  <section class="ab-sec ab-sec--white rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-vision">
+    <div class="ab-top">
+      <p class="ab-mono" data-ab-up>{A.vision.label[lang]}</p>
+      <h2 class="ab-h2" id="ab-vision" data-ab-reveal>{br(A.vision.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+    </div>
+    <div class="ab-vm">
+      {A.vision.cards.map((c) => (
+        <article class="ab-card" data-ab-up>
+          <p class="ab-tag">{c.tag[lang]}</p>
+          <h3 class="ab-h3">{c.title[lang]}</h3>
+          <p class="ab-p">{c.body[lang]}</p>
+        </article>
+      ))}
+    </div>
+    <div class="ab-values">
+      <p class="ab-mono ab-values-label" data-ab-up>{A.vision.valuesLabel[lang]}</p>
+      <ol class="ab-values-list">
+        {A.vision.values.map((v, i) => (
+          <li class="ab-value" data-ab-up>
+            <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
+            <span class="ab-num">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="ab-value-t">{v.title[lang]}</h3>
+            <p class="ab-p">{v.body[lang]}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3. milestones -->
+  <section class="ab-sec ab-sec--canvas rail-edge" data-bg="canvas" data-theme="light" aria-labelledby="ab-story">
+    <div class="ab-top">
+      <p class="ab-mono" data-ab-up>{A.story.label[lang]}</p>
+      <div class="ab-main">
+        <h2 class="ab-h2" id="ab-story" data-ab-reveal>{br(A.story.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <p class="ab-lead" data-ab-up>{A.story.lead[lang]}</p>
+      </div>
+    </div>
+    <ol class="ab-steps">
+      {A.story.steps.map((s) => (
+        <li class="ab-step" data-ab-up>
+          <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
+          <span class="ab-year">{s.year[lang]}</span>
+          <p class="ab-p">{s.body[lang]}</p>
+          <p class="ab-event"><span class="ab-event-l">{A.story.eventLabel[lang]}</span><span class="ab-event-t">{s.event[lang]}</span></p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- 4. capabilities -->
+  <section class="ab-sec ab-sec--white rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-caps">
+    <div class="ab-top">
+      <p class="ab-mono" data-ab-up>{A.caps.label[lang]}</p>
+      <div class="ab-main">
+        <h2 class="ab-h2" id="ab-caps" data-ab-reveal>{br(A.caps.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <a class="btn wipe" href={nav.capabilities.href[lang]} data-ab-up><span>{A.caps.cta[lang]}</span><Fragment set:html={arrow} /></a>
+      </div>
+    </div>
+    <div class="ab-caps">
+      {A.caps.cards.map((c) => (
+        <article class="ab-cap" data-ab-up>
+          <div class="ab-cap-img"><img src={c.img} width="2720" height="1530" alt="" loading="lazy" decoding="async" data-ab-par /></div>
+          <h3 class="ab-h3">{br(c.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h3>
+          <p class="ab-p">{c.body[lang]}</p>
+          <dl class="ab-stats">
+            {c.stats.map((s) => (
+              <div class="ab-stat">
+                <dt class="ab-stat-n"><span data-count={s.count} data-thousands={s.count >= 1000 ? sep : undefined}>{fmt(s.count)}</span><span class="ab-acc">{s.acc}</span></dt>
+                <dd class="ab-stat-l">{s.label[lang]}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 5. certificates & key partners -->
+  <section class="ab-sec ab-sec--canvas rail-edge" data-bg="canvas" data-theme="light" aria-labelledby="ab-trust">
+    <div class="ab-top">
+      <p class="ab-mono" data-ab-up>{A.trust.label[lang]}</p>
+      <div class="ab-main">
+        <h2 class="ab-h2" id="ab-trust" data-ab-reveal>{br(A.trust.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <p class="ab-lead" data-ab-up>{A.trust.lead[lang]}</p>
+      </div>
+    </div>
+    <ul class="ab-certs">
+      {A.trust.certs.map((c) => (
+        <li class="ab-cert" data-ab-up>
+          <span class="ab-cert-img"><img src={c.img} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" /></span>
+          <span class="ab-cert-t"><strong>{tx(c.title)}</strong><span>{c.body[lang]}</span></span>
+        </li>
+      ))}
+    </ul>
+    <p class="ab-mono ab-sub" data-ab-up>{A.trust.partnersLabel[lang]}</p>
+    <div class="ab-partners">
+      {A.trust.partners.map((p) => (
+        <article class="ab-partner" data-ab-up>
+          <div class="ab-partner-img"><img src={p.img} width="1200" height="900" alt="" loading="lazy" decoding="async" /></div>
+          <div class="ab-partner-t">
+            <h3 class="ab-h3">{p.name}</h3>
+            <p class="ab-p">{p.body[lang]}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+    <div class="ab-clients-head" data-ab-up>
+      <p class="ab-mono">{A.trust.clientsLabel[lang]}</p>
+      <p class="ab-mono">{A.trust.clientsCount[lang]}</p>
+    </div>
+    <ul class="ab-clients">
+      {aboutClients.map((c) => (
+        <li class="ab-client" data-ab-up>
+          <span class="ab-logo" style={`width:${(c.iw / 300 * 100).toFixed(2)}%`}><img src={`/assets/home/s2-about/clients/${c.src}`} alt={c.name} loading="lazy" decoding="async" /></span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 6. closing call -->
+  <!-- on the dark, as the home page's closing call: the footer's big logo grows out of the header logo across it -->
+  <section class="ab-sec ab-cta" data-bg="sky" aria-labelledby="ab-cta">
+    <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
+    <div class="ab-cta-in" data-ab-cta>
+    <div class="ab-cta-t">
+      <h2 class="ab-h2" id="ab-cta" data-ab-reveal>{br(A.cta.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <p class="ab-lead" data-ab-up>{A.cta.lead[lang]}</p>
+    </div>
+    <div class="ab-cta-btns" data-ab-up>
+      <a class="btn btn--inv wipe" href={contact.profile} download={contact.profileName}>
+        <span>{A.cta.profile[lang]}</span>
+        <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M10 3.5v11"/><path pathLength="1" d="M4.6 9.6 10 15l5.4-5.4"/></svg>
+      </a>
+      <a class="btn btn--fill wipe" href={nav.contact.href[lang]}><span>{A.cta.quote[lang]}</span><Fragment set:html={arrow} /></a>
+    </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import '../../scripts/about.js';
+</script>
+
+<style>
+  /* vertical spaces: × the screen against the 1920 × 1080 frame (as the home page's heading blocks) */
+  .ab-hero, .ab-sec { --vk: min(calc(100vw / 1920), calc(100vh / 1080)); }
+
+  /* ---------- 1. intro ---------- */
+  .ab-hero { position: relative; height: 100vh; min-height: 560px; overflow: hidden; color: var(--color-text-inverse); background: var(--scene-sky); }
+  .ab-hero-video { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; will-change: transform; }
+  /* the shade: the message stays legible on a light frame, darkest at the bottom where it sits */
+  .ab-hero-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(2 23 42 / .35), rgb(2 23 42 / .15) 35%, rgb(2 23 42 / .75)); }
+  .ab-hero-in {
+    position: absolute; left: var(--pad); right: var(--pad-r); bottom: calc(48 * var(--vk));
+    display: flex; flex-direction: column; align-items: flex-start; gap: calc(40 * var(--vk));
+  }
+  .ab-h1 { margin: 0; font: var(--type-h1); font-size: max(36px, calc(80 / 1920 * 100vw)); letter-spacing: var(--ls-h1); text-transform: uppercase; }
+  .ab-hero-foot { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .ab-hero-lead { margin: 0; max-width: calc(5 * var(--col) + 4 * var(--gut)); font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
+  /* the button on the dark: white stroke and text; the primary fill wipes in on hover (global .btn) */
+  .btn--inv { color: var(--color-text-inverse); border-color: var(--color-border-inverse); }
+  .btn--fill { --wipe: var(--color-bg-heading); background: var(--color-bg-primary); border-color: var(--color-bg-primary); color: var(--color-text-inverse); }
+
+  /* ---------- shared blocks ---------- */
+  .ab-sec { position: relative; display: flex; flex-direction: column; gap: calc(96 * var(--vk)); padding: calc(160 * var(--vk)) var(--pad-r) calc(160 * var(--vk)) var(--pad); color: var(--color-text-heading); }
+  .ab-sec--white { background: var(--color-bg-surface); }
+  .ab-sec--canvas { background: var(--color-bg-canvas); }
+  /* label in column 1, the heading (and what follows it) in columns 5–12, as the home page's heading blocks */
+  .ab-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .ab-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 48px; }
+  .ab-top > .ab-h2 { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; }
+  .ab-mono { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
+  .ab-mono--inv { color: rgb(255 255 255 / .7); }
+  .ab-h2 { margin: 0; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; }
+  .ab-h3 { margin: 0; font: var(--type-h3); letter-spacing: var(--ls-h3); text-wrap: balance; }
+  .ab-p { margin: 0; font: var(--type-body-sm-regular); font-size: var(--fs-body-md); line-height: 1.4; color: color-mix(in srgb, var(--color-text-paragraph) 80%, transparent); text-wrap: pretty; }
+  .ab-lead { margin: 0; max-width: calc(6 * var(--col) + 5 * var(--gut)); font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
+  /* hairlines as the home page's: a 20% track, the dark fill runs in from the left with the scroll (about.js) */
+  .ab-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
+  .ab-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
+
+  /* ---------- 2. vision, mission, values ---------- */
+  .ab-vm { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
+  .ab-card { display: flex; flex-direction: column; gap: calc(24 * var(--vk)); padding: calc(48 * var(--u)); background: var(--color-bg-canvas); }
+  .ab-card .ab-h3 { font-size: var(--fs-h2); }
+  .ab-tag { margin: 0 0 calc(24 * var(--vk)); font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; color: var(--color-bg-primary); }
+  .ab-values { display: flex; flex-direction: column; gap: calc(40 * var(--vk)); }
+  .ab-values-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gut); }
+  .ab-value { position: relative; display: flex; flex-direction: column; gap: 16px; padding-top: calc(24 * var(--u)); }
+  .ab-num { font: var(--type-caption-lg); letter-spacing: var(--ls-caption); color: var(--color-bg-primary); }
+  .ab-value-t { margin: calc(24 * var(--vk)) 0 0; font: var(--type-h2); line-height: 1; letter-spacing: var(--ls-h2); }
+
+  /* ---------- 3. milestones ---------- */
+  .ab-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gut); }
+  .ab-step { position: relative; display: flex; flex-direction: column; gap: 16px; padding-top: calc(24 * var(--u)); }
+  .ab-year { font: var(--type-h3); letter-spacing: var(--ls-h3); color: var(--color-bg-primary); }
+  .ab-event { margin: auto 0 0; display: flex; flex-direction: column; gap: 8px; padding: calc(16 * var(--u)) calc(20 * var(--u)); background: var(--color-bg-surface); border-left: 2px solid var(--color-border-highlight); }
+  .ab-event-l { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
+  .ab-event-t { font: var(--type-body-sm); letter-spacing: var(--ls-body-sm); text-wrap: pretty; }
+
+  /* ---------- 4. capabilities ---------- */
+  .ab-caps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
+  .ab-cap { display: flex; flex-direction: column; gap: calc(24 * var(--vk)); }
+  .ab-cap-img { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--color-bg-canvas); margin-bottom: calc(16 * var(--vk)); }
+  .ab-cap-img img { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; max-width: none; object-fit: cover; will-change: transform; }
+  .ab-cap .ab-p { max-width: 90%; }
+  .ab-stats { margin: calc(16 * var(--vk)) 0 0; display: flex; gap: calc(64 * var(--u)); padding-top: calc(24 * var(--u)); border-top: 1px solid var(--color-border-default); }
+  .ab-stat { display: flex; flex-direction: column; gap: 8px; }
+  .ab-stat-n { font: 500 max(36px, calc(72 / 1920 * 100vw))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ab-acc { color: var(--color-text-highlight); }
+  .ab-stat-l { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
+
+  /* ---------- 5. certificates & partners ---------- */
+  .ab-certs { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gut); }
+  .ab-cert { display: flex; align-items: center; gap: calc(28 * var(--u)); padding: calc(32 * var(--u)); background: var(--color-bg-surface); }
+  .ab-cert-img { flex: none; width: calc(120 * var(--u)); height: calc(72 * var(--u)); display: grid; place-items: center; }
+  .ab-cert-img img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  .ab-cert-t { display: flex; flex-direction: column; gap: 8px; }
+  .ab-cert-t strong { font: var(--type-h4); letter-spacing: var(--ls-h4); }
+  .ab-cert-t span { font: var(--type-body-sm-regular); color: color-mix(in srgb, var(--color-text-paragraph) 80%, transparent); }
+  .ab-sub { margin-top: calc(32 * var(--vk)); margin-bottom: calc(-56 * var(--vk)); }
+  .ab-partners { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
+  .ab-partner { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: calc(32 * var(--u)); padding: calc(24 * var(--u)); background: var(--color-bg-surface); }
+  .ab-partner-img { position: relative; overflow: hidden; aspect-ratio: 1; }
+  .ab-partner-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--ease-out); }
+  .ab-partner:hover .ab-partner-img img { scale: 1.06; }
+  .ab-partner-t { display: flex; flex-direction: column; gap: 16px; padding-top: calc(8 * var(--u)); }
+  .ab-clients-head { display: flex; justify-content: space-between; gap: 24px; margin-top: calc(32 * var(--vk)); margin-bottom: calc(-56 * var(--vk)); }
+  /* logo cells as the home page's (300 × 154 at 1920), the logo a share of the cell's width */
+  .ab-clients { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--color-border-default); border: 1px solid var(--color-border-default); }
+  .ab-client { aspect-ratio: 300 / 154; display: grid; place-items: center; background: var(--color-bg-surface); }
+  .ab-logo img { display: block; width: 100%; height: auto; }
+
+  /* ---------- 6. closing call ---------- */
+  /* a full screen, the call in its middle: as the footer comes in, the footer's big logo grows out of the header logo
+     across it and the call fades away (about.js), as on the home page */
+  .ab-cta { min-height: 100vh; justify-content: center; background: var(--scene-sky); color: var(--color-text-inverse); }
+  .ab-cta-in { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .ab-cta > .ab-line { left: var(--pad); right: var(--pad-r); top: 0; background: rgb(255 255 255 / .15); }
+  .ab-cta .ab-fill { background: rgb(255 255 255 / .6); }
+  .ab-cta-t { display: flex; flex-direction: column; gap: 32px; }
+  .ab-cta-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .ab-top, .ab-hero-foot, .ab-cta-in { flex-direction: column; align-items: flex-start; }
+    .ab-main, .ab-top > .ab-h2 { width: auto; }
+    .ab-vm, .ab-caps, .ab-partners, .ab-values-list, .ab-certs { grid-template-columns: 1fr; }
+    .ab-steps { grid-template-columns: 1fr 1fr; }
+    .ab-clients { grid-template-columns: repeat(3, 1fr); }
+    .ab-partner { grid-template-columns: 1fr; }
+  }
+</style>

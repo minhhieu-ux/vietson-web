@@ -14,27 +14,57 @@ const t = useTranslations(lang);
 ---
 <div class="lm" id="lm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('s6.letter')} hidden>
   <div class="lm-scrim" data-lm-close></div>
-  <div class="lm-box">
+  <!-- the letter, folded in three (as a letter out of its envelope, 2025.driftime.com): the three thirds of the scan,
+       each a panel with the paper's back behind it; the top and bottom thirds fold over the middle one. It unfolds by
+       itself as it comes up (letter-modal.js); no X (user): a click anywhere or Escape folds it and lets it fall -->
+  <div class="lm-box" data-lm-close>
     <img class="lm-img" alt="" decoding="async" />
-    <button class="pn-close wipe lm-close" type="button" aria-label={t('s6.letterClose')} data-lm-close>
-      <svg viewBox="0 0 35.18 35.24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path pathLength="1" d="M.62 34.62 34.56.68"/><path pathLength="1" d="M.62.62 34.56 34.56"/></svg>
-    </button>
+    <div class="lm-paper" aria-hidden="true">
+      <div class="lm-panel lm-panel--top"><span class="lm-face"></span><span class="lm-back"></span></div>
+      <div class="lm-panel lm-panel--mid"><span class="lm-face"></span></div>
+      <div class="lm-panel lm-panel--bot"><span class="lm-face"></span><span class="lm-back"></span></div>
+    </div>
   </div>
 </div>
 
 <style>
-  .lm { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; }
+  .lm { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; perspective: 1800px; }
   .lm[hidden] { display: none; }
-  .lm-scrim { position: absolute; inset: 0; background: rgb(2 23 42 / .2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); cursor: pointer; }
-  /* 90% of the height (972 / 1080), the letter's own ratio (--ar, letter-modal.js), never wider than the screen
-     leaves room for the X on its right */
+  .lm-scrim { position: absolute; inset: 0; background: rgb(2 23 42 / .2); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); cursor: pointer; }
+  /* 90% of the height (972 / 1080), the letter's own ratio (--ar, letter-modal.js), never wider than the screen */
   .lm-box {
     --ar: 745 / 972;
-    position: relative; height: min(90vh, calc((100vw - 4 * var(--rail)) / (var(--ar)))); aspect-ratio: var(--ar); background: #fff;
+    position: relative; height: min(90vh, calc((100vw - 4 * var(--rail)) / (var(--ar)))); aspect-ratio: var(--ar);
+    transform-style: preserve-3d; cursor: pointer;
   }
-  .lm-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* the scan itself: for screen readers and as the plain view (reduced motion); hidden while the panels show it */
+  .lm-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .lm-paper { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .lm-panel { position: absolute; left: 0; right: 0; height: calc(100% / 3); transform-style: preserve-3d; }
+  .lm-panel--top { top: 0; transform-origin: 50% 100%; z-index: 2; }
+  .lm-panel--mid { top: calc(100% / 3); }
+  .lm-panel--bot { top: calc(200% / 3); transform-origin: 50% 0; z-index: 1; }
+  /* each face shows its third of the scan (--src, letter-modal.js); the back is the paper, faintly grained, a little
+     darker so the folds read */
+  .lm-face, .lm-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .lm-face { background: #fff var(--src) no-repeat; background-size: 100% 300%; }
+  .lm-panel--top .lm-face { background-position: 50% 0; }
+  .lm-panel--mid .lm-face { background-position: 50% 50%; }
+  .lm-panel--bot .lm-face { background-position: 50% 100%; }
+  .lm-back { transform: rotateX(180deg); background: linear-gradient(to bottom, #ecebe7, #f6f5f2); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .04); }
+  /* a shade on each panel as it turns (--sh 0…1, letter-modal.js): the fold catches less light */
+  .lm-panel::after { content: ''; position: absolute; inset: 0; background: rgb(2 23 42 / var(--sh, 0)); pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  /* the creases stay (user, as 2025.driftime.com): the letter never lies quite flat (letter-modal.js leaves the thirds
+     a few degrees off) and each fold line keeps a faint shadow: only a hint, the text must read (user) */
+  .lm-panel::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .lm-panel--top::before { background: linear-gradient(to bottom, transparent 85%, rgb(2 23 42 / .035)); }
+  .lm-panel--mid::before {
+    background:
+      linear-gradient(to bottom, rgb(2 23 42 / .04), transparent 4%),
+      linear-gradient(to top, rgb(2 23 42 / .035), transparent 5%);
+  }
+  .lm-panel--bot::before { background: linear-gradient(to bottom, rgb(2 23 42 / .03), transparent 6%); }
+  /* the scan itself is there for screen readers; the panels show it */
+  .lm-img { visibility: hidden; }
   .lm:focus { outline: none; }
-  /* the menu's X (hero-ui.css .pn-close: green, navy X; hover navy fill, green X), the rail's size */
-  .lm-close { position: absolute; top: 0; left: 100%; width: var(--rail); height: var(--rail); }
-  .lm-close :global(svg) { width: calc(32 * var(--rk, var(--k))); height: calc(32 * var(--rk, var(--k))); overflow: visible; }
 </style>

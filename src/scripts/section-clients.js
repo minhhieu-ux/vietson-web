@@ -125,11 +125,20 @@ function mix(root) {
   const title = pm.querySelector('[data-pm-title]'), heads = pm.querySelectorAll('[data-pm-head]');
   const rules = pm.querySelectorAll('[data-pm-rule]'), rows = [...pm.querySelectorAll('.pm-row')];
   const sea = pm.querySelector('[data-pm-sea]');
+  // hover on the centre (user): the water flows and bobs faster, eased in and out (a CSS duration change would jump)
+  const total = pm.querySelector('.pm-total');
+  if (!reduce && total) {
+    const rate = { v: 1 };
+    const apply = () => sea.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate.v; });
+    const to = (v) => gsap.to(rate, { v, duration: 1.2, ease: 'power2.out', overwrite: true, onUpdate: apply });
+    total.addEventListener('pointerenter', () => to(2.4));
+    total.addEventListener('pointerleave', () => to(1));
+  }
   // behind it, the ground grid with its running lights (as the CTA screen below, the hero's look; user), its horizon
   // where Figma's grid picture had it; only while the panel is on screen
   ground(pm, reduce, { horizon: 0.4, end: pm }); // 0.4 of the grid's box (124% of the panel) = 0.38 of the panel
-  // the grid drifts slower than the panel as it scrolls by (parallax, user): -8% → 8% of its own height
-  if (!reduce) gsap.fromTo(pm.querySelector('.pm-grid'), { yPercent: -8 }, { yPercent: 8, ease: 'none',
+  // the grid drifts slower than the panel as it scrolls by (parallax, user), barely (user: almost still): -2% → 2% of its own height
+  if (!reduce) gsap.fromTo(pm.querySelector('.pm-grid'), { yPercent: -2 }, { yPercent: 2, ease: 'none',
     scrollTrigger: { trigger: pm, start: 'top bottom', end: 'bottom top', scrub: true } });
   // (user: as primeasialeather.com's pre-footer) the panel opens out sideways as it comes up: cut in 10% each side when
   // its top is at the screen's bottom, full width a third of a screen later; it opens only scrolling down (user):

@@ -374,11 +374,14 @@ if (rail && btn && pn) {
   // refreshPriority -1), when the spacers have their size.
   const box = (sec) => (sec.parentElement?.classList.contains('pin-spacer') ? sec.parentElement : sec);
   const top = (el) => { let y = 0; for (; el; el = el.offsetParent) y += el.offsetTop; return y; };
+  // a trigger already active when created (a page whose first section has data-bg) toggles before syncBg exists:
+  // it waits for ready, then syncBg runs once below
+  let ready = false;
   const bgs = [...document.querySelectorAll('[data-bg]')].map((sec) => ScrollTrigger.create({
     start: () => top(box(sec)) - innerHeight / 2,
     end: () => top(box(sec)) + box(sec).offsetHeight - innerHeight / 2,
     refreshPriority: -1,
-    onToggle: () => syncBg(),
+    onToggle: () => { if (ready) syncBg(); },
   }));
   const secs = [...document.querySelectorAll('[data-bg]')];
   const keys = secs.map((sec) => sec.dataset.bg);
@@ -394,6 +397,7 @@ if (rail && btn && pn) {
     current = v;
     document.body.style.backgroundColor = v ? `var(--color-bg-${v})` : '';
   };
+  ready = true; syncBg();
 }
 
 // logo colour: primary (blue) while a light section sits under it, white on the dark hero / dark sections.

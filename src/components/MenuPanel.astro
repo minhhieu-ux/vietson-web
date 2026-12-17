@@ -14,7 +14,7 @@ import { useTranslations, languages, homeHref, otherLang, type Lang } from '../i
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const swap = otherLang(lang);
+const swap = otherLang(lang, Astro.url.pathname);
 const arrow = '<svg class="arw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4.4 19.6 19.6 4.4"/><path pathLength="1" d="M19.8 5.4A1.4 1.4 0 0 0 18.4 4H4.4"/><path pathLength="1" d="M19.8 5.4V19.6"/></svg>';
 ---
 <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>

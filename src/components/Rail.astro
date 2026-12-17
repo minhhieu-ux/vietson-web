@@ -12,7 +12,7 @@ import { useTranslations, otherLang, type Lang } from '../i18n';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const swap = otherLang(lang);
+const swap = otherLang(lang, Astro.url.pathname);
 ---
 <nav class="rail" id="rail" aria-label={t('a11y.mainNav')}>
   <button class="mbtn wipe" id="mbtn" type="button" aria-label={t('a11y.menuOpen')} aria-expanded="false" aria-controls="pn">
