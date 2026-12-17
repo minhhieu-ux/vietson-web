@@ -1,5 +1,15 @@
 # vietson-web
 
+## 0.2.4
+
+### Patch Changes
+
+- b77a0c7: New About page (/ve-viet-son, /en/about) built on the wireframe: intro over the site video with the video popup, vision / mission / core values, milestones with highlights, capabilities with figures that count up, certificates & key partners with client logos, a closing call (company profile, quote request). The language switch keeps the current menu page. Fix: the page background sync no longer fails when the first section is already in view.
+- b77a0c7: Letter popup: the letter comes as paper folded in three and unfolds by itself and keeps its creases, over a lighter blur; no close button (click anywhere or Escape folds it away)
+- b77a0c7: Project mix: the checker grid's parallax much gentler (almost still)
+- b77a0c7: Project mix: the centre number 16px smaller and regular weight
+- b77a0c7: Project mix: hovering the centre raises the water a little and makes it flow faster
+
 ## 0.2.3
 
 ### Patch Changes
