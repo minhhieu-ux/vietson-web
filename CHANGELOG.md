@@ -1,5 +1,18 @@
 # vietson-web
 
+## 0.2.5
+
+### Patch Changes
+
+- 4470f4c: About page per review: construction capability certificate in place of the Ministry website notice; years in business worked out from the founding date (22+) on both the home and About pages; factory address written the same everywhere (KCN Việt Hương II). Project mix: its gradient slides up clearly
+- 4470f4c: A frosted "Đóng" label follows the pointer over every popup backdrop (letter, video, menu, project detail); section 4's "Khám phá" button works again (section 3's folded cards no longer cover it)
+- 4470f4c: Headings: the horn of ơ / ư joins the letter again, as in Figma (those letters from Science Gothic 1.034, self-hosted, 4 KB)
+- 4470f4c: Project mix to the updated Figma: Figma's gradient behind it (sliding up on scroll) in place of the grid, thinner round-ended arcs in the new sector colours with a matching dashed ring, gradient water that speeds up at once on hover, shorter centre wording, a live dot that scales with the screen; hovering an arc shows its sector name beside the pointer
+- 4470f4c: Project mix: click a sector (arc or row) to show its own figures in the centre; the centre figure at Figma's 112 and always in the disc's middle. Letter popup: the two creases alike
+  Project mix background: Figma's gradient with parallax (light as it comes in, lighter as it goes up); its intro plays scrolling down only
+  Project mix demo figures made consistent: counts add up to 250 (188 / 38 / 12 / 12 = 75 / 15 / 5 / 5 %), the arcs drawn to scale
+- 4470f4c: Section 4: the video card opens out sideways as it comes up (as the project mix); the first two steps fade in and only "Lắp dựng" is uncovered by a primary band; the two paragraphs line up at the top. Project mix: table type to Figma with an underline drawn on hover, figures more even (Factories & warehouses half), narrower gaps, the count replays on every pick. Services: the logistics line is about oversized steel transport and storage; descriptions keep their line breaks on small screens
+
 ## 0.2.4
 
 ### Patch Changes
