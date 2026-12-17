@@ -138,6 +138,11 @@ const cards = menuServices.map((s, i) => {
      600 photo + 33 = 633, folded: 60 row + 33 = 93, or 103 with a 2-line name, at 1920); the last ends flush.
      × --sk */
   .s3-list { display: flex; flex-direction: column; gap: calc(32 * var(--sk)); }
+  /* the folded cards keep their full layout boxes while the stack shows shorter (section3.js pulls the track up by a
+     negative margin), so those boxes reach down over section 4 (s3 stacks above it) and took its clicks: a click on
+     its "Khám phá" opened the third service (user). Only the visible content takes the pointer (.s3-in, the head) */
+  .s3-rise, .s3-track, .s3-list, .s3-card { pointer-events: none; }
+  .s3-head { pointer-events: auto; }
   .s3-card { position: relative; }
   /* the mask for the card's cut-off bottom edge (section3.js moves .s3-clip up and .s3-in back down by the same amount);
      the moved-up mask box itself must not take the pointer over the card above it, only what shows through does */
@@ -176,7 +181,9 @@ const cards = menuServices.map((s, i) => {
   .s3-link { color: inherit; text-decoration: none; }
   .s3-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .s3-link:focus-visible { outline: 2px solid var(--color-border-primary); outline-offset: 4px; }
-  .s3-desc { width: 21.04vw; } /* 404 at 1920 */
+  /* 404 at 1920; never narrower than 404 at the text's 16px floor (323), so on a small screen the lines break as at
+     1920 instead of wrapping into more (user) */
+  .s3-desc { width: max(21.04vw, 323px); }
   .s3-desc p { font: var(--type-body-md); letter-spacing: var(--ls-body-md); white-space: pre-line; } /* \n in the text = the design's line break */ /* body/md 20/130 */
   .s3-foot { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
   /* Display at 20%, trimmed to the cap height (Figma text-box trim: 112 tall at 160) */

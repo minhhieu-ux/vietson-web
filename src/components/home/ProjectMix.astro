@@ -1,10 +1,9 @@
 ---
 /**
  * Project mix by sector (Figma 767:15740 "26", frame 774:17576): a dark panel at the top of the home page's last
- * section, above the clients. Behind it the ground grid with running lights (canvas, as the CTA screen; user) under a
- * shade. Ring (650): the dashed ring (ticks.webp, turns left slowly) and Figma's four arcs (32 thick, r 309, in the
- * sector colours; turn right, faster), the dashed ring drawn first (user), round a frosted disc (420) with moving
- * water at its bottom: "● 3 dự án đang triển khai", 250+, "Dự án liệt kê". Beside it, 144 apart,
+ * section, above the clients. Behind it Figma's gradient (796:32469), sliding up as it scrolls by. Ring (650): the dashed ring (ticks.webp, turns left slowly) and Figma's four arcs (796:32288: 24 thick, round
+ * ends, r 313, in the sector colours; turn right, faster; hovering one shows its label beside the pointer), the dashed ring drawn first (user), round a frosted disc (420) with moving
+ * water at its bottom: "● 3 đang thi công", 250+, "Đã hoàn thành". Beside it, 144 apart,
  * the title (Heading/H2) 80 above the table: sector (colour square), the 2026 profile's share, projects.
  * Data: src/data/project-mix.ts. Motion (section-clients.js): the ring draws round on view, the total counts up, the
  * rows come in (the title's words rise, the rules draw, the cells rise, the figures count up), the water fills up from below; hovering a row or an arc dims the other sectors (solid).
@@ -15,16 +14,16 @@ import type { Lang } from '../../i18n';
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
 
-// the four arcs (32 thick, r 309 in the 650 box, clockwise from the top: purple, white, cyan, grey). Figma's lengths
-// (its Ellipse 4–7 of 774:17579: 138.2°, 74.4°, 66.4°, 20.2°) with the gaps between them halved (user: 15° → 7.5°),
-// the room they free shared out in proportion
-const GAP = 7.5, figmaSpans = [138.2, 74.35, 66.38, 20.16];
-const scale = (360 - GAP * figmaSpans.length) / figmaSpans.reduce((t, v) => t + v, 0);
-const pt = (deg: number) => { const r = (deg * Math.PI) / 180; return `${(325 + 309 * Math.sin(r)).toFixed(2)} ${(325 - 309 * Math.cos(r)).toFixed(2)}`; };
-let at = 0;
-const arcs = figmaSpans.map((span) => {
-  const a0 = at, a1 = at + span * scale; at = a1 + GAP;
-  return `M${pt(a0)}A309 309 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
+// the four arcs (Figma 796:32288: 24 thick, round ends, r 313 in the 650 box, clockwise from the top), each as long as
+// its sector's share of the projects (user: to scale): 360° less the four gaps shared out by count
+const R = 313, GAP = 10.1; // 4.4° of round ends + 5.7° clear (user: the clear gap a quarter less than Figma's 7.6°)
+const countSum = mixRows.reduce((t, r) => t + r.count, 0);
+const spans = mixRows.map((r) => (r.count / countSum) * (360 - GAP * mixRows.length));
+const pt = (deg: number) => { const r = (deg * Math.PI) / 180; return `${(325 + R * Math.sin(r)).toFixed(2)} ${(325 - R * Math.cos(r)).toFixed(2)}`; };
+let at = GAP / 2; // the first arc starts just past the top, the last ends just before it
+const arcs = spans.map((span) => {
+  const a0 = at, a1 = at + span; at = a1 + GAP;
+  return `M${pt(a0)}A${R} ${R} 0 ${span > 180 ? 1 : 0} 1 ${pt(a1)}`;
 });
 // a wave surface 840 wide (two periods of 420, so moving it by half loops seamlessly), its mean line y0, amplitude a,
 // filled down to the bottom
@@ -32,8 +31,7 @@ const wave = (y0: number, a: number) => `M0 ${y0}C70 ${y0 - a} 140 ${y0 - a} 210
 const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
 ---
 <div class="pm" data-pm>
-    <div class="pm-grid" aria-hidden="true"><canvas data-s7-streaks></canvas></div>
-    <span class="pm-veil" aria-hidden="true"></span>
+    <span class="pm-bg" aria-hidden="true"></span>
     <figure class="pm-ring">
       <!-- the dashed ring (turns left, slowly) and the data arcs (turn right, a little faster), each uncovered by a
            conic sweep as it plays (section-clients.js mix) -->
@@ -41,20 +39,32 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
       <div class="pm-layer" data-pm-arcs>
         <svg class="pm-spin-r" viewBox="0 0 650 650" aria-hidden="true">
           {arcs.map((d, i) => (
-            <path class="pm-seg" data-pm-i={i} d={d} fill="none" stroke-width="32" style={`--c:${mixRows[i]?.color}`} />
+            <path class="pm-seg" data-pm-i={i} data-count={mixRows[i]?.count} data-ongoing={mixRows[i]?.ongoing} d={d} fill="none" stroke-width="24" stroke-linecap="round" style={`--c:${mixRows[i]?.color}`} />
           ))}
         </svg>
+      </div>
+      <!-- hovering an arc (Figma "Sector"): its square, name, share and project count, beside the pointer
+           (section-clients.js; the arcs turn, so it follows the pointer rather than a fixed spot) -->
+      <div class="pm-tip" aria-hidden="true" data-pm-tip>
+        {mixRows.map((r, i) => (
+          <div class="pm-tip-item" data-pm-tip-i={i} style={`--c:${r.color}`}>
+            <span class="pm-tip-sq"></span>
+            <b class="pm-tip-txt">{r.name[lang]}</b>
+          </div>
+        ))}
       </div>
       <figcaption class="pm-total">
         <!-- the water (user): two wave surfaces, each two periods wide, flowing sideways without end (the back one
              lighter, higher, slower and the other way), the whole body bobbing gently -->
         <span class="pm-sea" aria-hidden="true" data-pm-sea>
-          <span class="pm-water pm-water--back"><svg viewBox="0 0 840 260" preserveAspectRatio="none"><path d={wave(40, 38)} /></svg></span>
-          <span class="pm-water"><svg viewBox="0 0 840 260" preserveAspectRatio="none"><path d={wave(56, 28)} /></svg></span>
+          <span class="pm-water pm-water--back"><svg viewBox="0 0 840 260" preserveAspectRatio="none"><defs><linearGradient id="pm-wb" x1="0" y1="2" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#0e68b2" /><stop offset="1" stop-color="#84f9fd" /></linearGradient></defs><path d={wave(40, 38)} fill="url(#pm-wb)" /></svg></span>
+          <span class="pm-water"><svg viewBox="0 0 840 260" preserveAspectRatio="none"><defs><linearGradient id="pm-wf" x1="0" y1="28" x2="0" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#0460ab" /><stop offset="1" stop-color="#84f9fd" /></linearGradient></defs><path d={wave(56, 28)} fill="url(#pm-wf)" /></svg></span>
         </span>
-        <span class="pm-live"><span class="pm-live-dot" aria-hidden="true"></span>{mixText.ongoing[lang]}</span>
-        <span class="pm-fig">
-          <span class="pm-num"><span data-pm-count data-count={mixCentre.value}>{mixCentre.value}</span><span class="pm-plus">{mixCentre.suffix}</span></span>
+        <!-- the figure sits in the disc's very middle (user), the live line 48 above it, its label 24 below; a picked
+             sector (click on its arc or row) puts its own figures here (section-clients.js) -->
+        <span class="pm-fig" data-pm-fig data-total={mixCentre.value} data-suffix={mixCentre.suffix} data-ongoing={mixCentre.ongoing}>
+          <span class="pm-live" data-pm-live><span class="pm-live-dot" aria-hidden="true"></span><span><span data-pm-live-n>{mixCentre.ongoing}</span> {mixText.ongoing[lang]}</span></span>
+          <span class="pm-num"><span data-pm-count data-count={mixCentre.value}>{mixCentre.value}</span><span class="pm-plus" data-pm-plus>{mixCentre.suffix}</span></span>
           <span class="pm-lbl">{mixText.listed[lang]}</span>
         </span>
       </figcaption>
@@ -68,7 +78,7 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
         </thead>
         <tbody>
           {mixRows.map((m, i) => (
-            <tr class="pm-row" data-pm-i={i} data-pm-rule={i < mixRows.length - 1 ? '' : undefined}>
+            <tr class="pm-row" data-pm-i={i} data-count={m.count} data-ongoing={m.ongoing} data-pm-rule>
               <th scope="row">
                 <span class="pm-sector" data-pm-cell><span class="pm-dot" style={`--c:${m.color}`} aria-hidden="true"></span><span class="pm-name">{m.name[lang]}</span></span>
               </th>
@@ -82,22 +92,23 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
 </div>
 
 <style>
+  @property --hl { syntax: '<percentage>'; inherits: false; initial-value: 0%; } /* a row's underline (drawn on hover) */
   /* panel: 8 in from the page and the rail and 8 below the section top (user), corners 8 (user). Figma: 1844 × 981,
      the ring + table row 174 from the top (157 below). Ring (650) and table (657) 144 apart, centred; the gap shrinks
      with the window below 1920 (--u stops at 1px) */
   .pm {
     position: relative; overflow: hidden; isolation: isolate;
     margin: 0 8px; /* 8 from the sides and the top (user) */ padding: calc(174 * var(--k)) calc(80 / 1920 * 100vw) calc(157 * var(--k));
-    border-radius: 8px; background: #02172a; color: var(--color-text-inverse); /* the grid image's own ground, where it does not reach */
+    border-radius: 8px; background: #02172a; color: var(--color-text-inverse); /* the gradient's own end */
     display: grid; grid-template-columns: auto minmax(0, max(calc(657 * var(--u)), 540px)); justify-content: center; align-items: center;
     column-gap: calc(144 / 1920 * 100vw);
   }
-  /* the ground grid with its running lights (canvas, drawn by section-clients.js as on the CTA screen; user), under a
-     shade that keeps the content clear (user): darker at the top and round the content */
-  /* 12% taller above and below than the panel: room for its parallax with the scroll (user; section-clients.js) */
-  .pm-grid { position: absolute; inset: -12% 0; z-index: -2; pointer-events: none; will-change: transform; }
-  .pm-grid canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .pm-veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, rgb(2 23 42 / .55), rgb(2 23 42 / .25) 55%, rgb(2 23 42 / .45)); }
+  /* Figma's gradient (796:32469: light #093456 at the top, the dark #02172a taking most of it; user: in place of the
+     grid), with parallax (user): the layer is half a panel taller above the panel and moves down through it slower
+     than the content (section-clients.js), so the panel comes in already light at its top and grows lighter as it goes
+     up; with the panel in full view it is Figma's look */
+  .pm-bg { position: absolute; left: 0; right: 0; top: -50%; height: 150%; z-index: -1; pointer-events: none; will-change: transform;
+    background: linear-gradient(to bottom, #093456 25%, #02172a 95%); }
 
   /* ring: 650 at 1920, sized with the height so it fits short windows */
   .pm-ring { position: relative; margin: 0; width: calc(650 * var(--k)); aspect-ratio: 1; }
@@ -112,14 +123,22 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   .pm:not(.is-live) :is(.pm-spin-l, .pm-spin-r, .pm-water, .pm-water svg, .pm-live-dot, .pm-live-dot::after) { animation-play-state: paused; }
   @keyframes pm-spin { to { rotate: 360deg; } }
   /* hovering a sector: the others turn a solid dim shade of their colour (user: solid, not see-through) */
-  .pm-seg { stroke: var(--c); transition: stroke .4s var(--ease-out); }
-  .pm[data-on] .pm-seg:not(.is-on) { stroke: color-mix(in srgb, var(--c) 22%, #0a1e33); }
+  .pm-seg { stroke: var(--c); transition: stroke .4s var(--ease-out); cursor: pointer; }
+  .pm-row { cursor: pointer; }
+  .pm[data-on='arc'] .pm-seg:not(.is-on) { /* from an arc only: a row leaves the chart as it is (user) */ stroke: color-mix(in srgb, var(--c) 22%, #0a1e33); }
+  /* the hover label (Figma "Sector"): a 12 square (on the first line's middle) 20 before the name (body/sm bold);
+     the share and count line left out (user); put beside the pointer (--x/--y, section-clients.js) */
+  .pm-tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; translate: calc(var(--x, 0px) + 24px) calc(var(--y, 0px) - 50%); opacity: 0; transition: opacity .25s var(--ease-out); }
+  .pm-tip.is-on { opacity: 1; }
+  .pm-tip-item { display: none; gap: 20px; align-items: flex-start; color: #fff; white-space: nowrap; }
+  .pm-tip-item.is-on { display: flex; }
+  .pm-tip-sq { flex: none; width: 12px; height: 12px; margin-top: calc((1.3em - 12px) / 2); background: var(--c); font-size: var(--fs-body-sm); }
+  .pm-tip-txt { font: 700 var(--fs-body-sm)/1.3 var(--font-body); }
   /* centre (Figma "Total"): a 420 disc, white 6% frosted (blur 10), the wave (522 × 237, its shape from 3.4% down)
-     at its bottom; the live line 40 above the figure, the figure 20 above its label */
+     at its bottom; the figure in the middle, the live line 48 above it, its label 24 below */
   .pm-total {
     position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(420 * var(--k)); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
     background: rgb(255 255 255 / .06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(40 * var(--k));
   }
   /* the water (user): the body fills the disc's lower half (its surface where Figma's wave was); each surface flows
      sideways at a steady pace (half its width per loop), the back one the other way, slower; the whole bobs */
@@ -128,28 +147,33 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   .pm-water { position: absolute; left: 0; right: 0; bottom: calc(-16 * var(--k)); height: calc(266 * var(--k)); /* 16 below the disc: the bob (±8) never lifts it off the bottom (user) */ overflow: hidden;
     animation: pm-bob 5s ease-in-out infinite alternate; }
   .pm-water svg { position: absolute; left: 0; top: 0; width: 200%; max-width: none; height: 100%; display: block; animation: pm-flow 8s linear infinite; }
-  .pm-water path { fill: #0e68b2; }
+  /* Figma's water: the front body #0460ab → #84f9fd down, the back one #0e68b2 → #84f9fd at 20% (fills in the SVG) */
   /* hover on the centre (user): the water a little higher, its waves taller (stretched up from the bottom); it flows
-     faster too (section-clients.js speeds the animations up) */
-  .pm-water { transform-origin: 50% 100%; transition: transform 1.2s var(--ease-out); }
+     faster too, at once (section-clients.js speeds the animations up) */
+  .pm-water { transform-origin: 50% 100%; transition: transform .35s var(--ease-out); }
   .pm-total:hover .pm-water { transform: scaleY(1.14); }
   .pm-water--back { animation-duration: 6.5s; animation-direction: alternate-reverse; }
   .pm-water--back svg { animation-duration: 12s; animation-direction: reverse; }
-  .pm-water--back path { fill: #3b7fc4; opacity: .55; }
+  .pm-water--back path { fill-opacity: .2; }
   @keyframes pm-flow { to { translate: -50% 0; } }
   @keyframes pm-bob { from { translate: 0 calc(-8 * var(--k)); } to { translate: 0 calc(8 * var(--k)); } }
   @media (prefers-reduced-motion: reduce) { .pm-spin-l, .pm-spin-r, .pm-water, .pm-water svg, .pm-live-dot, .pm-live-dot::after { animation: none; } }
-  .pm-live, .pm-fig { position: relative; }
+  /* the figure in the disc's very middle (user), whatever it says: only it is in the flow of the centred box; the
+     live line (48 above) and the label (24 below) hang off it */
+  .pm-fig { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: block; }
+  .pm-num { display: block; }
+  .pm-live { position: absolute; left: 50%; bottom: calc(100% + 48 * var(--k)); translate: -50% 0; transition: opacity .3s var(--ease-out); }
+  .pm-live.is-off { opacity: 0; }
+  .pm-lbl { position: absolute; left: 50%; top: calc(100% + 24 * var(--k)); translate: -50% 0; }
   /* caption/md, uppercase, after a 10 green dot (8 apart) */
-  .pm-live { display: flex; align-items: center; gap: 16px; /* room for the dot's pulse (user) */ font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; text-box: trim-both cap alphabetic; }
+  .pm-live { display: flex; align-items: center; gap: calc(16 * var(--k)); /* room for the dot's pulse (user) */ font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; text-box: trim-both cap alphabetic; }
   /* the dot is live (user): it breathes, and a ring pulses out of it */
-  .pm-live-dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #7dda0c; animation: pm-blink 1.6s ease-in-out infinite; }
+  .pm-live-dot { position: relative; flex: none; width: calc(10 * var(--k)); height: calc(10 * var(--k)); /* scales with the screen (user) */ border-radius: 50%; background: #7dda0c; animation: pm-blink 1.6s ease-in-out infinite; }
   .pm-live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #7dda0c; animation: pm-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; }
   @keyframes pm-blink { 50% { opacity: .45; } }
   @keyframes pm-ping { from { scale: 1; opacity: .7; } 75%, to { scale: 2.6; opacity: 0; } }
-  .pm-fig { display: flex; flex-direction: column; align-items: center; gap: calc(20 * var(--k)); }
-  /* 250 + a green "+": Space Grotesk regular 96 (user: 16 smaller than Figma 112, regular), -4.5% */
-  .pm-num { font: 400 calc(96 * var(--k))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; white-space: nowrap; }
+  /* 250 + a green "+": Space Grotesk regular 112 (Figma), -4.5% */
+  .pm-num { font: 400 calc(112 * var(--k))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; white-space: nowrap; }
   .pm-plus { color: var(--color-text-highlight); }
   /* body/md/medium */
   .pm-lbl { font: 500 var(--fs-body-md)/1.3 var(--font-body); letter-spacing: -.005em; white-space: nowrap; }
@@ -160,9 +184,9 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   .pm-table { width: 100%; border-collapse: collapse; }
   .pm-table th, .pm-table td { padding: calc(32 * var(--k)) 0; text-align: right; vertical-align: middle; white-space: nowrap; }
   .pm-table thead th {
-    padding: 0 0 calc(20 * var(--k));
+    padding: 0 0 calc(20 * var(--k)); /* Figma 805:32660: a line under the head only */
     font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; font-weight: 400;
-    color: rgb(255 255 255 / .6); /* text at 60%, the line stays 12% */
+    color: rgb(255 255 255 / .5); /* text at 50% (Figma), the lines stay 12% */
   }
   .pm-table thead th > * , .pm-table thead th { text-box: trim-both cap alphabetic; }
   .pm-table th:first-child { text-align: left; }
@@ -170,18 +194,22 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   .pm-table th + th, .pm-table td { padding-left: calc(40 * var(--u)); }
   .pm-table thead th:nth-child(2), .pm-row td:nth-child(2) { width: calc(130 * var(--u)); }
   .pm-table thead th:nth-child(3), .pm-row td:nth-child(3) { width: calc(110 * var(--u)); }
-  .pm-row { transition: opacity .4s var(--ease-out); }
   /* the rules under the head and between the rows: a row background, so they can be drawn left to right as the panel
      plays (--rule 0 → 100%, section-clients.js) */
-  .pm-table tr[data-pm-rule] { --rule: 100%; background: linear-gradient(rgb(255 255 255 / .12), rgb(255 255 255 / .12)) 0 100% / var(--rule) 1px no-repeat; }
+  /* hovering a row (or its arc) draws a white underline over its rule, left to right (user) */
+  .pm-table tr[data-pm-rule] { --rule: 100%; }
+  .pm-table tr { background: linear-gradient(#fff, #fff) 0 100% / var(--hl) 1px no-repeat, linear-gradient(rgb(255 255 255 / .12), rgb(255 255 255 / .12)) 0 100% / var(--rule, 0%) 1px no-repeat; }
+  .pm-row { transition: opacity .4s var(--ease-out), --hl .6s var(--ease-out); }
+  .pm-row:is(:hover, .is-on) { --hl: 100%; }
   .pm-cell, [data-pm-head] { display: inline-block; }
   /* the title's words rise out of their masks (made by SplitText, so :global); the masks reach past the line for the
      accents above and below */
   .pm-title :global(.pm-w-mask) { padding: .22em 0 .28em; margin: -.22em 0 -.28em; vertical-align: top; }
   .pm[data-on] .pm-row:not(.is-on) { opacity: .35; }
-  /* sector: a 12 square in its colour, 20 before the name (body/md/bold); the figures in body/lg/bold */
-  .pm-row th { white-space: normal; font: var(--type-body-md); letter-spacing: -.005em; }
+  /* sector (Figma 802:32529): a 12 square in its colour, 20 before the name (body/sm/medium); the figures in
+     caption/lg (Space Mono 16, uppercase) */
+  .pm-row th { white-space: normal; font: 500 var(--fs-body-sm)/1.3 var(--font-body); }
   .pm-sector { display: flex; gap: calc(20 * var(--u)); align-items: center; } /* inside the th, which stays a table cell */
-  .pm-row td { font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); font-variant-numeric: tabular-nums; }
+  .pm-row td { vertical-align: top; /* Figma: the figures at the row's top (cap-trimmed), above the name's middle */ font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; text-box: trim-both cap alphabetic; }
   .pm-dot { flex: none; width: 12px; height: 12px; background: var(--c); }
 </style>

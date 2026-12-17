@@ -125,20 +125,18 @@ function mix(root) {
   const title = pm.querySelector('[data-pm-title]'), heads = pm.querySelectorAll('[data-pm-head]');
   const rules = pm.querySelectorAll('[data-pm-rule]'), rows = [...pm.querySelectorAll('.pm-row')];
   const sea = pm.querySelector('[data-pm-sea]');
-  // hover on the centre (user): the water flows and bobs faster, eased in and out (a CSS duration change would jump)
+  // hover on the centre (user): the water flows and bobs faster at once, back to its pace at once on leaving (the
+  // rate changes, the animations keep their place: no jump)
   const total = pm.querySelector('.pm-total');
   if (!reduce && total) {
-    const rate = { v: 1 };
-    const apply = () => sea.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate.v; });
-    const to = (v) => gsap.to(rate, { v, duration: 1.2, ease: 'power2.out', overwrite: true, onUpdate: apply });
-    total.addEventListener('pointerenter', () => to(2.4));
-    total.addEventListener('pointerleave', () => to(1));
+    const rate = (v) => sea.getAnimations({ subtree: true }).forEach((a) => { if (a instanceof CSSAnimation) a.playbackRate = v; });
+    total.addEventListener('pointerenter', () => rate(2.4));
+    total.addEventListener('pointerleave', () => rate(1));
   }
-  // behind it, the ground grid with its running lights (as the CTA screen below, the hero's look; user), its horizon
-  // where Figma's grid picture had it; only while the panel is on screen
-  ground(pm, reduce, { horizon: 0.4, end: pm }); // 0.4 of the grid's box (124% of the panel) = 0.38 of the panel
-  // the grid drifts slower than the panel as it scrolls by (parallax, user), barely (user: almost still): -2% → 2% of its own height
-  if (!reduce) gsap.fromTo(pm.querySelector('.pm-grid'), { yPercent: -2 }, { yPercent: 2, ease: 'none',
+  // behind it, Figma's gradient (796:32469; user: in place of the grid) with parallax (user): it goes slower than the
+  // content, moving down through the panel by half its height while the panel crosses the screen, so the light top
+  // shows more and more
+  if (!reduce) gsap.fromTo(pm.querySelector('.pm-bg'), { yPercent: 0 }, { yPercent: 100 / 3, ease: 'none',
     scrollTrigger: { trigger: pm, start: 'top bottom', end: 'bottom top', scrub: true } });
   // (user: as primeasialeather.com's pre-footer) the panel opens out sideways as it comes up: cut in 10% each side when
   // its top is at the screen's bottom, full width a third of a screen later; it opens only scrolling down (user):
@@ -177,11 +175,15 @@ function mix(root) {
   const reset = () => {
     tl.pause(0); ticks.classList.remove('is-drawn'); arcs.classList.remove('is-drawn');
     gsap.set([ticks, arcs], { '--sweep': '0deg' }); if (sea) gsap.set(sea, { yPercent: 100 }); if (txt) txt.nodeValue = '0';
+    pm.dispatchEvent(new Event('pm:reset')); // a picked sector goes back to the total (the count replays)
   };
   reset(); // hidden until it plays
-  ScrollTrigger.create({ trigger: pm, start: 'top 70%', end: 'bottom 30%', onEnter: () => tl.restart(), onEnterBack: () => tl.restart() });
-  // off screen: put back, and the turning (CSS) paused
-  ScrollTrigger.create({ trigger: pm, start: 'top bottom', end: 'bottom top', onLeave: reset, onLeaveBack: reset, onToggle: (st) => pm.classList.toggle('is-live', st.isActive) });
+  // it plays scrolling down only (user): coming back up from below it stays as it ended; put back only once it is
+  // below the screen again (scrolled back up past it), so the next way down plays it again
+  ScrollTrigger.create({ trigger: pm, start: 'top 70%', end: 'bottom 30%', onEnter: () => tl.restart(),
+    onEnterBack: () => { if (tl.progress() === 0) tl.play(); } }); // (never played: the page opened below it)
+  // off screen: the turning (CSS) paused
+  ScrollTrigger.create({ trigger: pm, start: 'top bottom', end: 'bottom top', onLeaveBack: reset, onToggle: (st) => pm.classList.toggle('is-live', st.isActive) });
 }
 function mixHover(root) {
   const pm = root.querySelector('[data-pm]');
@@ -191,14 +193,67 @@ function mixHover(root) {
     trigger: pm, start: 'top top+=60', end: 'bottom top+=48', invalidateOnRefresh: true,
     onToggle: (st) => document.dispatchEvent(new CustomEvent('vs:dark', { detail: { key: 'pm', on: st.isActive } })),
   });
+  // hovering a sector (arc or row) lights it and dims the others; a click picks it (user): it stays lit, and the
+  // centre shows its own figures (projects as the big number, "N đang thi công" above when it has any); a click on it
+  // again, or anywhere else, goes back to the total
   const items = [...pm.querySelectorAll('[data-pm-i]')];
+  const fig = pm.querySelector('[data-pm-fig]'), live = pm.querySelector('[data-pm-live]');
+  const liveN = pm.querySelector('[data-pm-live-n]'), plus = pm.querySelector('[data-pm-plus]');
+  const countEl = pm.querySelector('[data-pm-count]');
+  let sel = null;
+  // data-on says where it came from: from the table (a row) the chart's arcs stay as they are (user), from an arc
+  // the other arcs dim too
+  let from = 'arc';
   const on = (i) => {
-    if (i == null) pm.removeAttribute('data-on'); else pm.setAttribute('data-on', '');
+    if (i == null) pm.removeAttribute('data-on'); else pm.setAttribute('data-on', from);
     items.forEach((el) => el.classList.toggle('is-on', el.dataset.pmI === i));
   };
+  const shown = { v: Number(fig?.dataset.total) || 0 };
+  const show = (i) => {
+    if (!fig || !countEl) return;
+    const src = i == null ? null : items.find((el) => el.dataset.pmI === i);
+    const to = src ? Number(src.dataset.count) : Number(fig.dataset.total);
+    const ongoing = src ? Number(src.dataset.ongoing) : Number(fig.dataset.ongoing);
+    plus.hidden = !!src; // "+" only on the total (250+)
+    live.classList.toggle('is-off', !ongoing);
+    if (ongoing) liveN.textContent = String(ongoing);
+    const txt = countEl.firstChild;
+    gsap.fromTo(shown, { v: 0 }, { v: to, duration: prefersReducedMotion() ? 0 : 0.9, // from 0 every time (user: also when the figure is the same) ease: 'power3.out', overwrite: true,
+      onUpdate: () => { const v = String(Math.round(shown.v)); if (txt.nodeValue !== v) txt.nodeValue = v; } });
+  };
   items.forEach((el) => {
-    el.addEventListener('pointerenter', () => on(el.dataset.pmI));
-    el.addEventListener('pointerleave', () => on(null));
+    const src = el.matches('.pm-row') ? 'row' : 'arc';
+    el.addEventListener('pointerenter', () => { from = src; on(el.dataset.pmI); });
+    el.addEventListener('pointerleave', () => on(sel));
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      from = src;
+      sel = sel === el.dataset.pmI ? null : el.dataset.pmI;
+      on(sel ?? el.dataset.pmI); show(sel);
+    });
+  });
+  document.addEventListener('click', () => { if (sel != null) { sel = null; on(null); show(null); } });
+  pm.addEventListener('pm:reset', () => {
+    sel = null; on(null); gsap.killTweensOf(shown); shown.v = Number(fig?.dataset.total) || 0;
+    if (plus) plus.hidden = false; live?.classList.remove('is-off'); if (liveN) liveN.textContent = fig?.dataset.ongoing ?? '';
+  });
+  // an arc's label (Figma "Sector") beside the pointer while it is over the arc
+  const tip = pm.querySelector('[data-pm-tip]'), ring = pm.querySelector('.pm-ring');
+  const tips = tip ? [...tip.querySelectorAll('[data-pm-tip-i]')] : [];
+  pm.querySelectorAll('.pm-seg').forEach((seg) => {
+    const move = (e) => {
+      const b = ring.getBoundingClientRect();
+      tip.style.setProperty('--x', `${e.clientX - b.left}px`);
+      tip.style.setProperty('--y', `${e.clientY - b.top}px`);
+    };
+    seg.addEventListener('pointerenter', (e) => {
+      if (!tip) return;
+      move(e);
+      tips.forEach((t) => t.classList.toggle('is-on', t.dataset.pmTipI === seg.dataset.pmI));
+      tip.classList.add('is-on');
+    });
+    seg.addEventListener('pointermove', (e) => tip && move(e));
+    seg.addEventListener('pointerleave', () => tip?.classList.remove('is-on'));
   });
 }
 

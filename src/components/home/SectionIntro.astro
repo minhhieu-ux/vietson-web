@@ -1,4 +1,5 @@
 ---
+import { yearsInBusiness } from '../../data/company';
 /**
  * Section 2 · Về Việt Sơn (Figma 426:32745 / 341:8384, 12-column grid of 450:48495).
  * Left (6 columns): label + headline, then a video thumbnail (Figma 718:19410: 360 × 225, 80 below the headline;
@@ -22,7 +23,7 @@ const video = { src: '/assets/home/s4-video/video.mp4', poster: '/assets/home/s2
 // count-up values (data-count); acc = green accent after the number, unit = plain text after it (Figma 362:1250)
 const sep = lang === 'vi' ? '.' : ',';
 const stats = [
-  { count: 21, acc: '+', label: t('s2.stat1') },
+  { count: yearsInBusiness, acc: '+', label: t('s2.stat1') },
   { count: 250, acc: '+', label: t('s2.stat2') },
   { count: 10, acc: '+', label: t('s2.stat3') },
   { count: 500, acc: '+', label: t('s2.stat4') },

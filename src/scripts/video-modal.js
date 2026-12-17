@@ -2,7 +2,7 @@
 // playing with controls. Closes on the X, Escape or a click on the backdrop; meanwhile the smooth scroll is held
 // (holdScroll), Tab stays inside, and on close the clip is unloaded and the focus returns to the button.
 import { gsap, holdScroll, prefersReducedMotion } from './gsap-setup.js';
-import { viewCursor, setViewCursorText, muteViewCursor } from './view-cursor.js';
+import { viewCursor, setViewCursorText, muteViewCursor, hideViewCursor } from './view-cursor.js';
 
 export function initVideoModal() {
   const vm = document.getElementById('vm');
@@ -17,6 +17,7 @@ export function initVideoModal() {
   // over the clip: the frosted "Phát" / "Dừng" label (view-cursor.js), following the clip's state
   const word = () => (video.paused ? vm.dataset.play : vm.dataset.pause);
   viewCursor(video, 'fp-cursor--vm', word); // the clip itself: not the X, which sits in its box
+  viewCursor(scrim, 'fp-cursor--vm', () => vm.dataset.close); // round it, the backdrop closes: "Đóng" (user)
   video.addEventListener('pointerenter', () => { overClip = true; });
   video.addEventListener('pointerleave', () => { overClip = false; });
   // the browser's own controls (play, time, volume, fullscreen) sit in a band at the clip's bottom: the label hides
@@ -55,8 +56,7 @@ export function initVideoModal() {
       overClip = false;
     };
     holdScroll('video', false);
-    const tag = overClip && document.getElementById('fp-cursor'); // the label would stay (no pointerleave on a hidden box)
-    if (tag) gsap.to(tag, { autoAlpha: 0, duration: 0.2, overwrite: 'auto' });
+    hideViewCursor(); // the label would stay (no pointerleave on a hidden box)
     // focus back on the play button only for the keyboard: ScrollSmoother scrolls a focused element into view by its
     // layout place, which inside section 3's pin is far from where it shows (the page would jump)
     if (byKey) opener?.focus({ preventScroll: true });

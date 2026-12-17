@@ -1,4 +1,5 @@
 import type { Lang } from '../i18n';
+import { yearsInBusiness } from './company';
 
 /**
  * About page (Về Việt Sơn, /ve-viet-son · /en/about): every text of the page, vi / en.
@@ -96,7 +97,7 @@ export const about = {
         stats: [
           { count: 250, acc: '+', label: { vi: 'Dự án đã thực hiện', en: 'Projects delivered' } as L },
           { count: 10, acc: '+', label: { vi: 'Năm tổng thầu EPC', en: 'Years as EPC contractor' } as L },
-          { count: 21, acc: '+', label: { vi: 'Năm hoạt động', en: 'Years in business' } as L },
+          { count: yearsInBusiness, acc: '+', label: { vi: 'Năm hoạt động', en: 'Years in business' } as L },
         ],
       },
     ],
@@ -108,7 +109,9 @@ export const about = {
     certs: [
       { img: '/assets/ui/iso-9001.svg', w: 60, h: 60, title: 'ISO 9001', body: { vi: 'Hệ thống quản lý chất lượng', en: 'Quality management system' } as L },
       { img: '/assets/ui/iso-45001.svg', w: 64, h: 64, title: 'ISO 45001', body: { vi: 'Hệ thống quản lý an toàn & sức khỏe nghề nghiệp', en: 'Occupational health & safety management system' } as L },
-      { img: '/assets/ui/bct-badge.webp', w: 387, h: 144, title: { vi: 'Bộ Công Thương', en: 'Ministry of Industry & Trade' } as L, body: { vi: 'Website đã thông báo với Bộ Công Thương', en: 'Website notified to the Ministry' } as L },
+      // TO CONFIRM with Viet Son (reviewer's suggestion in place of the Ministry of Industry & Trade website notice, a
+      // web formality rather than a building credential): the construction capability certificate, its class and scope
+      { img: '/assets/ui/cert-construction.svg', w: 60, h: 60, title: { vi: 'Năng lực xây dựng', en: 'Construction capability' } as L, body: { vi: 'Chứng chỉ năng lực hoạt động xây dựng', en: 'Construction activity capability certificate' } as L },
     ],
     partnersLabel: { vi: 'Đối tác tiêu biểu', en: 'Key partners' } as L,
     partners: [

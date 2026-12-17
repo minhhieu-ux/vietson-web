@@ -1,5 +1,16 @@
 /* Global base: colour tokens, reset, hidden scrollbars, reduced motion. */
 
+/* Science Gothic's ơ ư Ơ Ư (with their tone marks) from its build 1.034 (googlefonts/science-gothic d58b103232):
+   Google Fonts serves 1.035, whose horn is a loose tick off the letter; 1.034's joins it, as in Figma (user). Only those
+   letters, weights 600–700 (public/fonts, 4 KB, OFL: science-gothic-OFL.txt); put ahead of the Google font in
+   --font-heading, so every other letter is still Google's */
+@font-face {
+  font-family: "Science Gothic Horn";
+  src: url("/fonts/science-gothic-horn.woff2") format("woff2");
+  font-weight: 600 700; font-display: swap;
+  unicode-range: U+01A0-01A1, U+01AF-01B0, U+1EDA-1EE3, U+1EE8-1EF1;
+}
+
 /* Colour tokens = Figma variables, collection "Color" (file fpEPVYD1AwuSLVel6dZ2wq): color/bg/canvas → --color-bg-canvas.
    Use these everywhere instead of raw colours; change a value here (and in Figma) to restyle the site.
    Brand artwork keeps its own colours (logo SVGs, client logos, Zalo / phone / Facebook icons). */
@@ -33,7 +44,7 @@
   --color-bg-sky: var(--scene-sky); /* page colour on section 6 (data-bg="sky", site.js) */
 
   /* ---------- type: Figma variables, collection "Text" (font-family/*, font-size/*) ---------- */
-  --font-heading: "Science Gothic", system-ui, sans-serif;
+  --font-heading: "Science Gothic Horn", "Science Gothic", system-ui, sans-serif;
   --font-body: "Space Grotesk", system-ui, sans-serif;
   --font-caption: "Space Mono", ui-monospace, monospace;
   /* font-size/* at 1920 (Desktop mode), unitless so the fixed chrome can scale them by --k (hero-ui.css) */

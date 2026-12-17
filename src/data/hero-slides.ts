@@ -10,6 +10,7 @@
  * Lào; the links (href) wait for the project pages.
  */
 import type { Lang } from '../i18n';
+import { yearsInBusiness } from './company';
 
 type L = Record<Lang, string>;
 export interface HeroSlide {
@@ -49,7 +50,7 @@ export const heroSlides: HeroSlide[] = [
     href: NO_LINK,
   },
   {
-    title: { vi: '20+ năm, 60+ công trình tại Việt Nam & Lào', en: '20+ years, 60+ projects in Vietnam & Laos' },
+    title: { vi: `${yearsInBusiness}+ năm, 60+ công trình tại Việt Nam & Lào`, en: `${yearsInBusiness}+ years, 60+ projects in Vietnam & Laos` },
     service: { vi: 'Cung cấp & lắp dựng kết cấu thép', en: 'Steel structure supply & erection' },
     img: img(5, { vi: 'Nhà máy cà phê Thái Hòa tại Lào', en: 'Thai Hoa coffee plant in Laos' }),
     href: NO_LINK,

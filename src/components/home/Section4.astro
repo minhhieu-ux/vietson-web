@@ -106,7 +106,7 @@ const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
        pixel low, which showed the white above it as a line along the screen's top (user) */
     position: absolute; inset: -3px 0 0; overflow: hidden; background: var(--color-bg-black);
     --m: calc(8px * (1 - var(--open, 0))); /* framed 8 in, corners 8, till it opens (section4.js) */
-    clip-path: inset(calc(11px * (1 - var(--open, 0))) var(--m) var(--m) round var(--m)); /* top: the 3 overhang + 8; 0 open (the overhang covers the stage's top edge) */
+    clip-path: inset(calc(11px * (1 - var(--open, 0))) calc(var(--m) + var(--side, 0%)) var(--m) round var(--m)); /* top: the 3 overhang + 8; 0 open (the overhang covers the stage's top edge); sides: also cut in --side as it comes up (section4.js) */
   }
   /* the sheet closed (the window well inside the screen): the video's bottom rows cut, so no row of it shows along the
      stage's sub-pixel bottom edge as it scrolls up */
@@ -124,7 +124,7 @@ const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
   /* each step: a white band slides in over it from the left, then out to the right, leaving the word (section4.js,
      as the card comes up the screen; the arrow draws after the second). The band covers the caps and their marks */
   .s4-step { position: relative; display: block; text-box: trim-both cap alphabetic; }
-  .s4-step-bg { position: absolute; inset: -.32em -.06em -.3em; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+  .s4-step-bg { position: absolute; inset: -.32em -.06em -.3em; background: var(--color-bg-primary); /* the band over the last step (user) */ transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
   .s4-steps-arw path { stroke-dasharray: 1; }
   .s4-steps-l { display: flex; gap: calc(112 / 1920 * 100vw); }
   .s4-steps-arw { width: calc(144 / 1920 * 100vw); height: auto; overflow: visible; }
@@ -155,7 +155,7 @@ const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
   .s4-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
   .s4-count { margin: 0; display: flex; flex-direction: column; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); } /* caption/lg/regular, 2 lines */
   /* two paragraphs (body/md), sharing columns 5–12, 48 apart, on the bottom line */
-  .s4-row-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; align-items: flex-end; gap: calc(48 * var(--u)); }
+  .s4-row-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; align-items: flex-start; /* paragraphs of different lengths line up at the top (user) */ gap: calc(48 * var(--u)); }
   .s4-desc { margin: 0; flex: 1 0 0; min-width: 0; font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
   /* section tagline, same style as section 2's "[ Về Việt Sơn ]": caption/lg/bold, heading colour at 60% */
   .s4-mono { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }

@@ -11,7 +11,7 @@
 //   then the page scrolls on: the window moves up, the section 5 heading block comes up under it.
 // All scrubbed, both ways. The video plays only while its screen is on screen.
 // The logo turns primary while it sits on the white sheet ('vs:light', site.js).
-import { gsap, ScrollTrigger, prefersReducedMotion, refreshSoon, getSmoother, holdScroll } from './gsap-setup.js';
+import { gsap, ScrollTrigger, prefersReducedMotion, refreshSoon, getSmoother, holdScroll, openOnScroll } from './gsap-setup.js';
 import { revealText, fillText } from './section2.js';
 
 // video motion (transform only): it fills the card a little taller than it (CSS: 116%, room to drift). As the stage
@@ -163,6 +163,9 @@ export function initSection4() {
   // (user) the card comes up framed, 8 in from every side with corners 8, and once the stage fills the screen (and the
   // steps are in: the scroll is held till then, below) it opens out to the full screen with the scroll over the first
   // OPEN_VH of the pin, closing again scrolling back (scrubbed both ways)
+  // (user: as the project mix panel) before that, it opens out sideways as it comes up: cut in 10% each side when its
+  // top is at the screen's bottom, out to its 8 frame a third of a screen later; scrolling down only (openOnScroll)
+  openOnScroll({ trigger: stage, end: 'top 65%', paint: (p) => card.style.setProperty('--side', `${(10 * (1 - p)).toFixed(3)}%`) });
   let open = -1;
   const setOpen = (p) => { if (p !== open) { open = p; card.style.setProperty('--open', (p * p * (3 - 2 * p)).toFixed(4)); } };
   setOpen(0);
@@ -170,13 +173,18 @@ export function initSection4() {
     trigger: stage, start: 'top top', end: () => `+=${OPEN_VH * innerHeight}`, invalidateOnRefresh: true,
     onUpdate: (self) => setOpen(self.progress), onRefresh: (self) => setOpen(self.progress),
   });
-  // the steps (user): a band slides over each word and off again, uncovering it, one after another; the arrow draws
-  // after the second. Plays as the card comes well up the screen, put back once it is below the screen again
+  // the steps (user): the first two fade in, the band uncovers the last; the arrow draws after the second. Plays as the card comes well up the screen, put back once it is below the screen again
   const words = [...steps.querySelectorAll('.s4-step')].map((w) => ({ t: w.querySelector('.s4-step-t'), bg: w.querySelector('.s4-step-bg') }));
   const arrow = steps.querySelector('.s4-steps-arw path');
   const stepTl = gsap.timeline({ paused: true });
+  // (user) the first two words fade in, one after the other; only the last ("Lắp dựng") is uncovered by the band
+  // (primary blue, CSS) sliding over it and off again, after the arrow
   words.forEach(({ t, bg }, i) => {
-    const at = i * 0.28 + (i === 2 ? 0.35 : 0); // the third after the arrow
+    if (i < 2) {
+      stepTl.fromTo(t, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, i * 0.28);
+      return;
+    }
+    const at = i * 0.28 + 0.35;
     stepTl.set(t, { opacity: 0 }, 0)
       .fromTo(bg, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: 0.45, ease: 'power3.inOut' }, at)
       .set(t, { opacity: 1 }, at + 0.45)

@@ -13,7 +13,7 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
-<div class="vm" id="vm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('video.play')} data-play={t('video.cursorPlay')} data-pause={t('video.cursorPause')} hidden>
+<div class="vm" id="vm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('video.play')} data-play={t('video.cursorPlay')} data-pause={t('video.cursorPause')} data-close={t('menu.close')} hidden>
   <div class="vm-scrim" data-vm-close></div>
   <div class="vm-box">
     <video class="vm-video" controls playsinline preload="none"></video>

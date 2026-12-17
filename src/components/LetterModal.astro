@@ -12,7 +12,7 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
-<div class="lm" id="lm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('s6.letter')} hidden>
+<div class="lm" id="lm" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('s6.letter')} data-cursor={t('menu.close')} hidden>
   <div class="lm-scrim" data-lm-close></div>
   <!-- the letter, folded in three (as a letter out of its envelope, 2025.driftime.com): the three thirds of the scan,
        each a panel with the paper's back behind it; the top and bottom thirds fold over the middle one. It unfolds by
@@ -57,13 +57,14 @@ const t = useTranslations(lang);
   /* the creases stay (user, as 2025.driftime.com): the letter never lies quite flat (letter-modal.js leaves the thirds
      a few degrees off) and each fold line keeps a faint shadow: only a hint, the text must read (user) */
   .lm-panel::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .lm-panel--top::before { background: linear-gradient(to bottom, transparent 85%, rgb(2 23 42 / .035)); }
+  /* the two creases alike (user): the same soft shade either side of each fold line, both thirds bent the same way */
+  .lm-panel--top::before { background: linear-gradient(to bottom, transparent 92%, rgb(2 23 42 / .035)); }
   .lm-panel--mid::before {
     background:
-      linear-gradient(to bottom, rgb(2 23 42 / .04), transparent 4%),
-      linear-gradient(to top, rgb(2 23 42 / .035), transparent 5%);
+      linear-gradient(to bottom, rgb(2 23 42 / .035), transparent 8%),
+      linear-gradient(to top, rgb(2 23 42 / .035), transparent 8%);
   }
-  .lm-panel--bot::before { background: linear-gradient(to bottom, rgb(2 23 42 / .03), transparent 6%); }
+  .lm-panel--bot::before { background: linear-gradient(to top, transparent 92%, rgb(2 23 42 / .035)); }
   /* the scan itself is there for screen readers; the panels show it */
   .lm-img { visibility: hidden; }
   .lm:focus { outline: none; }

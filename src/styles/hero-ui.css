@@ -156,6 +156,10 @@ main { margin-right: var(--rail); }
   z-index: 21; background: color-mix(in srgb, var(--color-bg-heading) 30%, transparent);
   -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
 }
+/* "Đóng" over the popups' backdrops (user): the letter popup (letter-modal.js, above it: 20) and the menu's
+   overlay (site.js, above it: 5) */
+.fp-cursor--lm { z-index: 21; background: color-mix(in srgb, var(--color-bg-heading) 30%, transparent); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+.fp-cursor--menu { z-index: 6; }
 /* over the project detail's backdrop (project-detail.js): "Đóng", above the backdrop (9) */
 .fp-cursor--pd { z-index: 11; }
 /* over section 5's photos (section5.js): darker frost, #063255 at 30%, blur 28 */

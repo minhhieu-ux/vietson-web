@@ -3,6 +3,7 @@
 import { gsap, ScrollTrigger, getSmoother, holdScroll, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
 import { SCENE } from './scene/config.js';
 import { initFooter } from './footer.js';
+import { viewCursor, hideViewCursor } from './view-cursor.js';
 // the scrolled logo's height: 48 up to 1920 wide, growing with the width above (as --u, hero-ui.css)
 const LOGO_H = () => 48 * Math.max(1, innerWidth / 1920);
 
@@ -242,6 +243,7 @@ if (rail && btn && pn) {
   // closing: the same staircase back to the right, bottom row first, quicker; then the overlay fades
   function close() {
     tl?.kill();
+    hideViewCursor(); // the overlay fades away under the pointer: no pointerleave
     const still = prefersReducedMotion();
     const done = () => {
       gsap.set(pn, { visibility: 'hidden', clearProps: 'clipPath' }); gsap.set(rowItems().flat(), { clearProps: 'transform' }); morphReset(); gsap.set(pnArwSvg, { clearProps: 'transform' }); pn.classList.remove('is-fresh', 'is-opening'); heroBack();
@@ -362,6 +364,8 @@ if (rail && btn && pn) {
   closeBtn?.addEventListener('click', () => setOpen(false));
   pn.querySelector('.pn-closetxt')?.addEventListener('click', () => setOpen(false));
   overlay?.addEventListener('click', () => setOpen(false));
+  // over the backdrop: the frosted "Đóng" label (user: on every overlay)
+  if (overlay) viewCursor(overlay, 'fp-cursor--menu', () => overlay.dataset.cursor);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
 }
 

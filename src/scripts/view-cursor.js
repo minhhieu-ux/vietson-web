@@ -21,8 +21,23 @@ export function muteViewCursor(on) {
 
 // variant: a modifier class on the label while it is over this target (e.g. 'fp-cursor--s5'); label: a function giving
 // its text there (default: the "Xem chi tiết" in the markup)
+// the label lives in FeaturedProjects.astro on the home page; other pages get one made here (for the popups' "Đóng")
+const getTag = () => {
+  if (tag) return tag;
+  tag = document.getElementById('fp-cursor');
+  if (!tag) {
+    tag = Object.assign(document.createElement('div'), { className: 'fp-cursor', id: 'fp-cursor' });
+    tag.setAttribute('aria-hidden', 'true');
+    document.body.append(tag);
+  }
+  return tag;
+};
+
+/** Hides the label at once (a popup closing under a still pointer: its box gets no pointerleave). */
+export function hideViewCursor() { if (tag) gsap.to(tag, { autoAlpha: 0, scale: 0.7, duration: 0.2, ease: 'power2.in', overwrite: 'auto' }); }
+
 export function viewCursor(target, variant, label) {
-  tag ??= document.getElementById('fp-cursor');
+  getTag();
   if (!target || !tag || prefersReducedMotion() || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   base ||= tag.textContent;
   xTo ??= gsap.quickTo(tag, 'x', { duration: 0.45, ease: 'power3.out' });
