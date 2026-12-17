@@ -1,5 +1,14 @@
 # vietson-web
 
+## 0.2.3
+
+### Patch Changes
+
+- 607e0bd: Project-mix panel: live grid background with running lights under a shade, dashed ring turning left and data arcs turning right (dashed ring drawn first), moving water in the centre disc. Section 4: gaps matched to Figma; the steps on the video are uncovered by a sliding band and the arrow draws. Project-mix: gaps between the arcs halved, stronger waves and the water fills up as it plays, the live dot pulses, hovering dims the other arcs to a solid shade, the table comes in (title words rise, rules draw, cells rise, figures count up). Section 4: no light line along the top of the pinned video on hi-dpi screens.
+- 607e0bd: Project-mix panel restyled to the new Figma (767:15740): perspective-grid background, thin arcs with tick marks, a frosted centre disc with a wave and the "3 projects under way" line, Science Gothic title.
+- 607e0bd: Section 4: the video comes up framed 8px with rounded corners and opens to full screen with the scroll once the steps are in (scroll held until they are), closing again scrolling back; shorter pin before the next section. Services: the photo zooms on hover instead of the notch; bottom padding as the sides. Project mix: the ground grid moves with a parallax; wider gap after the live dot; the water never lifts off the disc's bottom.
+- 607e0bd: Section 4 rebuilt from Figma 773:17418: lead block (Capabilities & factory) with a hairline, a video that opens out as it comes up with the Design · Fabricate → Erect steps, then the logo-mark sheet. The video and the project-mix panel now open only when scrolling down and stay open when scrolling back up.
+
 ## 0.2.2
 
 ### Patch Changes
