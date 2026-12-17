@@ -10,7 +10,7 @@
 //   (letter-modal.js), the frosted cursor label says so.
 // - The logo rows run (CSS animation) only while screen 1 is on screen. They come in once as they reach the screen:
 //   each strip slides in from the side it runs towards, its logos rise and fade in one after another.
-import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, getSmoother, holdScroll } from './gsap-setup.js';
+import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, getSmoother, holdScroll, openOnScroll } from './gsap-setup.js';
 import { revealText, fillText } from './section2.js';
 import { viewCursor } from './view-cursor.js';
 
@@ -73,6 +73,7 @@ export function initSectionClients() {
   }
   slider(a, reduce);
   mixHover(a);
+  mix(a); // every motion setting: the grid is drawn still when motion is reduced
   if (!reduce) {
     const photo = a.querySelector('[data-s7-photo]');
     photoHover(photo);
@@ -85,7 +86,6 @@ export function initSectionClients() {
     // every testimonial's quote (stacked in one place: they fill in together, whichever is on show)
     // split with masked lines and word boxes (.s7-w) too: the slider moves those words (SPLIT)
     a.querySelectorAll('[data-s7-fill]').forEach((fill) => fillText(fill, { start: 'top 85%', end: 'bottom 55%', split: { ...SPLIT, type: 'lines,words,chars' } }));
-    mix(a);
     document.querySelectorAll('[data-s7-fade]').forEach((el) => {
       gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
     });
@@ -115,30 +115,64 @@ export function initSectionClients() {
 }
 
 // sector mix panel (ProjectMix.astro): opens out sideways with the scroll; the ring draws round clockwise each time it comes into view, the total counts up, the
-// title / head / rows fade up one after another. Hover (any motion setting): a row or a ring piece dims the other sectors
+// the table comes in. Hover (any motion setting): a row or a ring piece dims the other sectors
 function mix(root) {
   const pm = root.querySelector('[data-pm]');
   if (!pm) return;
-  const draw = pm.querySelector('[data-pm-draw]'), num = pm.querySelector('[data-pm-count]');
-  const fades = pm.querySelectorAll('[data-pm-fade]');
+  const reduce = prefersReducedMotion();
+  const num = pm.querySelector('[data-pm-count]');
+  const ticks = pm.querySelector('[data-pm-ticks]'), arcs = pm.querySelector('[data-pm-arcs]');
+  const title = pm.querySelector('[data-pm-title]'), heads = pm.querySelectorAll('[data-pm-head]');
+  const rules = pm.querySelectorAll('[data-pm-rule]'), rows = [...pm.querySelectorAll('.pm-row')];
+  const sea = pm.querySelector('[data-pm-sea]');
+  // behind it, the ground grid with its running lights (as the CTA screen below, the hero's look; user), its horizon
+  // where Figma's grid picture had it; only while the panel is on screen
+  ground(pm, reduce, { horizon: 0.4, end: pm }); // 0.4 of the grid's box (124% of the panel) = 0.38 of the panel
+  // the grid drifts slower than the panel as it scrolls by (parallax, user): -8% → 8% of its own height
+  if (!reduce) gsap.fromTo(pm.querySelector('.pm-grid'), { yPercent: -8 }, { yPercent: 8, ease: 'none',
+    scrollTrigger: { trigger: pm, start: 'top bottom', end: 'bottom top', scrub: true } });
   // (user: as primeasialeather.com's pre-footer) the panel opens out sideways as it comes up: cut in 10% each side when
-  // its top is at the screen's bottom, full width a third of a screen later; scrubbed, so scrolling back closes it again
-  gsap.fromTo(pm, { clipPath: 'inset(0% 10% round 8px)' }, {
-    clipPath: 'inset(0% 0% round 8px)', ease: 'none',
-    scrollTrigger: { trigger: pm, start: 'top bottom', end: 'top 65%', scrub: true },
-  });
+  // its top is at the screen's bottom, full width a third of a screen later; it opens only scrolling down (user):
+  // scrolling back up it stays open, closed again once it is below the screen (openOnScroll)
+  openOnScroll({ trigger: pm, end: 'top 65%', paint: (p) => { pm.style.clipPath = `inset(0% ${(10 * (1 - p)).toFixed(3)}% round 8px)`; } });
+  if (reduce) return;
   // the content plays again every time the panel comes back into view (user), from above or below: it is put back to
-  // its start once the panel is wholly off screen, and plays when it is well in view
+  // its start once the panel is wholly off screen, and plays when it is well in view. The dashed ring sweeps round
+  // first, then the data arcs (user); both are uncovered by a conic mask (--sweep, CSS), dropped once full so their
+  // slow turning (CSS) stays on the compositor
   const to = Number(num?.dataset.count) || 0, txt = num?.firstChild, n = { v: 0 };
+  const unmask = (el) => () => el.classList.add('is-drawn');
   const tl = gsap.timeline({ paused: true })
-    .fromTo(draw, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 1.8, ease: 'power3.inOut' }, 0)
-    .fromTo(fades, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 }, 0.2);
+    .fromTo(ticks, { '--sweep': '0deg' }, { '--sweep': '360deg', duration: 1.3, ease: 'power2.inOut', onComplete: unmask(ticks) }, 0)
+    .fromTo(arcs, { '--sweep': '0deg' }, { '--sweep': '360deg', duration: 1.6, ease: 'power3.inOut', onComplete: unmask(arcs) }, 0.9);
+  // the table comes in with the ring (user: not standing still): the title's words rise out of their masks, the head
+  // fades up, the rules draw left to right one after another, each row's cells rise and its figures count up
+  if (title) {
+    const split = SplitText.create(title, { type: 'words', wordsClass: 'pm-w', mask: 'words' });
+    tl.fromTo(split.words, { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.05 }, 0.2);
+  }
+  tl.fromTo(heads, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06 }, 0.5)
+    .fromTo(rules, { '--rule': '0%' }, { '--rule': '100%', duration: 1, ease: 'power3.inOut', stagger: 0.12 }, 0.55);
+  rows.forEach((row, i) => {
+    const at = 0.75 + i * 0.12;
+    tl.fromTo(row.querySelectorAll('[data-pm-cell]'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.05 }, at);
+    row.querySelectorAll('[data-pm-to]').forEach((c) => {
+      const end = Number(c.dataset.pmTo), suf = c.dataset.pmSuf || '', o = { v: 0 };
+      tl.fromTo(o, { v: 0 }, { v: end, duration: 1.2, ease: 'power3.out', onUpdate: () => { c.textContent = Math.round(o.v) + suf; } }, at);
+    });
+  });
+  // the water fills the disc up from below (user)
+  if (sea) tl.fromTo(sea, { yPercent: 100 }, { yPercent: 0, duration: 2, ease: 'power2.out' }, 0.3);
   if (txt) tl.fromTo(n, { v: 0 }, { v: to, duration: to > 100 ? 1.8 : 1.4, ease: 'power3.out',
-    onUpdate: () => { const v = String(Math.round(n.v)); if (txt.nodeValue !== v) txt.nodeValue = v; } }, 0);
-  const reset = () => { tl.pause(0); if (txt) txt.nodeValue = '0'; };
+    onUpdate: () => { const v = String(Math.round(n.v)); if (txt.nodeValue !== v) txt.nodeValue = v; } }, 0.6);
+  const reset = () => {
+    tl.pause(0); ticks.classList.remove('is-drawn'); arcs.classList.remove('is-drawn');
+    gsap.set([ticks, arcs], { '--sweep': '0deg' }); if (sea) gsap.set(sea, { yPercent: 100 }); if (txt) txt.nodeValue = '0';
+  };
   reset(); // hidden until it plays
   ScrollTrigger.create({ trigger: pm, start: 'top 70%', end: 'bottom 30%', onEnter: () => tl.restart(), onEnterBack: () => tl.restart() });
-  ScrollTrigger.create({ trigger: pm, start: 'top bottom', end: 'bottom top', onLeave: reset, onLeaveBack: reset });
+  // off screen: put back, and the turning (CSS) paused
+  ScrollTrigger.create({ trigger: pm, start: 'top bottom', end: 'bottom top', onLeave: reset, onLeaveBack: reset, onToggle: (st) => pm.classList.toggle('is-live', st.isActive) });
 }
 function mixHover(root) {
   const pm = root.querySelector('[data-pm]');
@@ -304,7 +338,8 @@ const G = { horizon: 0.36, camH: 2.6, focal: 0.9, far: 46, halfW: 40, line: '42 
   // the pointer tilts the view, as the hero's camera follows the mouse: sideways shift (cells), horizon up / down
   // (share of the height), roll (degrees) at the screen's edges; ease = how fast it follows (per frame at 60 fps)
   tilt: { x: 1.2, y: 0.02, roll: 0.5, ease: 0.035 } }; // was 3 / 0.05 / 1.5 / 0.06 (user: shook too much)
-function ground(b, reduce) {
+// opts (the project-mix panel uses it too): horizon (share of the height), end (the element whose bottom stops it)
+function ground(b, reduce, { horizon = G.horizon, end = document.querySelector('[data-ft]') || b } = {}) {
   const cv = b.querySelector('[data-s7-streaks]');
   if (!cv) return;
   const ctx = cv.getContext('2d');
@@ -321,7 +356,7 @@ function ground(b, reduce) {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    h0 = H * G.horizon; hor = h0 + cy * G.tilt.y * H; f = H * G.focal;
+    h0 = H * horizon; hor = h0 + cy * G.tilt.y * H; f = H * G.focal;
     near = (G.camH * f) / (H - h0); // the depth at the bottom of the screen
     gradient();
   };
@@ -415,6 +450,6 @@ function ground(b, reduce) {
     raf = on ? requestAnimationFrame(frame) : 0;
   };
   const toggle = (v) => { on = v; if (on && !raf) { size(); next = 0; raf = requestAnimationFrame(frame); } };
-  ScrollTrigger.create({ trigger: b, start: 'top bottom', endTrigger: document.querySelector('[data-ft]') || b, end: 'bottom top', onToggle: (s) => toggle(s.isActive), onRefresh: () => { size(); drawGrid(); } });
+  ScrollTrigger.create({ trigger: b, start: 'top bottom', endTrigger: end, end: 'bottom top', onToggle: (s) => toggle(s.isActive), onRefresh: () => { size(); drawGrid(); } });
   return (v) => { zOff = v; if (!on) drawGrid(); };
 }

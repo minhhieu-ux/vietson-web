@@ -12,7 +12,7 @@
  * next one comes up, its photo shrinking as it goes. The markup / CSS is the "all open" layout (Figma "Section 3 -
  * full"), which is what reduced motion and narrow screens show; section3.js draws the folding with transforms only.
  * Each photo drifts inside its box as the card moves (parallax, section3.js).
- * Hover: the photo (or the button) cuts a notch out of the photo; the card links to the service (hand cursor).
+ * Hover: the photo (or the button) zooms the photo in; the card links to the service (hand cursor).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -106,7 +106,7 @@ const cards = menuServices.map((s, i) => {
   .s3 { --sk: min(calc(100vw / 1920), calc(100vh / 1080)); }
   /* grid margins: 20 left, 20 to the rail (1820 at 1920) */
   /* top: more room than Figma's 48 so the heading has room (and time on screen) below section 2's stepped edge */
-  .s3-inner { padding: calc(350 * var(--k)) var(--pad-r) var(--pad) var(--pad); } /* top: 350 below the stepped edge (room to see the heading); bottom: into section 4 */
+  .s3-inner { padding: calc(350 * var(--k)) var(--pad-r) var(--pad) var(--pad); } /* top: 350 below the stepped edge (room to see the heading); bottom: as the left side (user) */
   .s3-track { display: flex; flex-direction: column; gap: calc(48 * var(--sk)); } /* --sk: 48 at 1920 × 1080 */
 
   /* head (426:36082): tag + ↙ on the left, heading over the text column; 48 below, then a hairline */
@@ -161,21 +161,9 @@ const cards = menuServices.map((s, i) => {
   .s3-img { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 3 / 2; }
   .s3-pic { position: absolute; left: 0; top: 50%; width: 100%; height: 164.26%; transform: translateY(-50%); }
   .s3-pic > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-  /* hover on the photo or the button: a notch cut out of the photo (clip-path, see-through to the canvas: no edge of
-     the photo can show around it, as a canvas-coloured cover let it on sub-pixel positions). Open card: at the bottom
-     right, 4.69% × 46.25% of the photo (--nb 0 → 1). Folded (section3.js sets .is-folded): at the top-left instead,
-     7.43% of the photo wide (24 / 32 / 41 at 1920, so it fits each photo) and half the visible bar tall (--nh, in the
-     scaled photo's own px, section3.js), so it never reaches the divider (--nt 0 → 1). The hover is read on the frame,
-     not the clipped photo, so the cut never takes the pointer away from it */
-  @property --nb { syntax: '<number>'; inherits: false; initial-value: 0; }
-  @property --nt { syntax: '<number>'; inherits: false; initial-value: 0; }
-  .s3-img {
-    transition: --nb .5s var(--ease-out), --nt .5s var(--ease-out);
-    clip-path: polygon(calc(7.43% * var(--nt)) 0, 100% 0, 100% calc(100% - 46.25% * var(--nb)), calc(100% - 4.69% * var(--nb)) calc(100% - 46.25% * var(--nb)),
-      calc(100% - 4.69% * var(--nb)) 100%, 0 100%, 0 calc(var(--nh, 0px) * var(--nt)), calc(7.43% * var(--nt)) calc(var(--nh, 0px) * var(--nt)));
-  }
-  .s3-card:not(.is-folded) :is(.s3-frame:hover, .s3-frame:has(:focus-visible)) .s3-img, .s3-card:not(.is-folded):has(.s3-btn:hover) .s3-img { --nb: 1; }
-  .s3-card.is-folded .s3-frame:hover .s3-img, .s3-card.is-folded:has(.s3-btn:hover) .s3-img { --nt: 1; }
+  /* hover on the photo or the button (user: no notch any more): the picture zooms in a little, inside the photo's box */
+  .s3-pic > * { transition: scale .8s var(--ease-out); }
+  :is(.s3-frame:hover, .s3-frame:has(:focus-visible)) .s3-pic > *, .s3-card:has(.s3-btn:hover) .s3-pic > * { scale: 1.08; }
 
   /* text column (columns 8–12, 749 at 1920), as tall as the photo: name + description on top, number + button at the bottom */
   .s3-body { flex: none; width: var(--span5); align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }

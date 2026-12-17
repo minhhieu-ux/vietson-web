@@ -1,32 +1,30 @@
-// Section 4 (Section4.astro): a full-screen video is the background. The section sits under the end of section 3 and
-// is pinned while
-//   0 → VIDEO_VH           section 3 scrolls off during the first screen, then the video holds the screen a moment;
-//   → + SAY_VH             the video darkens (veil 30% → 74%), the statement rises in word by word
-//                          (one, the two sentences merged), holds and leaves; the veil clears again (Figma 492:61583
-//                          frames 2–7), all with the scroll, both ways;
-//   → + SHEET_VH           a white sheet closes in, leaving a window in the shape of the logo mark (4 panes): the
-//                          mark zooms out from inside its top-right pane (pattern of preymaker.com/capabilities) to
-//                          the middle of the screen, equal margins above and below (Figma 445:42321 frames 1 → 5,
-//                          447:42629 frame 1);
-//   then the page scrolls on without a hold: the window moves up, the section 5 heading block comes up under it
-//   (its title reveals like the headings of sections 2 and 3 as it comes on screen) and section 5's photos follow.
-// The video plays only while the section is on screen.
+// Section 4 (Section4.astro, Figma 773:17418): on white after section 3, a lead block, then the video with the steps
+// across it. It comes up the screen framed (8 in from every side, corners 8) and opens out to the full screen once it
+// fills the screen and the page scrolls on, closing again scrolling back (user). Its screen (.s4-stage) pins and with
+// the scroll
+//   0 → HOLD_VH             the video opens to the full screen with the steps;
+//   → + FADE_VH             the steps fade (frame 3);
+//   → + REST_VH             the video holds;
+//   → + SHEET_VH            a white sheet closes in, leaving a window in the shape of the logo mark (4 panes): the
+//                           mark zooms out from inside its top-right pane (preymaker.com/capabilities) to 572 wide in
+//                           the middle of the screen (frames 4 → 6);
+//   then the page scrolls on: the window moves up, the section 5 heading block comes up under it.
+// All scrubbed, both ways. The video plays only while its screen is on screen.
 // The logo turns primary while it sits on the white sheet ('vs:light', site.js).
-import { gsap, ScrollTrigger, SplitText, prefersReducedMotion, refreshSoon } from './gsap-setup.js';
+import { gsap, ScrollTrigger, prefersReducedMotion, refreshSoon, getSmoother, holdScroll } from './gsap-setup.js';
 import { revealText, fillText } from './section2.js';
 
-// video motion (transform only): it fills the stage (the screen less the rail) at its own size, a little taller than
-// the stage (CSS: 116%, room to drift). While section 3 scrolls off it (the first screen) it only drifts up (parallax,
-// DRIFT of the stage height to 0), no zoom. As the window (the sheet) closes in it may scale down a little (up to
-// ZOOM, about the middle of the stage, never so far that its edge shows inside a pane): off now (ZOOM 0, user's call:
-// the video keeps its size through the window)
-const DRIFT = 0.08;      // × stage height (≤ the 8% spare above / below)
-const ZOOM = 0;          // the most it scales down, at the end of the sheet (was 0.08)
-const LEAVE = 0.8;       // after the pin, as the window scrolls up, the video holds back this much of the scroll (it
-                         // moves up at 1 − LEAVE of the page's pace: nearly still, a light parallax); the stage clips it
-const VIDEO_VH = 1.5;   // screens of scroll on the video before the sheet (the first one under section 3 leaving)
-const SHEET_VH = 1;     // screens of scroll for the sheet to close in (the zoom out)
-const SAY_VH = 3;       // screens of scroll for the veil and the two statements (sayTimeline)
+// video motion (transform only): it fills the card a little taller than it (CSS: 116%, room to drift). As the stage
+// comes up the screen it drifts up into place (parallax, DRIFT of the screen height to 0); after the pin, as the
+// window scrolls up, it is held back (LEAVE of the scroll: nearly still), the stage clips it
+const DRIFT = 0.08;      // × screen height (≤ the 8% spare above / below)
+const LEAVE = 0.8;
+const OPEN_VH = 0.25;    // screens of scroll, from the pin, over which the framed card opens to the full screen
+// (user: once open, straight on to what follows, no long scroll) the steps fade and the sheet closes in right after
+const HOLD_VH = OPEN_VH; // screens of scroll on the video with the steps (it opens meanwhile)
+const FADE_VH = 0.2;     // screens of scroll for the steps to fade
+const REST_VH = 0;       // screens on the video before the sheet
+const SHEET_VH = 0.6;    // screens of scroll for the sheet to close in (the zoom out)
 // the window = the 4 parallelograms of the logo mark (Figma 445:42197), 572 wide at 1920, in its own px: its outline
 // less a horizontal bar and a slanted bar through its middle, both GAP wide (the slanted one measured square to
 // it, so both look equally thick; in Figma the horizontal one is 27.5)
@@ -45,13 +43,11 @@ const panes = (g) => {
 export function initSection4() {
   const s4 = document.querySelector('[data-s4]');
   if (!s4) return;
-  const s5 = document.querySelector('[data-s5]');
   const reduce = prefersReducedMotion();
   const sheet = s4.querySelector('.s4-sheet');
   const stage = s4.querySelector('.s4-stage');
-  const title = s4.querySelector('.s4-title');
-  const intro = s4.querySelector('.s4-intro');
-  const ins = [...s4.querySelectorAll('.s4-in')];
+  const card = s4.querySelector('[data-s4-card]');
+  const steps = s4.querySelector('[data-s4-steps]');
   const logoPoint = { x: 130, y: 48 }; // middle of the shrunk logo (24 inset + 48 tall, ~210 wide)
 
   // ---------- the sheet: full screen with the logo-mark window ----------
@@ -95,24 +91,11 @@ export function initSection4() {
     s0 = hi * 1.05;
     lastD = '';
   };
-  // the video's scale for sheet progress m: down to 1 − ZOOM (eased), but never smaller than what keeps the parts of
-  // the panes on screen inside the scaled video (its box: the stage's width, 116% of its height, about the middle)
-  let vScale = 1;
-  const videoScale = (m) => {
-    if (!win) return 1;
-    let need = 0;
-    win.forEach((q) => q.forEach(([x, y]) => {
-      const cx = Math.min(W, Math.max(0, x)), cy = Math.min(H, Math.max(0, y));
-      need = Math.max(need, Math.abs(cx - W / 2) / (W / 2), Math.abs(cy - H / 2) / (0.58 * H));
-    }));
-    const t = 1 - Math.pow(1 - m, 2); // ease out
-    return Math.min(1, Math.max(1 - ZOOM * t, need));
-  };
   const drawSheet = (m) => { // m: shrink 0 → 1
     stage.classList.toggle('is-front', m <= 0); // over the intro's tucked px only while there is no sheet (CSS)
-    if (m <= 0) { win = null; vScale = 1; if (lastD !== 'none') { sheet.style.visibility = 'hidden'; lastD = 'none'; } return; }
+    stage.classList.toggle('is-shut', m > 0.999); // the sheet closed: the video's bottom rows cut (CSS)
+    if (m <= 0) { win = null; if (lastD !== 'none') { sheet.style.visibility = 'hidden'; lastD = 'none'; } return; }
     win = place(Math.pow(s0, 1 - m)); // geometric in the scroll: one even zoom pace
-    vScale = videoScale(m);
     const r = (v) => Math.round(v * 10) / 10;
     const d = `M0 0H${W}V${H}H0Z` + win.map((q) => `M${q.map(([x, y]) => `${r(x)} ${r(y)}`).join('L')}Z`).join('');
     if (d === lastD) return;
@@ -131,76 +114,99 @@ export function initSection4() {
 
   // ---------- the video: plays only while the section is on screen ----------
   let pin = null;
-  const TOTAL = VIDEO_VH + SAY_VH + SHEET_VH;
+  const TOTAL = HOLD_VH + FADE_VH + REST_VH + SHEET_VH;
   const video = s4.querySelector('[data-s4-video]');
   const playVideo = (on) => {
     if (!video?.querySelector('source')) return; // poster only (no clip yet)
     if (on && !reduce) video.play().catch(() => {}); else video.pause();
   };
-  // pinned: from the stage coming up under section 3 until it has scrolled off after the pin
+  // from the stage coming up the screen until it has scrolled off (after the pin when there is one)
   const watchVideo = () => ScrollTrigger.create(pin
-    ? { start: () => pin.start - innerHeight, end: () => pin.end + s4.offsetHeight, refreshPriority: -1, onToggle: (self) => playVideo(self.isActive) }
-    : { trigger: s4, start: 'top bottom', end: 'bottom top', onToggle: (self) => playVideo(self.isActive) });
+    ? { start: () => pin.start - innerHeight, end: () => pin.end + innerHeight, refreshPriority: -1, onToggle: (self) => playVideo(self.isActive) }
+    : { trigger: stage, start: 'top bottom', end: 'bottom top', onToggle: (self) => playVideo(self.isActive) });
 
   measure();
   addEventListener('resize', measure);
 
-  if (reduce) { // no pin: the video's poster behind the finished sheet, the heading in place
-    drawSheet(1); watchVideo();
-    addEventListener('resize', () => drawSheet(1)); // after measure() (registered above): the window re-centred in the new size
-    ScrollTrigger.create({ trigger: s4, start: 'top top+=48', end: 'bottom top+=48', onToggle: (self) => setLight(self.isActive) });
+  // lead block (frame 1): the heading reveals line by line like the headings above, the label and button fade up,
+  // once; the two paragraphs fill in with the scroll like section 2's copy (after the web fonts: the lines break right)
+  const leadRow = s4.querySelector('[data-s4-lead-row]');
+  const introRow = s4.querySelector('[data-s4-intro-row]');
+  const fonts = document.fonts?.ready || Promise.resolve();
+
+  if (reduce) { // no pin: the video full width, the heading in place
+    card.style.setProperty('--open', '1'); watchVideo();
     return;
   }
 
-  let e = 0, leave = 0; // e: section 3 scrolling off (0 → 1); leave: px scrolled since the pin ended
-  // the veil and the statements, in screens of scroll (SAY_VH in all), scrubbed by the pin (render): veil to 30%
-  // (frame 3), to 74% as the statement comes in (frame 4; the two sentences of frames 4–5 merged into one, user), hold,
-  // the statement out and the veil back to 30% (frame 6), then clear (frame 7).
-  // Coming in (pattern of bfv-bp.webflow.io, its hero statement; user's reference): the words sit in masks and rise
-  // into them (fading in), the next a beat later; meanwhile the letters light up from 20% to full ink, left to right,
-  // a little behind the words. Going out the words rise on out of their masks and fade, a quicker beat apart.
-  // Masks: SplitText `mask: 'words'` (.s4-w-mask, Section4.astro gives them .25em of room above and below for the
-  // Vietnamese marks without changing the line height)
-  const veil = s4.querySelector('.s4-veil');
-  const says = [...s4.querySelectorAll('.s4-say')].map((p) => {
-    const split = SplitText.create(p, { type: 'words,chars', mask: 'words', wordsClass: 's4-w', charsClass: 's4-c', tag: 'span' });
-    return { p, words: split.words, chars: split.chars };
-  });
-  const IN = 0.3, IN_SPAN = 0.32, OUT = 0.22, OUT_SPAN = 0.12; // screens: one word's rise, the spread over the words
-  const INK = 0.2, INK_SPAN = 0.75, INK_AT = 0.08; // the letters: from 20% ink, over this many screens, starting a little after the words
-  const RISE = 120; // % of a word's height: fully below its mask (and its .25em of room)
-  const sayIn = (tl, { words, chars }, at, k = 1) => tl // k: spreads stretched for a longer text
-    .fromTo(words, { autoAlpha: 0, yPercent: RISE },
-      { autoAlpha: 1, yPercent: 0, duration: IN, ease: 'power3.out', stagger: (IN_SPAN * k) / words.length, immediateRender: false }, at)
-    .fromTo(chars, { opacity: INK }, { opacity: 1, duration: 0.2, ease: 'power1.inOut', stagger: (INK_SPAN * k - 0.2) / chars.length, immediateRender: false }, at + INK_AT);
-  const sayOut = (tl, { words }, at, k = 1) => tl.to(words, { autoAlpha: 0, yPercent: -RISE, duration: OUT, ease: 'power2.in', stagger: (OUT_SPAN * k) / words.length }, at);
-  const V30 = 0.3 / 0.74; // the veil's opacity for 30% (it is drawn at 74%)
-  const say = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-    .fromTo(veil, { opacity: 0 }, { opacity: V30, duration: 0.4 }, 0)
-    .to(veil, { opacity: 1, duration: 0.4 }, 0.4);
-  says.forEach(({ words, chars }) => { gsap.set(words, { autoAlpha: 0, yPercent: RISE }); gsap.set(chars, { opacity: INK }); });
-  // one statement (the two sentences merged, user): its words rise in over ≈ 0.45 → 1.4, the letters light up
-  // through ≈ 0.53 → 2.0, it holds, then leaves by ≈ 2.84
-  sayIn(say, says[0], 0.45, 2);
-  sayOut(say, says[0], 2.5, 1.5);
-  say.to(veil, { opacity: V30, duration: 0.25 }, 2.55)
-    .to(veil, { opacity: 0, duration: 0.2 }, 2.8)
-    .set({}, {}, SAY_VH);
-  gsap.set(s4.querySelector('.s4-says'), { visibility: 'visible' }); // hidden by CSS until the lines sit out of their masks
+  revealText(s4.querySelector('[data-s4-lead-title]'), { start: 'top 85%' });
+  gsap.fromTo(s4.querySelectorAll('.s4-lin'), { opacity: 0, y: 16 }, { opacity: 1, y: 0,
+    duration: 0.7, ease: 'power3.out', stagger: 0.1,
+    scrollTrigger: { trigger: s4.querySelector('.s4-lead'), start: 'top 80%', once: true } });
+
+  let e = 0, leave = 0, fade = -1; // e: the stage coming up the screen (0 → 1); leave: px scrolled since the pin ended
   const paintVideo = () => {
-    // while section 3 scrolls off (first screen) it drifts up into place (parallax, no zoom); with the sheet it scales
-    // down a little (vScale, drawSheet); once the pin is over it is held back against the stage scrolling up
-    if (video) video.style.transform = `translate3d(0,${(DRIFT * innerHeight * (1 - e) + leave * LEAVE).toFixed(1)}px,0) scale(${vScale.toFixed(4)})`;
+    if (video) video.style.transform = `translate3d(0,${(DRIFT * innerHeight * (1 - e) + leave * LEAVE).toFixed(1)}px,0)`;
   };
+  const clamp = (v) => Math.min(1, Math.max(0, v));
   const render = (v) => {
-    say.time(Math.min(SAY_VH, Math.max(0, v - VIDEO_VH)));
-    const m = Math.min(1, Math.max(0, (v - VIDEO_VH - SAY_VH) / SHEET_VH));
-    drawSheet(m);
-    e = Math.min(1, Math.max(0, v));
-    paintVideo();
+    const f = clamp((v - HOLD_VH) / FADE_VH); // the steps fade
+    if (f !== fade) { fade = f; steps.style.opacity = String(1 - f); }
+    drawSheet(clamp((v - HOLD_VH - FADE_VH - REST_VH) / SHEET_VH));
   };
+  // the stage coming up the screen: the video drifts into place (both ways) and the card opens out (down only)
+  ScrollTrigger.create({
+    trigger: stage, start: 'top bottom', end: 'top top',
+    onUpdate: (self) => { e = self.progress; paintVideo(); },
+    onRefresh: (self) => { e = self.progress; paintVideo(); },
+  });
+  // (user) the card comes up framed, 8 in from every side with corners 8, and once the stage fills the screen (and the
+  // steps are in: the scroll is held till then, below) it opens out to the full screen with the scroll over the first
+  // OPEN_VH of the pin, closing again scrolling back (scrubbed both ways)
+  let open = -1;
+  const setOpen = (p) => { if (p !== open) { open = p; card.style.setProperty('--open', (p * p * (3 - 2 * p)).toFixed(4)); } };
+  setOpen(0);
+  ScrollTrigger.create({
+    trigger: stage, start: 'top top', end: () => `+=${OPEN_VH * innerHeight}`, invalidateOnRefresh: true,
+    onUpdate: (self) => setOpen(self.progress), onRefresh: (self) => setOpen(self.progress),
+  });
+  // the steps (user): a band slides over each word and off again, uncovering it, one after another; the arrow draws
+  // after the second. Plays as the card comes well up the screen, put back once it is below the screen again
+  const words = [...steps.querySelectorAll('.s4-step')].map((w) => ({ t: w.querySelector('.s4-step-t'), bg: w.querySelector('.s4-step-bg') }));
+  const arrow = steps.querySelector('.s4-steps-arw path');
+  const stepTl = gsap.timeline({ paused: true });
+  words.forEach(({ t, bg }, i) => {
+    const at = i * 0.28 + (i === 2 ? 0.35 : 0); // the third after the arrow
+    stepTl.set(t, { opacity: 0 }, 0)
+      .fromTo(bg, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: 0.45, ease: 'power3.inOut' }, at)
+      .set(t, { opacity: 1 }, at + 0.45)
+      .set(bg, { transformOrigin: '100% 50%' }, at + 0.45)
+      .to(bg, { scaleX: 0, duration: 0.5, ease: 'power3.inOut' }, at + 0.45);
+  });
+  if (arrow) stepTl.fromTo(arrow, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.7, ease: 'power2.inOut' }, 0.6);
+  const stepReset = () => { // words hidden, arrow undrawn until it plays
+    stepTl.pause(0); holdScroll('s4-steps', false); // never left held
+    gsap.set(words.map((w) => w.t), { opacity: 0 }); gsap.set(words.map((w) => w.bg), { scaleX: 0 });
+    if (arrow) arrow.setAttribute('stroke-dashoffset', '1');
+  };
+  stepReset();
+  ScrollTrigger.create({ trigger: stage, start: 'top 30%', onEnter: () => stepTl.restart() }); // the steps (mid-stage) at 80% of the screen
+  // (user) the page may not scroll on before the steps are uncovered: reaching the pin (scrolling down) with their
+  // bands still running, the page stops at the pin's start (scroll held) and goes on once they are done. Arriving
+  // from far (a reload lower down), they just play, no hold
+  stepTl.eventCallback('onComplete', () => holdScroll('s4-steps', false));
+  ScrollTrigger.create({
+    trigger: stage, start: 'top top',
+    onEnter: (self) => {
+      if (stepTl.progress() >= 1) return;
+      if (!stepTl.isActive()) stepTl.restart();
+      const sm = getSmoother();
+      if (sm && Math.abs(sm.scrollTop() - self.start) < 0.5 * innerHeight) { sm.scrollTop(self.start); holdScroll('s4-steps', true); }
+    },
+  });
+  ScrollTrigger.create({ trigger: stage, start: 'top bottom', onLeaveBack: stepReset });
   pin = ScrollTrigger.create({
-    trigger: s4, pin: true, start: 'top top',
+    trigger: stage, pin: true, start: 'top top',
     end: () => `+=${TOTAL * innerHeight}`,
     invalidateOnRefresh: true,
     onUpdate: (self) => render(self.progress * TOTAL),
@@ -214,25 +220,18 @@ export function initSection4() {
     onUpdate: (self) => { leave = self.progress * innerHeight; paintVideo(); },
     onRefresh: (self) => { leave = self.progress * innerHeight; paintVideo(); },
   });
-  // heading block (under the window, comes on screen after the pin): the title reveals line by line like the headings
-  // above (revealText), the label and button fade up, once. It sits inside the pinned section, so its triggers are
-  // told (pinnedContainer) and created after the pin, or they would fire while it is still pinned off screen.
-  revealText(title, { start: 'top 90%', pinnedContainer: s4 });
-  gsap.fromTo(ins, { opacity: 0, y: 16 }, { opacity: 1, y: 0, // opacity, not autoAlpha: the button stays reachable by Tab before it fades in
+  // heading block of section 5 (under the window, after the pin): as the lead block
+  revealText(s4.querySelector('[data-s4-intro-title]'), { start: 'top 90%' });
+  gsap.fromTo(s4.querySelectorAll('.s4-in'), { opacity: 0, y: 16 }, { opacity: 1, y: 0, // opacity, not autoAlpha: the button stays reachable by Tab before it fades in
     duration: 0.7, ease: 'power3.out', stagger: 0.1,
-    scrollTrigger: { trigger: intro, start: 'top 90%', pinnedContainer: s4, once: true } });
-  // the two intro paragraphs fill in with the scroll like section 2's copy (fillText; after the web fonts, so the
-  // lines break right)
-  const row = s4.querySelector('.s4-row-main');
-  if (row) (document.fonts?.ready || Promise.resolve()).then(() => { fillText(row, { pinnedContainer: s4 }); refreshSoon(); });
-  // the hairline row's dark fill runs in from the left as it comes up the screen (scrubbed, like section 3's heading
-  // line; pinnedContainer for the same reason as above)
-  const fill = s4.querySelector('.s4-fill');
-  if (fill) gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, ease: 'none',
-    scrollTrigger: { trigger: fill, start: 'top 95%', end: 'top 45%', scrub: true, pinnedContainer: s4, invalidateOnRefresh: true } });
+    scrollTrigger: { trigger: s4.querySelector('.s4-intro'), start: 'top 90%', once: true } });
+  fonts.then(() => { fillText(leadRow); if (introRow) fillText(introRow); refreshSoon(); });
+  // the hairlines' dark fill runs in from the left as it comes up the screen (scrubbed, like section 3's)
+  s4.querySelectorAll('.s4-fill').forEach((fill) => gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, ease: 'none',
+    scrollTrigger: { trigger: fill, start: 'top 95%', end: 'top 45%', scrub: true, invalidateOnRefresh: true } }));
   // logo: on the sheet while the window has not reached it, then while the sheet scrolls up until its bottom passes
   ScrollTrigger.create({
-    start: () => pin.start, end: () => pin.end + s4.offsetHeight - 48, refreshPriority: -1,
+    start: () => pin.start, end: () => pin.end + innerHeight - 48, refreshPriority: -1,
     onUpdate: (self) => setLight(self.isActive && (self.scroll() >= pin.end || onWhite(logoPoint))),
     onToggle: (self) => setLight(self.isActive && (self.scroll() >= pin.end || onWhite(logoPoint))),
   });

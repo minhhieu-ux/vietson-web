@@ -1,15 +1,15 @@
 ---
 /**
- * Section 4 → start of section 5 (Figma 445:42321 frames 1 → 5, then 447:42629 frames 1 → 3).
- * Background: a full-screen video (Figma 404:20633 / 440:40644), muted, looping, playing only while on screen
- * (section4.js). Until the clip exists it shows its poster: drop the file in public/assets/home/s4-video/video.mp4 and rebuild.
- * It sits under the end of section 3 and is pinned while (section4.js):
- *   1. section 3 scrolls off it and the video holds the screen a moment;
- *   2. the video darkens and two statements come and go over it, then it clears again (Figma 492:61583 frames 2–7);
- *   3. a white sheet closes in over the video, leaving a window in the shape of the logo mark (4 panes, Figma 445:42321:
- *      572 × 464 at 1920) that shrinks to the middle of the screen (Figma 447:42629, frame 1).
- * Then the page scrolls on: the window moves up and the section 5 heading block comes up under it on white (frame 2;
- * the title reveals like the headings of sections 2 and 3), the project photos 32 below it (frame 3).
+ * Section 4 → start of section 5 (Figma 773:17418 "Section 5", frames 1 → 6; then 447:42629 frames 2 → 3).
+ * Follows section 3 on white (no longer under its end):
+ *   1. lead block (frame 1): label left; heading + "Khám phá" (→ capabilities) right; 126 below, two paragraphs;
+ *      64 below, the video, the steps THIẾT KẾ · GIA CÔNG → LẮP DỰNG across its middle; it opens out sideways as it
+ *      comes up the screen (cut in 10% each side, corners 8, as the project-mix panel; user), full at the top;
+ *   2. its screen pins (section4.js) and, with the scroll: holds, the steps fade (frame 3), then a white sheet closes in over it leaving a window in the shape of the logo mark
+ *      (4 panes) that shrinks to 572 wide in the middle of the screen (frames 4 → 6);
+ *   3. then the page scrolls on: the window moves up and the section 5 heading block comes up under it on white
+ *      (447:42629 frame 2), the project photos below it (frame 3).
+ * The video (public/assets/home/s4-video/video.mp4, poster without it) is muted, looping, playing only while on screen.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,33 +22,52 @@ const t = useTranslations(lang);
 // the clip is optional: without it the poster stands in (no request for a missing file)
 const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.webp';
 const hasVideo = fs.existsSync(path.join(process.cwd(), 'public', VIDEO));
-// a statement: one mask per line (\n), *…* in green
-const sayLines = (key: string) => t(key).split('\n').map((l) => l.split(/\*(.+?)\*/).map((part, i) => ({ part, accent: i % 2 === 1 })));
-// one statement: the two sentences together, 4 lines (user: merged, the text reveals as one)
-const says = [[...sayLines('s4.say1'), ...sayLines('s4.say2')]];
 ---
-<section class="s4" id="section-4" data-bg="surface" data-bg-under aria-labelledby="s4-title" data-s4>
-  <div class="s4-stage">
-    <video class="s4-video" muted loop playsinline preload={hasVideo ? 'metadata' : 'none'} poster={POSTER} aria-hidden="true" data-s4-video>
-      {hasVideo && <source src={VIDEO} type="video/mp4" />}
-    </video>
-    <!-- over the video: a dark veil and the two statements, one after the other (section4.js, with the scroll) -->
-    <span class="s4-veil" aria-hidden="true"></span>
-    <div class="s4-says">
-      {says.map((lines) => (
-        <p class="s4-say">{lines.map((parts) => <span class="s4-ln">{parts.map((p) => p.accent ? <em>{p.part}</em> : p.part)}</span>)}</p>
-      ))}
+<section class="s4" id="section-4" data-bg="surface" aria-labelledby="s4-lead-title" data-s4>
+  <!-- Figma 773:16792: label left; heading + button in the right 8 columns, 48 apart; 126 below, two paragraphs -->
+  <div class="s4-lead rail-edge" data-theme="light">
+    <div class="s4-top">
+      <p class="s4-mono s4-lin">{t('s4.label')}</p>
+      <div class="s4-main">
+        <h2 class="s4-title" id="s4-lead-title" data-s4-lead-title>{t('s4.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <a class="btn wipe s4-btn s4-lin" href={nav.capabilities.href[lang]}>
+          <span>{t('s4.cta')}</span>
+          <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
+        </a>
+      </div>
     </div>
-    <!-- the white sheet with its window (clip-path set by section4.js) -->
+    <div class="s4-lead-row">
+      <span class="s4-line" aria-hidden="true"><span class="s4-fill"></span></span>
+      <div class="s4-row-main" data-s4-lead-row>
+        <p class="s4-desc">{t('s4.desc1')}</p>
+        <p class="s4-desc">{t('s4.desc2')}</p>
+      </div>
+    </div>
+  </div>
+  <!-- the screen that pins: the video, cut to a card that opens out to the full screen as it comes up; the steps
+       over it; the white sheet with its logo-mark window (clip-paths set by section4.js) -->
+  <div class="s4-stage">
+    <div class="s4-card" data-s4-card>
+      <video class="s4-video" muted loop playsinline preload={hasVideo ? 'metadata' : 'none'} poster={POSTER} aria-hidden="true" data-s4-video>
+        {hasVideo && <source src={VIDEO} type="video/mp4" />}
+      </video>
+      <span class="s4-shade" aria-hidden="true"></span>
+      <!-- Figma 773:16795: two steps left (112 apart), the arrow, the third step right; 20 in from the card -->
+      <p class="s4-steps" data-s4-steps>
+        <span class="s4-steps-l"><span class="s4-step"><span class="s4-step-t">{t('s4.step1')}</span><span class="s4-step-bg" aria-hidden="true"></span></span><span class="s4-step"><span class="s4-step-t">{t('s4.step2')}</span><span class="s4-step-bg" aria-hidden="true"></span></span></span>
+        <svg class="s4-steps-arw" viewBox="0 0 144.07 73.69" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path pathLength="1" d="M0 36.84H144.07M144.07 36.84C124.72 36.84 112.93 22.65 109.03.34M144.07 36.84C124.72 36.84 112.93 51.04 109.03 73.34"/></svg>
+        <span class="s4-step"><span class="s4-step-t">{t('s4.step3')}</span><span class="s4-step-bg" aria-hidden="true"></span></span>
+      </p>
+    </div>
     <span class="s4-sheet rail-edge" aria-hidden="true"></span>
   </div>
   <!-- Figma 485:58927: under the window, on white; label left, heading + button right; 180 below, a hairline row:
        count left, two intro paragraphs right (8 columns, 48 apart); the photos follow 64 below -->
-  <div class="s4-intro rail-edge">
+  <div class="s4-intro rail-edge" data-theme="light">
     <div class="s4-top">
       <p class="s4-mono s4-in">{t('s5.label')}</p>
       <div class="s4-main">
-        <h2 class="s4-title" id="s4-title">{t('s5.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <h2 class="s4-title" id="s4-title" data-s4-intro-title>{t('s5.title').split('\n').map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
         <a class="btn wipe s4-btn s4-in" href={nav.projects.href[lang]}>
           <span>{t('s5.all')}</span>
           <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>
@@ -58,7 +77,7 @@ const says = [[...sayLines('s4.say1'), ...sayLines('s4.say2')]];
     <div class="s4-row s4-in">
       <span class="s4-line" aria-hidden="true"><span class="s4-fill"></span></span>
       <p class="s4-count"><span>{t('s5.featured')}</span><span>/{String(featuredProjects.length).padStart(2, '0')}</span></p>
-      <div class="s4-row-main">
+      <div class="s4-row-main" data-s4-intro-row>
         <p class="s4-desc">{t('s5.desc1')}</p>
         <p class="s4-desc">{t('s5.desc2')}</p>
       </div>
@@ -67,35 +86,49 @@ const says = [[...sayLines('s4.say1'), ...sayLines('s4.say2')]];
 </section>
 
 <style>
-  /* overlaps the last screen of section 3 (z-index 1), so it is already in place underneath as section 3 leaves */
-  .s4 { position: relative; z-index: 0; margin-top: -100vh; color: var(--color-text-heading); }
-  @media (prefers-reduced-motion: reduce) { .s4 { margin-top: 0; } } /* no pin then (section4.js): don't hide under section 3 */
-  /* the shadow covers a sub-pixel gap at the top edge (the pin sits on fractional px). .is-front (section4.js, while
-     no sheet is drawn): above the intro below, whose top px is tucked under the stage (else a white hairline at the
-     screen's bottom over the video); once the sheet is drawn the intro goes back on top, covering the seam */
-  .s4-stage { position: relative; height: 100vh; overflow: hidden; background: var(--color-bg-black); box-shadow: 0 -2px 0 var(--color-bg-black); }
-  .s4-stage.is-front { z-index: 1; }
-  /* fills the stage (the screen less the rail), 8% spare above and below for the parallax: it drifts up into place as
-     section 3 leaves; no zoom, not even as the window closes in (section4.js ZOOM 0) */
-  .s4-video { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; transform-origin: 50% 50%; will-change: transform; }
-  /* the veil over the video (Figma: #010B13 at 30% → 74% behind the statements); opacity 0 → 1 = 0 → 74% */
-  /* 4px past the stage's top and bottom (the stage clips it) and on its own layer like the video: with inset 0, at a
-     fractional scroll position the composited video showed a half-pixel row above the veil's edge (a light hairline at
-     the top of the screen, flickering as the scroll moved; seen at DPR 2) */
-  .s4-veil { position: absolute; inset: -4px 0; background: rgb(1 11 19 / .74); opacity: 0; pointer-events: none; will-change: opacity; }
-  /* the statements (Figma 491:60962): Space Grotesk bold 64 at 1920, line-height 1.2, -3%, centred on the screen,
-     white with the end in green; the words rise into masks, the letters light up (section4.js) */
-  .s4-says { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; padding: 0 var(--pad); visibility: hidden; } /* section4.js shows it once its lines are out of their masks */
-  .s4-say {
-    grid-area: 1 / 1; margin: 0; text-align: center; color: var(--color-text-inverse);
-    font: 700 max(24px, calc(64 / 1920 * 100vw))/1.2 var(--font-body); letter-spacing: -.03em; text-wrap: balance; /* scales with the screen like the design (64 at 1920), not floored at 1920 like --u */
+  .s4 { position: relative; z-index: 0; color: var(--color-text-heading); background: var(--color-bg-surface); }
+  /* lead block (Figma 773:16792): 128 below section 3's last card, label + heading row, 126 to the paragraphs, 48 to the
+     card (--vk: the 1920 × 1080 frame against the screen, as the heading block below) */
+  .s4-lead {
+    --vk: min(calc(100vw / 1920), calc(100vh / 1080));
+    padding: calc(108 * var(--vk)) var(--pad-r) calc(48 * var(--vk)) var(--pad); /* Figma: 128 from the last service card (section 3 ends 20 below it), 48 to the video */
+    display: flex; flex-direction: column; gap: calc(126 * var(--vk));
   }
-  .s4-say em { font-style: normal; color: var(--color-text-highlight); }
-  .s4-ln { display: block; } /* one line each, exactly 1.2 tall (Figma) */
-  /* the word masks (section4.js, SplitText mask: 'words'): .25em of room above and below for the Vietnamese marks and
-     descenders, given back by the negative margin so the line height stays 1.2 */
-  .s4-say :global(.s4-w-mask) { padding-block: .25em; margin-block: -.25em; }
-  @media (prefers-reduced-motion: reduce) { .s4-veil, .s4-says { display: none; } } /* no pin there, nothing to hold them */
+  /* the two paragraphs in columns 5–12 under a hairline (as the row below) */
+  .s4-lead-row { align-self: flex-end; position: relative; padding-top: max(16px, 1.25vw); }
+  /* the stage: one screen on white; the card = the video, framed 8 in from every side with corners 8, opening out to
+     the full screen once the stage fills the screen and the page scrolls on (user; section4.js: --open 0 → 1, only
+     scrolling down) */
+  .s4-stage { position: relative; height: 100vh; clip-path: inset(-3px 0 0); background: var(--color-bg-surface); }
+  .s4-stage.is-front { z-index: 2; }
+  .s4-card {
+    /* 3 taller at the top (the stage lets 3 show above it): on a hi-dpi screen the pinned stage can sit a fraction of a
+       pixel low, which showed the white above it as a line along the screen's top (user) */
+    position: absolute; inset: -3px 0 0; overflow: hidden; background: var(--color-bg-black);
+    --m: calc(8px * (1 - var(--open, 0))); /* framed 8 in, corners 8, till it opens (section4.js) */
+    clip-path: inset(calc(11px * (1 - var(--open, 0))) var(--m) var(--m) round var(--m)); /* top: the 3 overhang + 8; 0 open (the overhang covers the stage's top edge) */
+  }
+  /* the sheet closed (the window well inside the screen): the video's bottom rows cut, so no row of it shows along the
+     stage's sub-pixel bottom edge as it scrolls up */
+  .s4-stage.is-shut .s4-card { clip-path: inset(0 0 4px 0); }
+  /* 8% spare above and below for the parallax as the stage comes up (section4.js) */
+  .s4-video { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; will-change: transform; }
+  .s4-shade { position: absolute; inset: 0; background: rgb(1 11 19 / .2); pointer-events: none; } /* the steps stay legible on a light frame */
+  /* the steps (Figma 773:16794): Space Grotesk regular 96 at 1920, uppercase, -4.5%, white; across the card's middle,
+     40 in from the screen's sides */
+  .s4-steps {
+    position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; margin: 0; padding: 0 calc(40 * var(--u));
+    display: flex; align-items: center; justify-content: space-between; color: var(--color-text-inverse);
+    font: 400 max(28px, calc(96 / 1920 * 100vw))/1.2 var(--font-body); letter-spacing: -.045em; text-transform: uppercase; white-space: nowrap;
+  }
+  /* each step: a white band slides in over it from the left, then out to the right, leaving the word (section4.js,
+     as the card comes up the screen; the arrow draws after the second). The band covers the caps and their marks */
+  .s4-step { position: relative; display: block; text-box: trim-both cap alphabetic; }
+  .s4-step-bg { position: absolute; inset: -.32em -.06em -.3em; background: var(--color-bg-surface); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+  .s4-steps-arw path { stroke-dasharray: 1; }
+  .s4-steps-l { display: flex; gap: calc(112 / 1920 * 100vw); }
+  .s4-steps-arw { width: calc(144 / 1920 * 100vw); height: auto; overflow: visible; }
+  @media (max-width: 900px) { .s4-steps { white-space: normal; flex-wrap: wrap; gap: 12px; } }
   /* full sheet, no window drawn yet: invisible until section4.js sets the clip (window larger than the screen) */
   .s4-sheet { position: absolute; inset: 0; background: var(--color-bg-surface); clip-path: inset(0 0 100% 0); }
   /* heading block of section 5 (Figma 485:58927): right under the sheet's screen, 160 above the tagline; 180 from the
@@ -103,14 +136,14 @@ const says = [[...sayLines('s4.say1'), ...sayLines('s4.say2')]];
      title + button in columns 5–12. The vertical spaces scale with --vk: the screen against the 1920 × 1080 frame
      (width or height, whichever is smaller), so they shrink on a small or a short screen and grow above 1920 */
   .s4-intro {
-    position: relative; background: var(--color-bg-surface);
-    /* 1px tucked under the stage: no hairline of the video between the sheet and this block (sub-pixel edges) */
+    position: relative; z-index: 1; background: var(--color-bg-surface); /* over the pinned stage (its transform) */
+    /* 3px tucked under the stage: no hairline of the video between the sheet and this block (sub-pixel edges) */
     --vk: min(calc(100vw / 1920), calc(100vh / 1080)); /* 1px on the 1920 × 1080 frame */
     /* top: Figma's 636 (× --vk) from the window's bottom edge to the first line, less the part of it that is below the
        window inside the screen (half the screen less the mark's lower half, which scales with the width; section4.js
-       gives --s4-mark-below); +1: the px tucked under the stage */
+       gives --s4-mark-below); +3: the px tucked under the stage */
     --s4-win-gap: calc(50vh - var(--s4-mark-below, 229) * 100vw / 1920);
-    margin-top: -1px; padding: calc(max(0px, 636 * var(--vk) - var(--s4-win-gap)) + 1px) var(--pad-r) var(--pad) var(--pad); /* bottom = the side margins */
+    margin-top: -3px; padding: calc(max(0px, 636 * var(--vk) - var(--s4-win-gap)) + 3px) var(--pad-r) var(--pad) var(--pad); /* bottom = the side margins */
     display: flex; flex-direction: column; gap: calc(180 * var(--vk)); /* 180 to the hairline row (Figma default) */
   }
   .s4-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }

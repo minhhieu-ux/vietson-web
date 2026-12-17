@@ -58,4 +58,19 @@ export function refreshSoon() {
   refreshQueued = requestAnimationFrame(() => ScrollTrigger.refresh());
 }
 
+// a scrubbed opening that only goes forward (user): it follows the scroll down from start to end; scrolling back up
+// it stays as open as it got, and it is put back to closed only once the trigger is below the screen again (before
+// start). paint(p) draws progress p (0 → 1); returns the ScrollTrigger
+export function openOnScroll({ trigger, start = 'top bottom', end, paint }) {
+  let p = -1;
+  const set = (v) => { if (v !== p) { p = v; paint(v); } };
+  set(0);
+  return ScrollTrigger.create({
+    trigger, start, end, invalidateOnRefresh: true,
+    onUpdate: (self) => set(Math.max(p, self.progress)),
+    onRefresh: (self) => set(self.progress >= 1 ? 1 : Math.max(p, self.progress)),
+    onLeaveBack: () => set(0),
+  });
+}
+
 export { gsap, ScrollTrigger, SplitText };
