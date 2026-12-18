@@ -10,7 +10,7 @@ import { viewCursor } from './view-cursor.js';
 const BANDS = 6;                       // staircase bands (as the menu's rows)
 const IN = 0.5, IN_GAP = 0.04;         // per band (s), and between bands
 const OUT = 0.4, OUT_GAP = 0.03;
-const PUSH = 0.27;                     // the page slides left this share of the panel's width (≈ the menu's 333 at 1920)
+const PUSH = 0.25;                     // the page slides left this share of the panel's width (≈ the menu's 333 at 1920)
 
 export function initProjectDetail() {
   const pd = document.getElementById('pd');
@@ -27,8 +27,11 @@ export function initProjectDetail() {
   const hideTag = () => { const tag = document.getElementById('fp-cursor'); if (tag) gsap.to(tag, { autoAlpha: 0, duration: 0.2, overwrite: 'auto' }); };
 
   // the panel's clip: the union of the bands, each from its left edge (W × (1 − p)) to the right edge
+  let W = 0, H = 0; // the panel's size, read when it opens and on resize (not every frame of the clip)
+  const measure = () => { W = pd.offsetWidth; H = pd.offsetHeight; };
+  addEventListener('resize', () => { if (isOpen) measure(); }, { passive: true });
   const draw = () => {
-    const W = pd.offsetWidth, H = pd.offsetHeight, pts = [`${W}px 0px`];
+    const pts = [`${W}px 0px`];
     p.forEach((v, i) => {
       const x = (W * (1 - v)).toFixed(1), t = ((H * i) / BANDS).toFixed(1), b = ((H * (i + 1)) / BANDS).toFixed(1);
       pts.push(`${x}px ${t}px`, `${x}px ${b}px`);
@@ -55,6 +58,7 @@ export function initProjectDetail() {
     pd.querySelector('#pd-title')?.removeAttribute('id');
     cards[i].querySelector('.pd-title').id = 'pd-title';
     pd.hidden = false;
+    measure();
     // until: the page is still scrolling to the project's screen (section5.js): hold the scroll once it is there
     if (until) until.then(() => { if (isOpen) holdScroll('detail', true); }); else holdScroll('detail', true);
     // the "Xem chi tiết" label would stay over the photos (no pointerleave under the backdrop)

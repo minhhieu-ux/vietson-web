@@ -125,7 +125,7 @@ const pct = (n: number | null) => (n == null ? '—' : `${n}%`);
   /* hovering a sector: the others turn a solid dim shade of their colour (user: solid, not see-through) */
   .pm-seg { stroke: var(--c); transition: stroke .4s var(--ease-out); cursor: pointer; }
   .pm-row { cursor: pointer; }
-  .pm[data-on='arc'] .pm-seg:not(.is-on) { /* from an arc only: a row leaves the chart as it is (user) */ stroke: color-mix(in srgb, var(--c) 22%, #0a1e33); }
+  .pm[data-on] .pm-seg:not(.is-on) { /* from an arc or a row, on hover as on a click (user, 2026-12-18) */ stroke: color-mix(in srgb, var(--c) 22%, #0a1e33); }
   /* the hover label (Figma "Sector"): a 12 square (on the first line's middle) 20 before the name (body/sm bold);
      the share and count line left out (user); put beside the pointer (--x/--y, section-clients.js) */
   .pm-tip { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; translate: calc(var(--x, 0px) + 24px) calc(var(--y, 0px) - 50%); opacity: 0; transition: opacity .25s var(--ease-out); }

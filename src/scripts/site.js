@@ -70,7 +70,8 @@ if (rail && btn && pn) {
       // logo grows from its smallest scrolled size (48px tall) to the hero size, pinned at its top-left corner
       // (animates the inner image so it never fights the scroll shrink on .logo)
       // (on the home page a little slower and softer)
-      .from(art, { scale: () => Math.min(1, LOGO_H() / logo.offsetHeight), transformOrigin: '0 0', duration: GROW, ease: hasPreloader ? 'power1.inOut' : 'power3.inOut' }, HOLD)
+      // (only on the home page: elsewhere the logo stays at its default small size, user 2026-12-18)
+      .from(art, { scale: () => (scene ? Math.min(1, LOGO_H() / logo.offsetHeight) : 1), transformOrigin: '0 0', duration: GROW, ease: hasPreloader ? 'power1.inOut' : 'power3.inOut' }, HOLD)
       // it fades in as it grows (hidden until then, preloader included)
       .from(logo, { autoAlpha: 0, duration: 0.3, ease: 'none' }, '<')
       // the logo is (nearly) in: the home hero's text follows in its own order (home.js 'vs:logo-in': shade, headline,
@@ -438,7 +439,12 @@ if (logo) {
 
 // logo: full size on the hero (hero-ui.css), shrinks to 48px tall over the first SHRINK px of scroll (with the smooth
 // scroll), then stays
-if (logo) {
+// Other pages (no 3D hero): the logo stays at that small size from the start, no grow, no shrink (user, 2026-12-18)
+if (logo && !scene) {
+  const small = () => gsap.set(logo, { scale: Math.min(1, LOGO_H() / (logo.offsetHeight || 1)) });
+  small();
+  addEventListener('resize', small);
+} else if (logo) {
   const SHRINK = 520; // was 800: the shrink a touch quicker (user's call), still with the page's smooth scroll
   gsap.to(logo, {
     scale: () => Math.min(1, LOGO_H() / logo.offsetHeight), ease: 'none',

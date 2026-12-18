@@ -40,14 +40,20 @@ export function initFooter() {
   fly.innerHTML = slot.outerHTML;
   document.body.append(fly);
   const ease = gsap.parseEase('power2.inOut');
+  // the boxes, read once when the footer comes in and on refresh, not every scroll frame (they don't change with the
+  // scroll here: the header logo has long finished shrinking, the slot's place in the footer is fixed)
+  let L = null, T = null, endTop = 0;
+  const measure = () => {
+    L = art.getBoundingClientRect();
+    T = slot.getBoundingClientRect();
+    endTop = T.top - ft.getBoundingClientRect().top;
+  };
   const place = (p) => {
     const e = ease(p);
     // from the header logo's box on screen (already scaled by the scroll shrink) to the slot, its top as it will be
     // once the footer reaches the screen top (the page end). left / top / width (not a transform: the menu slides it
     // with x, site.js)
-    const L = art.getBoundingClientRect();
-    const T = slot.getBoundingClientRect(), F = ft.getBoundingClientRect();
-    const endTop = T.top - F.top;
+    if (!L) measure();
     gsap.set(fly, { left: L.left + (T.left - L.left) * e, top: L.top + (endTop - L.top) * e, width: L.width + (T.width - L.width) * e });
     fly.style.visibility = p > 0 ? 'visible' : 'hidden';
     document.body.classList.toggle('ft-logo-big', p > 0);
@@ -57,7 +63,8 @@ export function initFooter() {
   ScrollTrigger.create({
     trigger: ft, start: 'top bottom', end: 'bottom bottom',
     onUpdate: (st) => place(st.progress),
-    onRefresh: (st) => place(st.progress),
+    onToggle: (st) => { if (st.isActive) { measure(); place(st.progress); } },
+    onRefresh: (st) => { L = null; place(st.progress); },
     onLeaveBack: () => place(0),
   });
 

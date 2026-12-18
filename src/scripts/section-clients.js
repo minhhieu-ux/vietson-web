@@ -42,6 +42,38 @@ export function initSectionClients() {
       },
     });
   }
+  closingCall(b);
+  slider(a, reduce);
+  mixHover(a);
+  mix(a); // every motion setting: the grid is drawn still when motion is reduced
+  if (!reduce) {
+    const photo = a.querySelector('[data-s7-photo]');
+    photoHover(photo);
+    viewCursor(photo, 'fp-cursor--s5', () => photo.dataset.cursor);
+    a.querySelectorAll('[data-s7-letter]').forEach((el) => viewCursor(el, 'fp-cursor--s5', () => photo.dataset.cursor));
+  }
+
+  const run = () => {
+    if (reduce) return;
+    // every testimonial's quote (stacked in one place: they fill in together, whichever is on show)
+    // split with masked lines and word boxes (.s7-w) too: the slider moves those words (SPLIT)
+    a.querySelectorAll('[data-s7-fill]').forEach((fill) => fillText(fill, { start: 'top 85%', end: 'bottom 55%', split: { ...SPLIT, type: 'lines,words,chars' } }));
+    document.querySelectorAll('[data-s7-fade]').forEach((el) => {
+      gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+    });
+  };
+  // split text after the web fonts are in (line breaks depend on them)
+  if (document.fonts?.ready) document.fonts.ready.then(run); else run();
+}
+
+// the closing call (ClosingCall.astro: home section 7 screen 2, the About page's last screen). b = its [data-s7-b]
+// - held back while the section above leaves: it moves up at (1 − HOLD) of the page's pace, so it is uncovered
+// - as the footer comes over it: the ground recedes, the call shrinks to the horizon (below)
+// - the title slides in (revealText) and the buttons fade up, the page held until they are in
+export function closingCall(b) {
+  if (!b) return;
+  const reduce = prefersReducedMotion();
+  document.body.classList.add('has-call'); // the footer goes see-through over the ground (ClosingCall.astro)
   if (!reduce) {
     gsap.fromTo(b.querySelector('[data-s7-in]'), { y: () => -HOLD * innerHeight }, {
       y: 0, ease: 'none',
@@ -71,24 +103,8 @@ export function initSectionClients() {
         .to(cta, { autoAlpha: 0, ease: 'power1.in', duration: 0.75 }, 0);
     }
   }
-  slider(a, reduce);
-  mixHover(a);
-  mix(a); // every motion setting: the grid is drawn still when motion is reduced
-  if (!reduce) {
-    const photo = a.querySelector('[data-s7-photo]');
-    photoHover(photo);
-    viewCursor(photo, 'fp-cursor--s5', () => photo.dataset.cursor);
-    a.querySelectorAll('[data-s7-letter]').forEach((el) => viewCursor(el, 'fp-cursor--s5', () => photo.dataset.cursor));
-  }
-
   const run = () => {
     if (reduce) return;
-    // every testimonial's quote (stacked in one place: they fill in together, whichever is on show)
-    // split with masked lines and word boxes (.s7-w) too: the slider moves those words (SPLIT)
-    a.querySelectorAll('[data-s7-fill]').forEach((fill) => fillText(fill, { start: 'top 85%', end: 'bottom 55%', split: { ...SPLIT, type: 'lines,words,chars' } }));
-    document.querySelectorAll('[data-s7-fade]').forEach((el) => {
-      gsap.from(el, { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
-    });
     // the closing call: its title sits in the held-back layer (.s7-in, moved), so the trigger is screen 2's own box,
     // which does not move.
     // The block slides across the title (revealText), then the button fades up as the text shows
@@ -110,7 +126,6 @@ export function initSectionClients() {
       });
     }
   };
-  // split text after the web fonts are in (line breaks depend on them)
   if (document.fonts?.ready) document.fonts.ready.then(run); else run();
 }
 
@@ -201,8 +216,7 @@ function mixHover(root) {
   const liveN = pm.querySelector('[data-pm-live-n]'), plus = pm.querySelector('[data-pm-plus]');
   const countEl = pm.querySelector('[data-pm-count]');
   let sel = null;
-  // data-on says where it came from: from the table (a row) the chart's arcs stay as they are (user), from an arc
-  // the other arcs dim too
+  // data-on says where it came from (arc / row); either way the other arcs dim, on hover as on a click (user)
   let from = 'arc';
   const on = (i) => {
     if (i == null) pm.removeAttribute('data-on'); else pm.setAttribute('data-on', from);
@@ -342,7 +356,7 @@ function slider(a, reduce) {
 // magnetic button (the testimonials' arrows, fine pointers): while the cursor is over it, the button follows it by
 // PULL of the cursor's offset from its centre, and the arrow inside a little further; leaving, both spring back
 const MAG = { pull: 0.35, inner: 0.2 };
-function magnet(btn) {
+export function magnet(btn) {
   if (!btn || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const icon = btn.querySelector('svg');
   const bx = gsap.quickTo(btn, 'x', { duration: 0.5, ease: 'power3.out' }), by = gsap.quickTo(btn, 'y', { duration: 0.5, ease: 'power3.out' });
@@ -424,7 +438,11 @@ function ground(b, reduce, { horizon = G.horizon, end = document.querySelector('
     near = (G.camH * f) / (H - h0); // the depth at the bottom of the screen
     gradient();
   };
+  let gKey = '';
   const gradient = () => {
+    const key = `${H}|${hor.toFixed(2)}`; // rebuilt only when the horizon moves (not every frame)
+    if (key === gKey) return;
+    gKey = key;
     fade = ctx.createLinearGradient(0, H, 0, hor);
     // fading with distance, gone well before the horizon: near it the lines crowd together, and any ink left there
     // reads as a lighter band, a seam between ground and sky (user: one colour, as the hero, whose fog does this)
@@ -480,15 +498,18 @@ function ground(b, reduce, { horizon = G.horizon, end = document.querySelector('
   };
   let lights = [], next = 0, on = false, raf = 0;
   // the pointer anywhere over the ground (screen 2, then the footer over it): relative to the canvas where it is now
-  addEventListener('pointermove', (e) => {
-    if (!on) return;
-    const r = cv.getBoundingClientRect(), c = gsap.utils.clamp(-1, 1);
-    tx = c(((e.clientX - r.left) / r.width) * 2 - 1); ty = c(((e.clientY - r.top) / r.height) * 2 - 1);
-  }, { passive: true });
+  // (kept here, turned into tx / ty once per frame: one box read a frame at most, not one per event)
+  let mx = 0, my = 0, moved = false;
+  addEventListener('pointermove', (e) => { if (!on) return; mx = e.clientX; my = e.clientY; moved = true; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
   let last = 0;
   const frame = (ms) => {
     const t = ms / 1000;
+    if (moved) {
+      moved = false;
+      const r = cv.getBoundingClientRect(), c = gsap.utils.clamp(-1, 1);
+      tx = c(((mx - r.left) / r.width) * 2 - 1); ty = c(((my - r.top) / r.height) * 2 - 1);
+    }
     // follow the pointer (frame-rate independent ease)
     const k = 1 - Math.pow(1 - G.tilt.ease, Math.min(4, (ms - (last || ms)) / 16.67)); last = ms;
     cx += (tx - cx) * k; cy += (ty - cy) * k;

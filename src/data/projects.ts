@@ -25,6 +25,7 @@ interface ProjectData {
   kind?: L;                        // what was built
   area?: L;                        // site area
   location: L;                     // industrial park, province
+  summary?: L;                     // the project detail's lead (demo text for now, user 2026-12-18: TODO the client's copy)
 }
 export interface FeaturedProject extends ProjectData {
   scope: L;                        // hero, first mono line: contract · area
@@ -50,6 +51,7 @@ const data: ProjectData[] = [
     contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' }, // TODO placeholder: the real scope
     kind: { vi: 'Trung tâm dữ liệu', en: 'Data centre' },
     location: { vi: 'KCX Tân Thuận, TP.HCM', en: 'Tan Thuan EPZ, Ho Chi Minh City' },
+    summary: { vi: 'Trung tâm dữ liệu đạt chuẩn Tier III giữa KCX Tân Thuận: khung thép chịu tải lớn cho hệ thống máy chủ, làm mát và nguồn dự phòng, thi công trong lúc khu vực xung quanh vẫn vận hành.', en: 'A Tier III data centre in the middle of Tan Thuan EPZ: a heavy-duty steel frame for the server halls, cooling and back-up power, built while the area around it kept running.' }, // TODO demo
   },
   {
     slug: 'origami-vinhomes-grand-park',
@@ -61,6 +63,7 @@ const data: ProjectData[] = [
     contract: { vi: 'Sản xuất & thi công kết cấu thép', en: 'Steel structure fabrication & erection' }, // TODO placeholder: the real scope
     kind: { vi: 'Công trình kiến trúc thép', en: 'Architectural steelwork' },
     location: { vi: 'Vinhomes Grand Park, TP. Thủ Đức', en: 'Vinhomes Grand Park, Thu Duc City' },
+    summary: { vi: 'Cổng biểu tượng của khu đô thị: hàng trăm tấm thép xếp nếp như giấy origami, mỗi cấu kiện được cắt, uốn và lắp theo mô hình 3D để khớp từng milimét.', en: 'The township’s landmark gate: hundreds of steel panels folded like origami paper, each part cut, bent and fitted from the 3D model to the millimetre.' }, // TODO demo
   },
   {
     slug: 'vinschool-vinhomes-grand-park',
@@ -72,6 +75,7 @@ const data: ProjectData[] = [
     contract: { vi: 'Sản xuất & thi công kết cấu thép', en: 'Steel structure fabrication & erection' }, // TODO placeholder: the real scope
     kind: { vi: 'Trường học', en: 'School' },
     location: { vi: 'Vinhomes Grand Park, TP. Thủ Đức', en: 'Vinhomes Grand Park, Thu Duc City' },
+    summary: { vi: 'Khối trường năm tầng quanh sân trong, kết cấu thép tiền chế giúp rút ngắn tiến độ để kịp ngày khai giảng mà vẫn giữ nhịp lớp học thông thoáng.', en: 'Five-storey school blocks around an inner yard; the pre-engineered steel frame cut the schedule to open on the first day of term while keeping the classrooms wide and airy.' }, // TODO demo
   },
   {
     slug: 'fashion-garments',
@@ -83,6 +87,7 @@ const data: ProjectData[] = [
     contract: { vi: 'Tổng thầu EPC', en: 'EPC contractor' },
     kind: { vi: 'Nhà máy', en: 'Factory' },
     location: { vi: 'KCN Tam Thăng, Quảng Nam', en: 'Tam Thang IP, Quang Nam' }, // TODO check: the photo's site
+    summary: { vi: 'Nhà máy may mặc trọn gói EPC: từ thiết kế, sản xuất kết cấu đến lắp dựng và hoàn thiện, với sảnh kính và khung thép tam giác làm điểm nhận diện ở lối vào.', en: 'A turnkey EPC garment factory: from design and steel fabrication to erection and finishing, with a glass lobby and a triangular steel frame marking the entrance.' }, // TODO demo
   },
 ];
 

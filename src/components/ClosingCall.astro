@@ -1,0 +1,67 @@
+---
+/**
+ * The closing call (home section 7 screen 2, the About page's last screen): dark, one screen; a floor grid in
+ * perspective with lights running along its lines (canvas), the title (h1, uppercase, centred) and its button(s).
+ * Motion: closingCall() in src/scripts/section-clients.js: held back while the section above uncovers it, the title
+ * slides in (revealText) and the buttons fade up, the page held until they are in; as the footer comes, the call
+ * shrinks to the horizon and the grid recedes. The section above must sit over it (position: relative; z-index: 1).
+ * `width`: the block's width at 1920. `second`: an extra, outlined button (the About page: the E-Profile download).
+ */
+interface Btn { href: string; label: string; download?: string }
+interface Props { title: string; titleId?: string; primary: Btn; second?: Btn; width?: number }
+// width: the call's block at 1920 (home 985; the About page's longer title 1240, on two lines)
+const { title, titleId, primary, second, width = 985 } = Astro.props;
+const lines = title.split('\n');
+const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>';
+const down = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M10 3.5v11"/><path pathLength="1" d="M4.6 9.6 10 15l5.4-5.4"/></svg>';
+---
+<div class="s7-b" data-bg="sky" data-s7-b>
+  <div class="s7-in" data-s7-in>
+    <div class="s7-grid" aria-hidden="true"><canvas data-s7-streaks></canvas></div>
+    <div class="s7-cta" data-s7-cta style={`--cta-w:${width}`}>
+      <h2 class="s7-cta-title" id={titleId} data-s7-cta-title>{lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+      <div class="s7-btns" data-s7-cta-btn>
+        <a class="btn wipe s7-btn" href={primary.href}><span>{primary.label}</span><Fragment set:html={arrow} /></a>
+        {second && (
+          <a class="btn wipe s7-btn2" href={second.href} download={second.download}><span>{second.label}</span><Fragment set:html={second.download ? down : arrow} /></a>
+        )}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* held back under the section above as it scrolls away (section-clients.js) */
+  .s7-b { position: relative; z-index: 0; height: 100vh; }
+  /* moved, not .s7-b itself (its box stays the scroll triggers' measure) */
+  .s7-in {
+    position: absolute; inset: 0; /* not clipped: the ground slides below this box, under the footer (section-clients.js) */
+    background: var(--scene-sky); color: var(--color-text-inverse);
+    display: flex; align-items: center; justify-content: center; padding-right: var(--rail);
+  }
+  /* the ground grid in perspective (the hero's colours: #2a4a70), lights running along its lines: drawn on a canvas
+     (section-clients.js) */
+  .s7-grid { position: absolute; inset: 0; pointer-events: none; }
+  .s7-grid canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .s7-cta { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(40 * var(--k)); width: calc(var(--cta-w) * var(--u)); }
+  .s7-cta-title { margin: 0; text-align: center; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; }
+  .s7-cta-title :global(.fx-line) { margin-inline: auto; } /* revealText's lines are fit-content: keep them centred */
+  .s7-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  /* default: surface fill, ink text; hover: primary fill wipes in (.wipe), inverse text, primary stroke */
+  .s7-btn {
+    --wipe: var(--color-bg-primary); --wipe-ink: var(--color-text-inverse);
+    background: var(--color-bg-surface); border-color: var(--color-bg-surface); color: var(--color-text-heading);
+  }
+  .s7-btn:is(:hover, :focus-visible) { color: var(--color-text-inverse); border-color: var(--color-border-primary); }
+  /* the second: outlined white; hover: the same primary wipe */
+  .s7-btn2 { --wipe: var(--color-bg-primary); --wipe-ink: var(--color-text-inverse); color: var(--color-text-inverse); border-color: var(--color-border-inverse); }
+  .s7-btn2:is(:hover, :focus-visible) { border-color: var(--color-border-primary); }
+
+  /* the footer after this screen is see-through: the ground (held at the page bottom) is its background
+     (.has-call: set by section-clients.js closingCall) */
+  @media (prefers-reduced-motion: no-preference) {
+    /* (its lower part stays solid: the lifted ground ends a little above the footer's table, section-clients.js) */
+    :global(.has-call .ft) { background: linear-gradient(to bottom, transparent 50%, var(--scene-sky) 62%); }
+    /* the shade over the ground (logo band) and the solid table under it: Footer.astro */
+  }
+</style>

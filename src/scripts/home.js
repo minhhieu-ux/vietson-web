@@ -391,7 +391,12 @@ if (canvas && track && section2) {
     let px = -1, py = -1;
     addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; xTo(px); yTo(py); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { px = -1; }); // off the window
+    // the hit-test only when something may have changed: the pointer, the scroll, or every 10th frame (anything else)
+    let hx = -2, hy = -2, hs = -1, hn = 0;
     const hover = () => {
+      const s = getSmoother()?.scrollTop() ?? scrollY;
+      if (px === hx && py === hy && s === hs && ++hn % 10) return;
+      hx = px; hy = py; hs = s;
       // (the hero off screen: nothing to hit-test, the page further down skips it)
       const o = px >= 0 && (seen.isActive || over) && document.elementFromPoint(px, py) === track;
       if (o === over) return;
@@ -416,7 +421,7 @@ if (canvas && track && section2) {
     document.addEventListener('vs:beam-queued', () => { if (shown) press(); }); // a girder asked for with the V key
     // per frame: at the top the ring is the lap's timer; scrolled, it runs on from where it was to 100% with the 3D
     // story (eased so the change of mode never jumps)
-    let last = 0;
+    let last = 0, wSeg = '', wBase = '', wRv = '';
     gsap.ticker.add((time) => {
       const dt = Math.min(0.1, time - last); last = time;
       hover();
@@ -432,9 +437,11 @@ if (canvas && track && section2) {
       const d = !atTop && disp > 0.995; // run to 100% by the scroll: the circle turns primary
       if (d !== done) { done = d; hc.classList.toggle('is-done', d); top.classList.toggle('is-done', d); }
       const k = Math.min(disp, rv.v); // the progress, clipped by how far the ring is drawn in
-      seg.style.strokeDashoffset = String(1 - k);
-      base.style.strokeDashoffset = solid.style.strokeDashoffset = String(1 - rv.v);
-      top.style.setProperty('--rv', rv.v.toFixed(3));
+      // written only when they change (an idle ring costs no style work)
+      const a = String(1 - k), b = String(1 - rv.v), c = rv.v.toFixed(3);
+      if (a !== wSeg) seg.style.strokeDashoffset = wSeg = a;
+      if (b !== wBase) base.style.strokeDashoffset = solid.style.strokeDashoffset = wBase = b;
+      if (c !== wRv) top.style.setProperty('--rv', wRv = c);
     });
   }
   // /?export → panel to save stills of the 3D scene as PNG (for UI assets)

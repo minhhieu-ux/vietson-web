@@ -2,20 +2,24 @@
 /**
  * About page (Về Việt Sơn), shared by /ve-viet-son (vi) and /en/about (en). Built on the wireframe Figma 794:31680
  * ("V5 / 05 — Về chúng tôi", user) in the home page's look: its type, colours, hairlines, buttons and motion.
- *   1. Intro: the factory / site video full screen under a shade, the message, the video popup.
- *   2. Vision, mission & core values (white).
- *   3. Milestones: five steps, each with its highlight (canvas).
- *   4. Capabilities: factory + people, photos and figures that count up, link to Capabilities & Factory (white).
+ *   1. Hero (Figma 821:7085): the aerial photo, the label chip, the title at column 7.
+ *   1b. Intro (Figma 822:7347, moving as telhaclarke.com.au "01 Studio"): photo, lead, the "one party" statement, the pledge.
+ *   1c. The CEO's open letter (Figma 826:7830): the A4 in the CEO's hand over a marquee; it unfolds from three folds with the scroll.
+ *   2a. Vision & mission pinned on photos (dark); 2b. core values as rows (white).
+ *   3. Milestones: a history slider with a year ruler (canvas).
+ *   4. Capabilities as the process: three rows, photo and text alternating, figures that count up (white).
+ *   4b. The team behind the promise: a horizontal slider of key people (dark).
  *   5. Certificates & key partners, client logos (canvas).
  *   6. Closing call: the company profile (PDF) and a quote request (white); the footer follows (BaseLayout).
+ * References (user): the homepage's look, with motiveone.com/about-us, unitedcarriers.com/about, ironsidecomputers.com/company.
  * Texts: src/data/about.ts. Motion: src/scripts/about.js.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import VideoModal from '../VideoModal.astro';
+import ClosingCall from '../ClosingCall.astro';
 import { about, aboutClients } from '../../data/about';
 import { nav } from '../../data/navigation';
 import { contact } from '../../data/contact';
-import type { Lang } from '../../i18n';
+import { useTranslations, type Lang } from '../../i18n';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
@@ -24,115 +28,271 @@ const tx = (v: string | Record<Lang, string>) => (typeof v === 'string' ? v : v[
 const br = (s: string) => s.split('\n');
 const sep = lang === 'vi' ? '.' : ',';
 const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-const VIDEO = '/assets/home/s4-video/video.mp4', POSTER = '/assets/home/s4-video/poster.webp';
+// the history: each period's years as numbers (the ruler runs 2004 → this year); "–nay / –now" ends this year
+const Y0 = 2004, Y1 = new Date().getFullYear();
+const periods = A.story.steps.map((s) => {
+  const [a, b] = s.year.vi.split('–');
+  const from = parseInt(a, 10), to = b ? (parseInt(b, 10) || Y1) : from;
+  const l = ((from - Y0) / (Y1 - Y0)) * 100, w = (Math.max(1, to - from) / (Y1 - Y0)) * 100; // a single year: one year wide (Figma)
+  return { ...s, from, to, l: l.toFixed(3), w: w.toFixed(3) };
+});
+// a title: `\n` line breaks, *…* in grey
+const rich = (t: string) => t.split('\n').map((l) => l.replace(/\*(.+?)\*/g, '<span class="ab-hist-mute">$1</span>')).join('<br />');
+const rulerYears = Array.from({ length: Math.floor((Y1 - Y0) / 2) + 1 }, (_, i) => Y0 + i * 2);
+const arrL = '<svg viewBox="0 0 31 20" width="31" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M31 10H3M3 10C7.97 10 11 6.31 12 .5M3 10c4.97 0 8 3.69 9 9.5"/></svg>';
+const arrR = '<svg viewBox="0 0 31 20" width="31" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 10h28m0 0c-4.97 0-8-3.69-9-9.5M28 10c-4.97 0-8 3.69-9 9.5"/></svg>';
+const arrowL = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16.5 10H4M9.2 4.6 3.8 10l5.4 5.4"/></svg>';
+const arrowR = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 10H16M10.8 4.6 16.2 10l-5.4 5.4"/></svg>';
+// the core values' icons (stroke, 32 at 1920)
+const icons: Record<string, string> = {
+  quality: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 3.5 19.4 6l4.2-.2 1.3 4 3.4 2.5-1.3 4 1.3 4-3.4 2.5-1.3 4-4.2-.2L16 28.5 12.6 26l-4.2.2-1.3-4-3.4-2.5 1.3-4-1.3-4 3.4-2.5 1.3-4 4.2.2z"/><path d="m11.5 16 3 3 6-6"/></svg>',
+  schedule: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="16" cy="17" r="11.5"/><path d="M16 10v7l4.5 3M12.5 3.5h7M16 3.5v2"/></svg>',
+  safety: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 3.5 26.5 7.5v7.8c0 6.4-4.4 11-10.5 13.2C9.9 26.3 5.5 21.7 5.5 15.3V7.5z"/><path d="m11.5 16 3.2 3.2 6-6.2"/></svg>',
+};
 const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M3.5 10h12.5"/><path pathLength="1" d="M10.8 4.6 16.2 10l-5.4 5.4"/></svg>';
 ---
 <BaseLayout lang={lang} title={A.meta.title[lang]} description={A.meta.description[lang]} alternates={{ vi: nav.about.href.vi, en: nav.about.href.en }}>
-  <VideoModal slot="fixed" lang={lang} />
-
-  <!-- 1. intro: the video under a shade, the message at the bottom left -->
+  <!-- 1. hero (Figma 821:7085): the factory video full screen (user: a video, not the still); the label chip and "scroll down" on the left, the title
+       at column 7, all on the bottom line -->
   <section class="ab-hero" data-bg="sky" aria-labelledby="ab-title">
-    <video class="ab-hero-video" autoplay muted loop playsinline preload="metadata" poster={POSTER} aria-hidden="true" data-ab-video><source src={VIDEO} type="video/mp4" /></video>
-    <span class="ab-hero-shade" aria-hidden="true"></span>
+    <video class="ab-hero-img" autoplay muted loop playsinline preload="metadata" poster={A.hero.poster} aria-hidden="true" data-ab-hero-img><source src={A.hero.video} type="video/mp4" /></video>
     <div class="ab-hero-in">
-      <p class="ab-mono ab-mono--inv" data-ab-up>{A.hero.label[lang]}</p>
+      <div class="ab-hero-side">
+        <p class="ab-chip" data-ab-up><span aria-hidden="true"></span>{A.hero.label[lang]}</p>
+        <p class="ab-scroll" data-ab-up>{A.hero.scroll[lang]}</p>
+      </div>
       <h1 class="ab-h1" id="ab-title" data-ab-reveal>{br(A.hero.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h1>
-      <div class="ab-hero-foot" data-ab-up>
-        <p class="ab-hero-lead">{A.hero.lead[lang]}</p>
-        <button class="btn btn--inv wipe" type="button" data-video={VIDEO} data-poster={POSTER}>
-          <span>{A.hero.video[lang]}</span>
-          <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 4.2v11.6L15.6 10z"/></svg>
-        </button>
-      </div>
     </div>
   </section>
 
-  <!-- 2. vision, mission, core values -->
-  <section class="ab-sec ab-sec--white rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-vision">
-    <div class="ab-top">
-      <p class="ab-mono" data-ab-up>{A.vision.label[lang]}</p>
-      <h2 class="ab-h2" id="ab-vision" data-ab-reveal>{br(A.vision.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+  <!-- 1b. the intro (Figma 822:7347), laid out and moving as telhaclarke.com.au's "01 Studio" (user): the photo in
+       columns 1–2 holds still for a while as the page scrolls (about.js), the label and the lead at column 7, the
+       statement across the page with its first line indented by three columns, then the pledge. Lines rise out of
+       masks, the labels letter by letter (about.js) -->
+  <section class="ab-intro rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-intro">
+    <div class="ab-intro-pic" data-ab-pic><img src={A.intro.img} width="640" height="801" alt={A.intro.imgAlt[lang]} loading="lazy" decoding="async" /></div>
+    <div class="ab-intro-head">
+      <p class="ab-intro-label" data-ab-chars>{A.intro.label[lang]}</p>
+      <p class="ab-intro-lead" data-ab-lines>{A.intro.lead[lang]}</p>
     </div>
-    <div class="ab-vm">
-      {A.vision.cards.map((c) => (
-        <article class="ab-card" data-ab-up>
-          <p class="ab-tag">{c.tag[lang]}</p>
-          <h3 class="ab-h3">{c.title[lang]}</h3>
-          <p class="ab-p">{c.body[lang]}</p>
-        </article>
-      ))}
+    <h2 class="ab-intro-state" id="ab-intro" data-ab-lines><span class="ab-indent" aria-hidden="true"></span>{A.intro.statement[lang]}</h2>
+    <p class="ab-intro-tag"><img src="/assets/home/s6-clients/quote.svg" width="22" height="16" alt="" /><span data-ab-chars="rise">{A.intro.pledgeTag[lang]}</span></p>
+    <blockquote class="ab-intro-pledge"><p data-ab-lines>{A.intro.pledge[lang]}</p></blockquote>
+    <!-- the letter's title bar: it scrolls on, only the sheet and the marquee are held (user) -->
+    <div class="ab-letter-bar">
+      <p class="ab-letter-h">{A.letter.heading[lang]}</p>
+      <span class="ab-letter-role">{A.letter.sign.role[lang]}</span>
+      <span class="ab-letter-year">{A.letter.year}</span>
     </div>
-    <div class="ab-values">
-      <p class="ab-mono ab-values-label" data-ab-up>{A.vision.valuesLabel[lang]}</p>
-      <ol class="ab-values-list">
-        {A.vision.values.map((v, i) => (
-          <li class="ab-value" data-ab-up>
-            <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
-            <span class="ab-num">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="ab-value-t">{v.title[lang]}</h3>
-            <p class="ab-p">{v.body[lang]}</p>
-          </li>
+  </section>
+
+  <!-- 1c. the CEO's open letter (Figma 826:7830): the title bar, then the A4 sheet over a marquee of the three values.
+       Pinned, the sheet rises and unfolds its three folds with the scroll, as the clients' letter popup does on a
+       click (user), the letter in the CEO's hand (about.js) -->
+  <section class="ab-letter rail-edge" data-bg="surface" data-theme="light" aria-label={A.letter.heading[lang]} data-ab-letter>
+    <div class="ab-letter-stage">
+      <div class="ab-marq" aria-hidden="true">
+        <div class="ab-marq-track" data-ab-marq>
+          {[0, 1].map(() => (
+            <div class="ab-marq-set">
+              {A.letter.marquee.map((m) => <><span class="ab-marq-w">{m[lang]}</span><span class="ab-marq-dot"></span></>)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <!-- the sheet folded in three (as the clients' letter popup, LetterModal): each third shows its part of the same
+           page; the first carries the real text, the other two are copies for the eye -->
+      <div class="ab-paper" data-ab-paper>
+        {['top', 'mid', 'bot'].map((k, n) => (
+          <div class={`ab-fold ab-fold--${k}`} data-ab-fold={k} aria-hidden={n > 0 ? 'true' : undefined}>
+            <div class="ab-face">
+              <article class="ab-sheet" style={`--n:${n}`}>
+                <img class="ab-sheet-tex" src="/assets/about/paper.webp" width="900" height="1350" alt="" loading="lazy" decoding="async" />
+                <span class="ab-sheet-photo"><img src={A.letter.sign.photo} width="420" height="668" alt={n === 0 ? A.letter.sign.name[lang] : ''} loading="lazy" decoding="async" /></span>
+                <div class="ab-sheet-text">
+                  <p class="ab-sheet-greet">{A.letter.greeting[lang]}</p>
+                  <div class="ab-sheet-body">{A.letter.body.map((b) => <p>{b[lang]}</p>)}</div>
+                </div>
+                <div class="ab-sheet-sign">
+                  <img src={A.letter.sign.img} width="130" height="100" alt="" />
+                  <strong>{A.letter.sign.name[lang]}</strong>
+                  <span>{A.letter.sign.role[lang]}</span>
+                </div>
+              </article>
+            </div>
+            {k === 'top' && <span class="ab-back ab-back--cover"><span class="ab-emboss"><span></span></span></span>}
+            {k === 'bot' && <span class="ab-back ab-back--plain"></span>}
+            <span class="ab-shade" aria-hidden="true"></span>
+          </div>
         ))}
-      </ol>
+      </div>
     </div>
   </section>
 
-  <!-- 3. milestones -->
-  <section class="ab-sec ab-sec--canvas rail-edge" data-bg="canvas" data-theme="light" aria-labelledby="ab-story">
-    <div class="ab-top">
-      <p class="ab-mono" data-ab-up>{A.story.label[lang]}</p>
-      <div class="ab-main">
-        <h2 class="ab-h2" id="ab-story" data-ab-reveal>{br(A.story.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-        <p class="ab-lead" data-ab-up>{A.story.lead[lang]}</p>
-      </div>
+  <!-- 2a. vision & mission (Figma 832:7863 / 832:8027): a full screen each, photo under a #010E19 69% shade; a hairline
+       across the middle (20% white track, its white fill runs with the scroll, about.js), "01/" above it, the word big
+       below it, the text at column 8. Pinned: the slides change in place (the photo slides across, the words fade, the
+       line stays and fills again); idle, the page scrolls on by itself, 10 s a slide -->
+  <section class="ab-vm" data-bg="sky" aria-label={A.vision.vmLabel[lang]} data-ab-vm>
+    <div class="ab-vm-pics" aria-hidden="true">
+      {A.vision.cards.map((c, i) => <div class="ab-vm-pic" data-ab-vm-pic={i}><img src={c.img} width="1920" height="1080" alt="" loading="lazy" decoding="async" /></div>)}
     </div>
-    <ol class="ab-steps">
-      {A.story.steps.map((s) => (
-        <li class="ab-step" data-ab-up>
+    <!-- the line, the words and the texts in one layer: it fades up as the section comes in (about.js) -->
+    <div class="ab-vm-ui" data-ab-vm-ui>
+    <span class="ab-vm-line" aria-hidden="true"><span class="ab-vm-fill" data-ab-vm-fill></span></span>
+    <!-- the words in a column (unitedcarriers.com/about): the current one under the line, filling white left to right
+         with it; done, it rises above the line, greyed, and the next comes up -->
+    <div class="ab-vm-reel" data-ab-vm-reel>
+      {A.vision.cards.map((c, i) => <h3 class="ab-vm-word" data-ab-vm-word={i}>{c.tag[lang]}<span class="ab-vm-fillw" aria-hidden="true"><span>{c.tag[lang]}</span></span></h3>)}
+    </div>
+    {A.vision.cards.map((c, i) => (
+      <div class="ab-vm-text" data-ab-vm-text={i}>
+        <p class="ab-vm-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}/</p>
+        <p class="ab-vm-p">{c.title[lang]} {c.body[lang]}</p>
+      </div>
+    ))}
+    </div>
+  </section>
+
+  <!-- 2b. core values as rows (unitedcarriers.com "what we stand for"): number, the value large, the work behind it,
+       its icon; the row at the screen's middle (or under the pointer) lights up, the others wait greyed -->
+  <section class="ab-sec ab-sec--white ab-vals rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-values">
+    <div class="ab-top">
+      <p class="ab-mono" data-ab-up>{A.vision.valuesLabel[lang]}</p>
+      <h2 class="ab-h2" id="ab-values" data-ab-reveal>{br(A.vision.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+    </div>
+    <ol class="ab-vals-list">
+      {A.vision.values.map((v, i) => (
+        <li class="ab-val" data-ab-val data-ab-up>
           <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
-          <span class="ab-year">{s.year[lang]}</span>
-          <p class="ab-p">{s.body[lang]}</p>
-          <p class="ab-event"><span class="ab-event-l">{A.story.eventLabel[lang]}</span><span class="ab-event-t">{s.event[lang]}</span></p>
+          <span class="ab-num">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="ab-val-t">{v.title[lang]}</h3>
+          <p class="ab-p">{v.body[lang]}</p>
+          <span class="ab-val-ic" aria-hidden="true" set:html={icons[v.icon]} />
         </li>
       ))}
     </ol>
   </section>
 
-  <!-- 4. capabilities -->
-  <section class="ab-sec ab-sec--white rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-caps">
+  <!-- 3. milestones (Figma 832:8581): the heading and the arrows on one row; one card per period (the active one white,
+       at the left; the others outlined, their years greyed), each with its years, a photo, a hairline, the title and the
+       text; under them a ruler 2004 → this year, its blue marker over the active period. Arrows, drag / swipe, a click
+       on a card or a year (about.js) -->
+  <section class="ab-sec ab-sec--canvas ab-hist rail-edge" data-bg="canvas" data-theme="light" aria-labelledby="ab-story" data-ab-hist>
+    <div class="ab-hist-bar" data-ab-up>
+      <h2 class="ab-hist-h" id="ab-story">{A.story.heading[lang]}</h2>
+      <div class="ab-nav">
+        <button class="ab-arr" type="button" aria-label={A.story.prev[lang]} data-ab-hist-prev disabled set:html={arrL} />
+        <button class="ab-arr" type="button" aria-label={A.story.next[lang]} data-ab-hist-next set:html={arrR} />
+      </div>
+    </div>
+    <div class="ab-hist-view" data-ab-up>
+      <ol class="ab-hist-track" data-ab-hist-track>
+        {periods.map((s, i) => (
+          <li class={`ab-hist-card${i === 0 ? ' is-on' : ''}`} data-l={s.l} data-w={s.w} data-from={s.from} data-to={s.to}>
+            <span class="ab-hist-year">{s.year[lang]}</span>
+            <div class="ab-hist-low">
+              <div class={`ab-hist-img${s.logo ? ' ab-hist-img--logo' : ''}`}>
+                <img src={s.img} width={s.logo ? 201 : 600} height={s.logo ? 46 : 408} alt="" loading="lazy" decoding="async" draggable="false" />
+              </div>
+              <span class="ab-hist-rule" aria-hidden="true"></span>
+              <div class="ab-hist-foot">
+                <div class="ab-hist-head">
+                  {s.pre && <p class="ab-hist-pre">{s.pre[lang]}</p>}
+                  <h3 class="ab-hist-t" set:html={rich(s.title[lang])} />
+                </div>
+                <p class="ab-hist-p">{s.body[lang]}</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="ab-ruler" data-ab-up>
+      <div class="ab-ruler-scale" style={`--yrs:${Y1 - Y0}`}>
+        <span class="ab-ruler-on" data-ab-ruler-on style={`left:${periods[0].l}%;width:${periods[0].w}%`}></span>
+        {rulerYears.map((y) => (
+          <button class="ab-ruler-y" type="button" style={`left:${((y - Y0) / (Y1 - Y0) * 100).toFixed(3)}%`} data-year={y} tabindex="-1" aria-label={String(y)}></button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. capabilities as the process (ironsidecomputers.com): the heading, a statement centred, then the three steps as
+       rows, a large photo and its text, sides alternating; figures count up -->
+  <section class="ab-sec ab-sec--white ab-proc rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-caps">
     <div class="ab-top">
       <p class="ab-mono" data-ab-up>{A.caps.label[lang]}</p>
       <div class="ab-main">
         <h2 class="ab-h2" id="ab-caps" data-ab-reveal>{br(A.caps.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <p class="ab-lead" data-ab-up>{A.caps.statement[lang]} {A.caps.lead[lang]}</p>
         <a class="btn wipe" href={nav.capabilities.href[lang]} data-ab-up><span>{A.caps.cta[lang]}</span><Fragment set:html={arrow} /></a>
       </div>
     </div>
-    <div class="ab-caps">
-      {A.caps.cards.map((c) => (
-        <article class="ab-cap" data-ab-up>
-          <div class="ab-cap-img"><img src={c.img} width="2720" height="1530" alt="" loading="lazy" decoding="async" data-ab-par /></div>
-          <h3 class="ab-h3">{br(c.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h3>
-          <p class="ab-p">{c.body[lang]}</p>
-          <dl class="ab-stats">
-            {c.stats.map((s) => (
-              <div class="ab-stat">
-                <dt class="ab-stat-n"><span data-count={s.count} data-thousands={s.count >= 1000 ? sep : undefined}>{fmt(s.count)}</span><span class="ab-acc">{s.acc}</span></dt>
-                <dd class="ab-stat-l">{s.label[lang]}</dd>
-              </div>
-            ))}
-          </dl>
-        </article>
+    <ol class="ab-caps">
+      {A.caps.steps.map((c, i) => (
+        <li class="ab-cap">
+          <div class="ab-cap-img" data-ab-up><img src={c.img} width="2720" height="1530" alt="" loading="lazy" decoding="async" data-ab-par /></div>
+          <div class="ab-cap-t" data-ab-up>
+            <h3 class="ab-cap-h">{c.title[lang]}</h3>
+            <p class="ab-p">{c.body[lang]}</p>
+            {c.tags.length > 0 && <ul class="ab-tags">{c.tags.map((t) => <li>{t}</li>)}</ul>}
+            {c.stats.length > 0 && (
+              <dl class="ab-stats">
+                {c.stats.map((s) => (
+                  <div class="ab-stat">
+                    <dt class="ab-stat-n"><span data-count={s.count} data-thousands={s.count >= 1000 ? sep : undefined}>{fmt(s.count)}</span><span class="ab-acc">{s.acc}</span></dt>
+                    <dd class="ab-stat-l">{s.label[lang]}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <p class="ab-cap-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}.</p>
+          </div>
+        </li>
       ))}
-    </div>
+    </ol>
   </section>
 
-  <!-- 5. certificates & key partners -->
-  <section class="ab-sec ab-sec--canvas rail-edge" data-bg="canvas" data-theme="light" aria-labelledby="ab-trust">
+  <!-- 4b. the team behind the promise: a horizontal slider (drag, wheel sideways or the arrows; about.js) -->
+  <section class="ab-sec ab-team" data-bg="sky" aria-labelledby="ab-team" data-ab-team>
     <div class="ab-top">
-      <p class="ab-mono" data-ab-up>{A.trust.label[lang]}</p>
+      <p class="ab-mono ab-mono--inv" data-ab-up>{A.team.label[lang]}</p>
       <div class="ab-main">
+        <h2 class="ab-h2" id="ab-team" data-ab-reveal>{br(A.team.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
+        <div class="ab-bar" data-ab-up><span class="ab-rule" aria-hidden="true"><span class="ab-rule-fill" data-ab-rule></span></span>
+          <p class="ab-lead">{A.team.lead[lang]}</p>
+          <div class="ab-nav">
+            <button class="ab-arr" type="button" aria-label={A.team.prev[lang]} data-ab-team-prev set:html={arrL} />
+            <button class="ab-arr" type="button" aria-label={A.team.next[lang]} data-ab-team-next set:html={arrR} />
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="ab-team-track" data-ab-team-track>
+      {A.team.people.map((m) => (
+        <li class="ab-member" data-ab-up>
+          <div class="ab-member-img">
+            {m.img ? <img src={m.img} width="900" height="1200" alt="" loading="lazy" decoding="async" draggable="false" />
+              : <svg class="ab-member-ph" viewBox="0 0 300 400" aria-hidden="true"><circle cx="150" cy="150" r="62" /><path d="M40 400c0-72 50-128 110-128s110 56 110 128z" /></svg>}
+          </div>
+          <p class="ab-member-role">{m.role[lang]}</p>
+          <h3 class="ab-h3">{m.name[lang]}</h3>
+          <p class="ab-p">{m.line[lang]}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 5. certificates & partners (Figma 834:9201): the label, and from column 5 the title and the lead; three certificate
+       cards; three featured jobs (two side by side, one full width), a title over each photo and a frosted "see more";
+       then all the clients: the heading and the counts over three logo strips edge to edge, running on a loop -->
+  <section class="ab-sec ab-sec--white ab-trust rail-edge" data-bg="surface" data-theme="light" aria-labelledby="ab-trust">
+    <div class="ab-trust-top">
+      <p class="ab-mono ab-trust-label" data-ab-up>{A.trust.label[lang]}</p>
+      <div class="ab-trust-main">
         <h2 class="ab-h2" id="ab-trust" data-ab-reveal>{br(A.trust.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-        <p class="ab-lead" data-ab-up>{A.trust.lead[lang]}</p>
+        <p class="ab-lead ab-trust-lead" data-ab-up>{A.trust.lead[lang]}</p>
       </div>
     </div>
     <ul class="ab-certs">
@@ -143,48 +303,48 @@ const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20"
         </li>
       ))}
     </ul>
-    <p class="ab-mono ab-sub" data-ab-up>{A.trust.partnersLabel[lang]}</p>
-    <div class="ab-partners">
-      {A.trust.partners.map((p) => (
-        <article class="ab-partner" data-ab-up>
-          <div class="ab-partner-img"><img src={p.img} width="1200" height="900" alt="" loading="lazy" decoding="async" /></div>
-          <div class="ab-partner-t">
-            <h3 class="ab-h3">{p.name}</h3>
-            <p class="ab-p">{p.body[lang]}</p>
-          </div>
+    <div class="ab-jobs">
+      {A.trust.partners.map((p, i) => (
+        <article class={`ab-job${i === A.trust.partners.length - 1 ? ' ab-job--wide' : ''}`} data-ab-up>
+          <img class="ab-job-img" src={p.img} width="1600" height="900" alt="" loading="lazy" decoding="async" />
+          <h3 class="ab-job-t">{br(p.name[lang]).map((l, k) => <>{k > 0 && <br />}{l}</>)}</h3>
+          <a class="ab-job-more" href={nav.projects.href[lang]}><span>{A.trust.more[lang]}</span><Fragment set:html={arrowR} /></a>
         </article>
       ))}
     </div>
-    <div class="ab-clients-head" data-ab-up>
-      <p class="ab-mono">{A.trust.clientsLabel[lang]}</p>
-      <p class="ab-mono">{A.trust.clientsCount[lang]}</p>
+    <div class="ab-clients">
+      <div class="ab-clients-head" data-ab-up>
+        <p class="ab-clients-t">{br(A.trust.clientsLabel[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>
+        <p class="ab-clients-n"><span>{A.trust.clientsProjects[lang]}</span><span>{A.trust.clientsCount[lang]}</span></p>
+      </div>
+      <!-- three strips (the second one reversed, each in a shifted order and offset as in Figma), two copies each -->
+      <div class="ab-marquee" data-ab-marquee>
+        {[0, 1, 2].map((r) => {
+          const row = [...aboutClients.slice(r * 2), ...aboutClients.slice(0, r * 2)];
+          return (
+            <div class={`ab-strip ab-strip--${r}`}>
+              {[0, 1].map((copy) => (
+                <ul class="ab-row" aria-hidden={copy || r ? 'true' : undefined}>
+                  {row.map((c) => (
+                    <li class="ab-client wipe">
+                      <span class="ab-logo" style={`width:${(c.iw / 300 * 100).toFixed(2)}%`}><img src={`/assets/home/s2-about/clients/${c.src}`} width={c.iw} height={c.ih} alt={copy || r ? '' : c.name} loading="lazy" decoding="async" /></span>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          );
+        })}
+      </div>
     </div>
-    <ul class="ab-clients">
-      {aboutClients.map((c) => (
-        <li class="ab-client" data-ab-up>
-          <span class="ab-logo" style={`width:${(c.iw / 300 * 100).toFixed(2)}%`}><img src={`/assets/home/s2-about/clients/${c.src}`} alt={c.name} loading="lazy" decoding="async" /></span>
-        </li>
-      ))}
-    </ul>
   </section>
 
-  <!-- 6. closing call -->
-  <!-- on the dark, as the home page's closing call: the footer's big logo grows out of the header logo across it -->
-  <section class="ab-sec ab-cta" data-bg="sky" aria-labelledby="ab-cta">
-    <span class="ab-line" aria-hidden="true"><span class="ab-fill"></span></span>
-    <div class="ab-cta-in" data-ab-cta>
-    <div class="ab-cta-t">
-      <h2 class="ab-h2" id="ab-cta" data-ab-reveal>{br(A.cta.title[lang]).map((l, i) => <>{i > 0 && <br />}{l}</>)}</h2>
-      <p class="ab-lead" data-ab-up>{A.cta.lead[lang]}</p>
-    </div>
-    <div class="ab-cta-btns" data-ab-up>
-      <a class="btn btn--inv wipe" href={contact.profile} download={contact.profileName}>
-        <span>{A.cta.profile[lang]}</span>
-        <svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path pathLength="1" d="M10 3.5v11"/><path pathLength="1" d="M4.6 9.6 10 15l5.4-5.4"/></svg>
-      </a>
-      <a class="btn btn--fill wipe" href={nav.contact.href[lang]}><span>{A.cta.quote[lang]}</span><Fragment set:html={arrow} /></a>
-    </div>
-    </div>
+  <!-- 6. closing call: the home page's (ClosingCall.astro: the ground in perspective, the title, held back under the
+       section above), the same title and quote button, plus the E-Profile download (user) -->
+  <section class="ab-call" aria-labelledby="ab-cta">
+    <ClosingCall title={useTranslations(lang)('s6.cta')} titleId="ab-cta"
+      primary={{ href: nav.contact.href[lang], label: useTranslations(lang)('s6.quoteBtn') }}
+      second={{ href: contact.profile, label: A.cta.profile[lang], download: contact.profileName }} />
   </section>
 </BaseLayout>
 
@@ -194,20 +354,23 @@ const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20"
 
 <style>
   /* vertical spaces: × the screen against the 1920 × 1080 frame (as the home page's heading blocks) */
-  .ab-hero, .ab-sec { --vk: min(calc(100vw / 1920), calc(100vh / 1080)); }
+  .ab-hero, .ab-sec, .ab-intro, .ab-letter, .ab-vm { --vk: min(calc(100vw / 1920), calc(100vh / 1080)); }
 
   /* ---------- 1. intro ---------- */
   .ab-hero { position: relative; height: 100vh; min-height: 560px; overflow: hidden; color: var(--color-text-inverse); background: var(--scene-sky); }
-  .ab-hero-video { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; will-change: transform; }
-  /* the shade: the message stays legible on a light frame, darkest at the bottom where it sits */
-  .ab-hero-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(2 23 42 / .35), rgb(2 23 42 / .15) 35%, rgb(2 23 42 / .75)); }
-  .ab-hero-in {
-    position: absolute; left: var(--pad); right: var(--pad-r); bottom: calc(48 * var(--vk));
-    display: flex; flex-direction: column; align-items: flex-start; gap: calc(40 * var(--vk));
-  }
-  .ab-h1 { margin: 0; font: var(--type-h1); font-size: max(36px, calc(80 / 1920 * 100vw)); letter-spacing: var(--ls-h1); text-transform: uppercase; }
-  .ab-hero-foot { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-  .ab-hero-lead { margin: 0; max-width: calc(5 * var(--col) + 4 * var(--gut)); font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
+  .ab-hero-img { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; object-fit: cover; display: block; will-change: transform; }
+  /* the overlay over the video: #021C30 at 20% (user) */
+  .ab-hero::after { content: ''; position: absolute; inset: 0; background: rgb(2 28 48 / .2); pointer-events: none; }
+  .ab-hero-in { z-index: 1; }
+  /* the bottom line, 20 from the foot: the chip and "scroll down" in columns 1–6, the title from column 7 */
+  .ab-hero-in { position: absolute; left: var(--pad); right: var(--pad-r); bottom: calc(20 * var(--vk)); display: flex; gap: var(--gut); }
+  .ab-hero-side { width: calc(6 * var(--col) + 5 * var(--gut)); flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+  .ab-h1 { margin: 0; max-width: calc(805 / 1920 * 100vw); font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; }
+  /* the label chip (Figma 822:7567): glass, a 6px white square, caption/lg */
+  .ab-chip { margin: 0; display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; background: rgb(255 255 255 / .1);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; }
+  .ab-chip span { width: 6px; height: 6px; flex: none; background: var(--color-bg-accent); }
+  .ab-scroll { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; opacity: .5; line-height: 1; }
   /* the button on the dark: white stroke and text; the primary fill wipes in on hover (global .btn) */
   .btn--inv { color: var(--color-text-inverse); border-color: var(--color-border-inverse); }
   .btn--fill { --wipe: var(--color-bg-heading); background: var(--color-bg-primary); border-color: var(--color-bg-primary); color: var(--color-text-inverse); }
@@ -215,7 +378,100 @@ const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20"
   /* ---------- shared blocks ---------- */
   .ab-sec { position: relative; display: flex; flex-direction: column; gap: calc(96 * var(--vk)); padding: calc(160 * var(--vk)) var(--pad-r) calc(160 * var(--vk)) var(--pad); color: var(--color-text-heading); }
   .ab-sec--white { background: var(--color-bg-surface); }
+  /* ---------- 1b. intro (Figma 822:7347, as telhaclarke.com.au "01 Studio") ---------- */
+  .ab-intro { position: relative; z-index: 2; display: grid; /* above the held hero, which it slides up over */ grid-template-columns: repeat(12, var(--col)); column-gap: var(--gut); align-items: start;
+    padding: var(--pad) var(--pad-r) calc(24 * var(--vk)) var(--pad); background: var(--color-bg-surface); /* top = the sides (user) */ color: var(--color-text-heading); }
+  .ab-intro-pic { grid-column: 1 / span 2; grid-row: 1; aspect-ratio: 290 / 363; overflow: hidden; background: var(--color-bg-canvas); position: relative; z-index: 1; }
+  .ab-intro-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ab-intro-head { grid-column: 7 / span 5; grid-row: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+  .ab-intro-label { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; line-height: 1; }
+  .ab-intro-lead { margin: 0; max-width: calc(5 * var(--col) + 4 * var(--gut)); font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  /* the statement: body face, 88 bold at 1920, the first line indented by three columns */
+  .ab-intro-state { grid-column: 1 / -1; margin: calc(296 * var(--vk)) 0 0;
+    font: 700 max(40px, calc(88 / 1920 * 100vw))/1.05 var(--font-body); letter-spacing: -.07em; } /* Figma 1.15 / -6%, tightened (user) */
+  .ab-intro-tag { grid-column: 4 / span 3; margin: calc(233 * var(--vk)) 0 0; display: flex; align-items: center; gap: 12px;
+    font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; line-height: 1; }
+  .ab-intro-tag img { width: max(18px, calc(22 / 1920 * 100vw)); height: auto; flex: none; }
+  .ab-intro-pledge { grid-column: 7 / span 4; margin: calc(233 * var(--vk)) 0 0; }
+  .ab-intro-pledge p { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  /* masked lines (about.js): each line clips its text, which rises from below */
+  .ab-intro :global(.ab-ln) { overflow: clip; overflow-clip-margin: .12em; padding-bottom: .04em; }
+  /* the indent as an empty box (as telhaclarke.com.au), not text-indent, which the split words would inherit */
+  .ab-indent { display: inline-block; width: calc(3 * (var(--col) + var(--gut))); }
+  .ab-intro :global(.ab-ch-mask) { display: inline-block; overflow: clip; vertical-align: top; }
+
+  /* ---------- 1c. the open letter (Figma 826:7830) ---------- */
+  /* the bar starts under the fixed logo (as the intro), the sheet fills the rest of the screen, up to its 991 at 1080 */
+  /* the held screen: only the sheet and the marquee, centred in the viewport (user) */
+  .ab-letter { position: relative; height: 100vh; min-height: 640px; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+    padding: 0 var(--pad-r) 0 var(--pad); background: var(--color-bg-surface); color: var(--color-text-heading); }
+  .ab-letter-bar { grid-column: 1 / -1; margin-top: calc(257 * var(--vk)); display: flex; justify-content: space-between; align-items: center; }
+  .ab-letter-h, .ab-letter-year { margin: 0; width: var(--col); font: var(--type-body-sm-medium); letter-spacing: 0; }
+  .ab-letter-year { text-align: right; }
+  .ab-letter-role { font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; color: rgb(6 50 85 / .4); line-height: 1; }
+  .ab-letter-stage { position: relative; display: flex; justify-content: center; perspective: 2600px; }
+  /* the marquee behind the sheet: the three values, 160 medium at 1920, 20%, dots between */
+  .ab-marq { position: absolute; top: 50%; left: 50%; width: 100vw; transform: translate(-50%, -50%); overflow: hidden; padding: .3em 0; pointer-events: none; } /* padding: room for the accents */
+  .ab-marq-track { display: flex; width: max-content; will-change: transform; }
+  .ab-marq-set { display: flex; align-items: center; gap: calc(112 / 1920 * 100vw); padding-right: calc(112 / 1920 * 100vw); }
+  .ab-marq-w { will-change: opacity; font: 500 max(64px, calc(160 / 1920 * 100vw))/1.3 var(--font-body); letter-spacing: -.045em; text-transform: uppercase; white-space: nowrap; opacity: .2; } /* full while the letter is closed, to 20% as it opens (about.js) */
+  /* the dots: the secondary green while the letter is closed, to the ink at 10% (Figma) as it opens (about.js) */
+  .ab-marq-dot { width: max(18px, calc(40 / 1920 * 100vw)); aspect-ratio: 1; flex: none; border-radius: 50%; background: rgb(6 50 85 / .1); }
+  /* the A4 (700 × 991 at 1920 × 1080), its type in units of the sheet (cqh / cqw) so it reads the same at every size */
+  .ab-paper { position: relative; transform-style: preserve-3d; height: min(calc(991 * var(--vk)), calc(100vh - 40px)); aspect-ratio: 699.8 / 991; container-type: size; }
+  /* the folds (as LetterModal): three thirds hinged on the creases, the top and bottom turned by about.js */
+  .ab-fold { position: absolute; left: 0; right: 0; height: calc(100% / 3); transform-style: preserve-3d; }
+  .ab-fold--top { top: 0; transform-origin: 50% 100%; z-index: 2; }
+  .ab-fold--mid { top: calc(100% / 3); }
+  .ab-fold--bot { top: calc(200% / 3); transform-origin: 50% 0; z-index: 1; }
+  .ab-face, .ab-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .ab-face { overflow: hidden; background: var(--color-bg-surface); box-shadow: 0 0 0 1px rgb(6 50 85 / .04); }
+  .ab-back { transform: rotateX(180deg); background: linear-gradient(to bottom, #ecebe7, #f6f5f2); }
+  /* folded, the top third's back is the cover, outermost when closed: blank paper, the logo embossed (user); the
+     bottom third's back the same paper, no logo (the inside, user) */
+  .ab-back--plain { background: url(/assets/about/paper.webp) center / cover, #f4f3ef; }
+  .ab-back--cover { display: flex; align-items: center; justify-content: center; background: url(/assets/about/paper.webp) center / cover, #f4f3ef; }
+  /* the filter on the wrapper: a mask clips its own element's filter away */
+  .ab-emboss { width: 36cqw; aspect-ratio: 703.5 / 160; filter: drop-shadow(0 -1px 0 rgb(2 23 42 / .16)) drop-shadow(0 1px 0 rgb(255 255 255 / .95)); }
+  .ab-emboss span { display: block; width: 100%; height: 100%; background: #e9e7e1;
+    -webkit-mask: url(/assets/ui/logo-blue.svg) center / contain no-repeat; mask: url(/assets/ui/logo-blue.svg) center / contain no-repeat; }
+  /* the shade as a fold turns (.ab-shade, about.js), and the creases: a faint shadow either side of each fold line */
+  .ab-shade { position: absolute; inset: 0; background: rgb(2 23 42); opacity: 0; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: opacity; } /* its opacity = the shade's alpha (about.js) */
+  .ab-fold::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .ab-fold--top::before { background: linear-gradient(to bottom, transparent 92%, rgb(2 23 42 / .035)); }
+  .ab-fold--mid::before { background: linear-gradient(to bottom, rgb(2 23 42 / .035), transparent 8%), linear-gradient(to top, rgb(2 23 42 / .035), transparent 8%); }
+  .ab-fold--bot::before { background: linear-gradient(to top, transparent 92%, rgb(2 23 42 / .035)); }
+  /* the page (Figma 822:7646, 699.8 × 991): the whole sheet in each third, moved up by the thirds above it */
+  .ab-sheet { position: absolute; left: 0; right: 0; top: calc(var(--n) * -100%); height: 300%; overflow: hidden; background: var(--color-bg-surface); color: var(--color-text-heading); }
+  .ab-sheet-tex { position: absolute; left: 0; top: -2.96%; width: 100%; height: 105.92%; object-fit: cover; opacity: .5; pointer-events: none; }
+  /* the portrait: a 150 circle, 42 from the top */
+  .ab-sheet-photo { position: absolute; left: 50%; top: 4.238cqh; width: 21.43cqw; aspect-ratio: 1; transform: translateX(-50%); overflow: hidden; border-radius: 50%; background: #e5e7f4; }
+  .ab-sheet-photo img { position: absolute; left: -5.33%; top: 16%; width: 100.67%; height: auto; }
+  /* the letter, centred (9.39 above the middle), 523.68 wide, Allura 25.83 */
+  .ab-sheet-text { position: absolute; left: 12.58cqw; right: 12.58cqw; top: calc(50% - .947cqh); transform: translateY(-50%); display: flex; flex-direction: column; gap: 1.42cqh;
+    font: 400 2.607cqh/1.2 'Allura', cursive; letter-spacing: -.005em; font-feature-settings: 'ordn' 1, 'salt' 1; }
+  .ab-sheet-text p { margin: 0; }
+  .ab-sheet-greet { line-height: 1.3 !important; }
+  .ab-sheet-body { text-align: justify; }
+  /* the signature (130 × 100), the name (Allura 40) and the role (body/sm/bold), 39.48 from the foot */
+  .ab-sheet-sign { position: absolute; left: 50%; bottom: 3.984cqh; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2.42cqh; }
+  .ab-sheet-sign img { width: 18.58cqw; height: auto; }
+  .ab-sheet-sign strong { font: 400 4.036cqh/1 'Allura', cursive; white-space: nowrap; margin-top: .3cqh; }
+  .ab-sheet-sign span { margin-top: -.8cqh; font: 700 1.615cqh/1.3 var(--font-body); white-space: nowrap; }
+  @media (max-width: 900px) {
+    .ab-hero-in { flex-direction: column-reverse; gap: 24px; }
+    .ab-hero-side { width: auto; flex-direction: row; gap: 24px; align-items: center; }
+    .ab-h1 { max-width: none; }
+    .ab-intro { grid-template-columns: 1fr; row-gap: 32px; padding-top: 80px; padding-bottom: 80px; }
+    .ab-intro-pic, .ab-intro-head, .ab-intro-state, .ab-intro-tag, .ab-intro-pledge { grid-column: 1; grid-row: auto; margin-top: 0; }
+    .ab-intro-pic { width: 60%; }
+    .ab-indent { display: none; }
+    .ab-letter { height: auto; min-height: 0; padding-top: 80px; padding-bottom: 80px; }
+    .ab-paper { height: auto; width: calc(100vw - 2 * var(--pad)); }
+  }
+
   .ab-sec--canvas { background: var(--color-bg-canvas); }
+  .ab-trust { z-index: 1; } /* over the closing call, which it uncovers as it scrolls away (ClosingCall.astro) */
   /* label in column 1, the heading (and what follows it) in columns 5–12, as the home page's heading blocks */
   .ab-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
   .ab-main { width: calc(8 * var(--col) + 7 * var(--gut)); flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 48px; }
@@ -224,80 +480,224 @@ const arrow = '<svg class="btn-arrow" viewBox="0 0 20 20" width="20" height="20"
   .ab-mono--inv { color: rgb(255 255 255 / .7); }
   .ab-h2 { margin: 0; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; }
   .ab-h3 { margin: 0; font: var(--type-h3); letter-spacing: var(--ls-h3); text-wrap: balance; }
-  .ab-p { margin: 0; font: var(--type-body-sm-regular); font-size: var(--fs-body-md); line-height: 1.4; color: color-mix(in srgb, var(--color-text-paragraph) 80%, transparent); text-wrap: pretty; }
+  .ab-p { margin: 0; font: var(--type-body-md); letter-spacing: var(--ls-body-md); color: color-mix(in srgb, var(--color-text-paragraph) 80%, transparent); text-wrap: pretty; }
   .ab-lead { margin: 0; max-width: calc(6 * var(--col) + 5 * var(--gut)); font: var(--type-body-md); letter-spacing: var(--ls-body-md); text-wrap: pretty; }
   /* hairlines as the home page's: a 20% track, the dark fill runs in from the left with the scroll (about.js) */
   .ab-line { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
   .ab-fill { position: absolute; inset: 0; background: var(--color-border-strong); transform-origin: 0 50%; }
 
-  /* ---------- 2. vision, mission, values ---------- */
-  .ab-vm { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
-  .ab-card { display: flex; flex-direction: column; gap: calc(24 * var(--vk)); padding: calc(48 * var(--u)); background: var(--color-bg-canvas); }
-  .ab-card .ab-h3 { font-size: var(--fs-h2); }
-  .ab-tag { margin: 0 0 calc(24 * var(--vk)); font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; color: var(--color-bg-primary); }
-  .ab-values { display: flex; flex-direction: column; gap: calc(40 * var(--vk)); }
-  .ab-values-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gut); }
-  .ab-value { position: relative; display: flex; flex-direction: column; gap: 16px; padding-top: calc(24 * var(--u)); }
+  .ab-tag { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; color: var(--color-bg-primary); }
   .ab-num { font: var(--type-caption-lg); letter-spacing: var(--ls-caption); color: var(--color-bg-primary); }
-  .ab-value-t { margin: calc(24 * var(--vk)) 0 0; font: var(--type-h2); line-height: 1; letter-spacing: var(--ls-h2); }
 
-  /* ---------- 3. milestones ---------- */
-  .ab-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gut); }
-  .ab-step { position: relative; display: flex; flex-direction: column; gap: 16px; padding-top: calc(24 * var(--u)); }
-  .ab-year { font: var(--type-h3); letter-spacing: var(--ls-h3); color: var(--color-bg-primary); }
-  .ab-event { margin: auto 0 0; display: flex; flex-direction: column; gap: 8px; padding: calc(16 * var(--u)) calc(20 * var(--u)); background: var(--color-bg-surface); border-left: 2px solid var(--color-border-highlight); }
-  .ab-event-l { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
-  .ab-event-t { font: var(--type-body-sm); letter-spacing: var(--ls-body-sm); text-wrap: pretty; }
+  /* ---------- 2a. vision & mission (Figma 832:7863), pinned ---------- */
+  .ab-vm { position: relative; height: 100vh; min-height: 560px; overflow: hidden; color: var(--color-text-inverse); background: #010e19; }
+  .ab-vm-pics, .ab-vm-pic { position: absolute; inset: 0; }
+  .ab-vm-pic { overflow: hidden; }
+  .ab-vm-pic + .ab-vm-pic { visibility: hidden; } /* about.js slides it in */
+  .ab-vm-pic img { position: absolute; left: 0; top: -10%; width: 100%; height: 120%; max-width: none; object-fit: cover; will-change: transform; } /* room for the drift (about.js) */
+  .ab-vm-pics::after { content: ''; position: absolute; inset: 0; background: rgb(1 14 25 / .69); }
+  .ab-vm-ui, .ab-vm-text { position: absolute; inset: 0; pointer-events: none; }
+  .ab-vm-text + .ab-vm-text { visibility: hidden; opacity: 0; }
+  .ab-vm-line { position: absolute; left: var(--pad); right: var(--pad-r); top: 50%; height: 1px; background: rgb(255 255 255 / .2); }
+  .ab-vm-fill { position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+  .ab-vm-num, .ab-vm-p { position: absolute; margin: 0; }
+  .ab-vm-num { left: var(--pad); bottom: calc(50% + 16 * var(--vk)); font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; text-box: trim-both cap alphabetic; }
+  .ab-vm-reel { position: absolute; left: var(--pad); top: calc(50% + 56 * var(--vk)); display: flex; flex-direction: column; gap: calc(112 * var(--vk)); will-change: transform; } /* 112 = 56 + 56: a done word sits 56 above the line, as the current one 56 below */
+  /* the word greyed (30%), and over it a white copy shown from the left up to --p (about.js): a window sliding right
+     with the copy sliding back inside it, both transforms (no repaint per frame: the gradient clipped to the text
+     repainted and flickered) */
+  .ab-vm-word { --p: 0%; position: relative; margin: 0; font: 700 max(44px, calc(120 / 1920 * 100vw))/1 var(--font-body); letter-spacing: -.045em; text-transform: uppercase; white-space: nowrap; text-box: trim-both cap alphabetic;
+    color: rgb(255 255 255 / .3); padding: .3em 0 .25em; margin: -.3em 0 -.25em; }
+  .ab-vm-fillw { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc(var(--p) - 100%)); will-change: transform; }
+  .ab-vm-fillw > span { display: block; box-sizing: border-box; height: 100%; padding: .3em 0 .25em; color: #fff; text-box: trim-both cap alphabetic; transform: translateX(calc(100% - var(--p))); will-change: transform; }
+  .ab-vm-word + .ab-vm-word { opacity: 0; }
+  .ab-vm-p { left: calc(var(--pad) + 7 * (var(--col) + var(--gut))); top: calc(50% + 36 * var(--vk)); width: calc(4 * var(--col) + 3 * var(--gut)); font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); }
 
-  /* ---------- 4. capabilities ---------- */
-  .ab-caps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
-  .ab-cap { display: flex; flex-direction: column; gap: calc(24 * var(--vk)); }
-  .ab-cap-img { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--color-bg-canvas); margin-bottom: calc(16 * var(--vk)); }
+  /* ---------- 2b. core values as rows ---------- */
+  .ab-vals-list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid color-mix(in srgb, var(--color-border-strong) 20%, transparent); }
+  .ab-val { position: relative; display: grid; grid-template-columns: calc(4 * var(--col) + 3 * var(--gut)) calc(4 * var(--col) + 3 * var(--gut)) 1fr auto; gap: var(--gut); align-items: center; padding: calc(40 * var(--vk)) 0; }
+  .ab-val .ab-num { position: absolute; left: 0; top: calc(16 * var(--u)); }
+  .ab-val-t { margin: 0; font: var(--type-h1); font-size: max(32px, calc(72 / 1920 * 100vw)); line-height: 1; letter-spacing: var(--ls-h1); text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--color-text-heading) 14%, transparent); transition: color .5s var(--ease-out); padding-left: calc(64 * var(--u)); }
+  .ab-val .ab-p { grid-column: 3; max-width: 32em; opacity: .35; transition: opacity .5s var(--ease-out); }
+  .ab-val-ic { grid-column: 4; width: calc(44 * var(--k)); height: calc(44 * var(--k)); min-width: 28px; min-height: 28px; color: var(--color-bg-primary); opacity: .25; transition: opacity .5s; }
+  .ab-val-ic :global(svg) { width: 100%; height: 100%; display: block; }
+  .ab-val.is-on .ab-val-t { color: var(--color-text-heading); }
+  .ab-val .ab-num { font: var(--type-caption-lg-bold); color: color-mix(in srgb, var(--color-text-heading) 40%, transparent); transition: color .5s; }
+  .ab-val.is-on .ab-num { color: var(--color-bg-primary); }
+  .ab-val.is-on .ab-p, .ab-val.is-on .ab-val-ic { opacity: 1; }
+
+  /* ---------- shared: the slider bars (history, team) ---------- */
+  .ab-bar { position: relative; align-self: stretch; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding-top: calc(24 * var(--k)); }
+  .ab-nav { display: flex; align-items: center; gap: 8px; flex: none; }
+  /* the progress hairline above the bar, as the home testimonials' (.s7-rule): 20% track, the fill = how far along */
+  .ab-rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; overflow: hidden; background: color-mix(in srgb, currentColor 20%, transparent); }
+  .ab-rule-fill { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .9s var(--ease-out); }
+  /* the arrows, as the home testimonials' (.s7-arr): bare, 48 squares, primary on hover */
+  .ab-arr { width: max(40px, calc(48 * var(--k))); aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transition: color .4s var(--ease-out), opacity .4s; }
+  .ab-arr :global(svg) { width: max(24px, calc(31 * var(--k))); height: auto; overflow: visible; pointer-events: none; }
+  .ab-arr:is(:hover, :focus-visible) { color: var(--color-bg-primary); }
+  .ab-team .ab-arr:is(:hover, :focus-visible) { color: var(--color-text-highlight); }
+  .ab-arr:disabled { opacity: .25; pointer-events: none; }
+
+  /* ---------- 3. milestones: the history slider ---------- */
+  /* 3. milestones (Figma 832:8581): 204 / 32 / 64 at 1080 */
+  .ab-hist { overflow: hidden; gap: calc(32 * var(--vk)); padding-top: calc(204 * var(--vk)); padding-bottom: calc(64 * var(--vk)); }
+  .ab-hist-bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .ab-hist-h { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  .ab-hist-view { margin-right: calc(-1 * var(--pad-r)); touch-action: pan-y; cursor: grab; clip-path: inset(-50% -50% -50% 0); } /* cards that slid past the left edge are hidden, no hint (user) */
+  .ab-hist-view.is-drag { cursor: grabbing; user-select: none; }
+  .ab-hist-track { margin: 0; padding: 0; list-style: none; display: flex; gap: var(--gut); will-change: transform; }
+  /* a card: 7 columns × 640, padding 32; the active one white, the others outlined (#96A4AF) with their years at 20% */
+  .ab-hist-card { flex: none; box-sizing: border-box; width: calc(7 * var(--col) + 6 * var(--gut)); height: max(420px, calc(640 * var(--vk))); padding: calc(32 * var(--vk));
+    display: flex; flex-direction: column; justify-content: space-between; border: 1px solid color-mix(in srgb, var(--color-border-strong) 30%, transparent); /* as the ruler's small ticks (user) */ color: var(--color-text-heading);
+    cursor: pointer; transition: background-color .6s var(--ease-out), border-color .6s var(--ease-out); }
+  .ab-hist-card.is-on { background: var(--color-bg-surface); border-color: var(--color-bg-surface); cursor: auto; }
+  .ab-hist-year { font: 500 max(48px, calc(120 / 1920 * 100vw))/1.2 var(--font-body); letter-spacing: -.02em; white-space: nowrap; text-box: trim-both cap alphabetic; opacity: .2; transition: opacity .6s var(--ease-out); }
+  .ab-hist-card.is-on .ab-hist-year { opacity: 1; }
+  .ab-hist-low { display: flex; flex-direction: column; align-items: flex-end; gap: calc(32 * var(--vk)); }
+  .ab-hist-img { width: max(180px, calc(300 / 1920 * 100vw)); aspect-ratio: 300 / 204; overflow: hidden; }
+  .ab-hist-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ab-hist-img--logo { display: grid; place-items: center; background: var(--color-bg-primary); }
+  .ab-hist-img--logo img { width: 66.67%; height: auto; object-fit: contain; }
+  .ab-hist-rule { align-self: stretch; height: 1px; background: var(--color-border-default); }
+  .ab-hist-foot { align-self: stretch; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gut); }
+  .ab-hist-head { display: flex; flex-direction: column; gap: 12px; max-width: calc(375 / 1920 * 100vw + 40px); }
+  .ab-hist-pre { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; text-box: trim-both cap alphabetic; }
+  .ab-hist-t { margin: 0; font: var(--type-body-xl); letter-spacing: var(--ls-body-xl); }
+  .ab-hist-t :global(.ab-hist-mute) { color: color-mix(in srgb, var(--color-text-heading) 40%, transparent); }
+  .ab-hist-p { flex: none; width: max(200px, calc(300 / 1920 * 100vw)); margin: 0; font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); }
+
+  /* the ruler (60 tall, the scale 1800 of 1820): a tick each quarter (8, ink at 30%), a longer one (14) and a label every two
+     years; the blue marker (3) along the top over the active period */
+  .ab-ruler { height: 60px; padding-right: calc(20 / 1820 * 100%); }
+  .ab-ruler-scale { position: relative; height: 14px;
+    background: linear-gradient(to right, color-mix(in srgb, var(--color-border-strong) 30%, transparent) 1px, transparent 1px) 0 100% / calc(100% / (4 * var(--yrs, 22))) 8px repeat-x; }
+  .ab-ruler-y { position: absolute; top: 0; height: 14px; padding: 0; border: 0; border-left: 1px solid var(--color-border-strong); background: none; cursor: pointer; }
+  .ab-ruler-y::after { content: attr(data-year); position: absolute; top: 24px; left: 0; translate: -50% 0; font: var(--type-caption-md); letter-spacing: var(--ls-caption); color: var(--color-text-heading); text-box: trim-both cap alphabetic; }
+  .ab-ruler-y:first-of-type::after { translate: 0 0; }
+  .ab-ruler-y:last-of-type::after { translate: -100% 0; }
+  .ab-ruler-on { position: absolute; top: 0; height: 3px; background: var(--color-bg-primary); }
+
+  /* ---------- 4. capabilities: the process ---------- */
+  .ab-proc { gap: calc(120 * var(--vk)); }
+  .ab-caps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(160 * var(--vk)); }
+  /* a step: the photo over 7 columns, its text over 4 at the other side, a column apart; every other one mirrored */
+  .ab-cap { display: grid; grid-template-columns: calc(7 * var(--col) + 6 * var(--gut)) calc(4 * var(--col) + 3 * var(--gut)); justify-content: space-between; align-items: stretch; }
+  .ab-cap:nth-child(even) { grid-template-columns: calc(4 * var(--col) + 3 * var(--gut)) calc(7 * var(--col) + 6 * var(--gut)); }
+  .ab-cap:nth-child(even) .ab-cap-img { order: 2; }
+  .ab-cap-img { position: relative; overflow: hidden; aspect-ratio: 16 / 10; background: var(--color-bg-canvas); }
   .ab-cap-img img { position: absolute; left: 0; top: -8%; width: 100%; height: 116%; max-width: none; object-fit: cover; will-change: transform; }
-  .ab-cap .ab-p { max-width: 90%; }
-  .ab-stats { margin: calc(16 * var(--vk)) 0 0; display: flex; gap: calc(64 * var(--u)); padding-top: calc(24 * var(--u)); border-top: 1px solid var(--color-border-default); }
+  .ab-cap-t { display: flex; flex-direction: column; gap: calc(24 * var(--vk)); padding-top: calc(8 * var(--vk)); }
+  .ab-cap-n { margin: auto 0 0; padding-top: calc(32 * var(--vk)); font: var(--type-display); letter-spacing: var(--ls-display); opacity: .2; text-box: trim-both cap alphabetic; white-space: nowrap; }
+  .ab-cap-h { margin: 0; font: var(--type-h2); letter-spacing: var(--ls-h2); text-wrap: balance; }
+  .ab-tags { margin: calc(16 * var(--vk)) 0 0; padding: calc(24 * var(--u)) 0 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--color-border-default); }
+  .ab-tags li { padding: 8px 14px; font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; background: var(--color-bg-canvas); }
+  .ab-stats { margin: calc(16 * var(--vk)) 0 0; display: flex; gap: calc(40 * var(--u)); padding-top: calc(24 * var(--u)); border-top: 1px solid var(--color-border-default); }
   .ab-stat { display: flex; flex-direction: column; gap: 8px; }
-  .ab-stat-n { font: 500 max(36px, calc(72 / 1920 * 100vw))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ab-stat-n { font: 500 max(32px, calc(56 / 1920 * 100vw))/1 var(--font-body); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ab-acc { color: var(--color-text-highlight); }
   .ab-stat-l { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); }
 
+  /* ---------- 4b. team ---------- */
+  /* on the dark; the track runs out to the screen's right edge, cards of 3 columns, snapping to the left padding */
+  .ab-team { background: var(--scene-sky); color: var(--color-text-inverse); overflow: hidden; }
+  .ab-team .ab-p { color: rgb(255 255 255 / .7); }
+  .ab-team-track { margin: 0 calc(-1 * var(--pad-r)) 0 0; padding: 0 var(--pad-r) 0 0; list-style: none; display: flex; gap: var(--gut);
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; cursor: grab; }
+  .ab-team-track::-webkit-scrollbar { display: none; }
+  .ab-team-track.is-drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+  .ab-member { flex: none; width: calc(3 * var(--col) + 2 * var(--gut)); max-width: 58vh; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px; }
+  .ab-member-img { position: relative; overflow: hidden; aspect-ratio: 4 / 5; margin-bottom: 12px; background: rgb(255 255 255 / .06); }
+  .ab-member-img img { width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--ease-out); }
+  .ab-member:hover .ab-member-img img { scale: 1.04; }
+  .ab-member-ph { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(255 255 255 / .08); }
+  .ab-member-role { margin: 0; font: var(--type-caption-lg-bold); letter-spacing: var(--ls-caption); text-transform: uppercase; color: var(--color-text-highlight); }
+  .ab-member .ab-h3 { color: var(--color-text-inverse); }
+
   /* ---------- 5. certificates & partners ---------- */
-  .ab-certs { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gut); }
-  .ab-cert { display: flex; align-items: center; gap: calc(28 * var(--u)); padding: calc(32 * var(--u)); background: var(--color-bg-surface); }
-  .ab-cert-img { flex: none; width: calc(120 * var(--u)); height: calc(72 * var(--u)); display: grid; place-items: center; }
-  .ab-cert-img img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
-  .ab-cert-t { display: flex; flex-direction: column; gap: 8px; }
-  .ab-cert-t strong { font: var(--type-h4); letter-spacing: var(--ls-h4); }
-  .ab-cert-t span { font: var(--type-body-sm-regular); color: color-mix(in srgb, var(--color-text-paragraph) 80%, transparent); }
-  .ab-sub { margin-top: calc(32 * var(--vk)); margin-bottom: calc(-56 * var(--vk)); }
-  .ab-partners { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
-  .ab-partner { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: calc(32 * var(--u)); padding: calc(24 * var(--u)); background: var(--color-bg-surface); }
-  .ab-partner-img { position: relative; overflow: hidden; aspect-ratio: 1; }
-  .ab-partner-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--ease-out); }
-  .ab-partner:hover .ab-partner-img img { scale: 1.06; }
-  .ab-partner-t { display: flex; flex-direction: column; gap: 16px; padding-top: calc(8 * var(--u)); }
-  .ab-clients-head { display: flex; justify-content: space-between; gap: 24px; margin-top: calc(32 * var(--vk)); margin-bottom: calc(-56 * var(--vk)); }
-  /* logo cells as the home page's (300 × 154 at 1920), the logo a share of the cell's width */
-  .ab-clients { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--color-border-default); border: 1px solid var(--color-border-default); }
-  .ab-client { aspect-ratio: 300 / 154; display: grid; place-items: center; background: var(--color-bg-surface); }
-  .ab-logo img { display: block; width: 100%; height: auto; }
+  /* ---------- 5. certificates & partners (Figma 834:9201) ---------- */
+  .ab-trust { gap: 0; padding-top: calc(150 * var(--vk)); padding-bottom: calc(20 * var(--vk)); }
+  /* the label at the left, the title (h1) and the lead (34 under it, 577 wide) from column 5 over 6 columns */
+  .ab-trust-top { display: flex; align-items: flex-start; }
+  .ab-trust-label { width: calc(4 * var(--col) + 4 * var(--gut)); flex: none; color: var(--color-text-heading); }
+  .ab-trust-main { width: calc(6 * var(--col) + 5 * var(--gut)); display: flex; flex-direction: column; gap: calc(34 * var(--vk)); }
+  .ab-trust-lead { max-width: max(420px, calc(577 / 1920 * 100vw)); }
+  /* certificates: three white cards 140 tall, hairline border; the icon in a 64 box, the name (body/lg), the caption */
+  .ab-certs { margin: calc(88 * var(--vk)) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gut); }
+  .ab-cert { display: flex; align-items: center; gap: calc(28 * var(--u)); height: max(110px, calc(140 * var(--vk))); padding: 0 calc(31 * var(--u)); background: var(--color-bg-surface); border: 1px solid var(--color-border-default); }
+  .ab-cert-img { flex: none; width: calc(64 * var(--k)); height: calc(64 * var(--k)); min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .ab-cert-img img { width: 100%; height: 100%; object-fit: contain; }
+  .ab-cert-t { display: flex; flex-direction: column; gap: calc(16 * var(--vk)); }
+  .ab-cert-t strong { font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); line-height: 1.2; }
+  .ab-cert-t span { font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; color: color-mix(in srgb, var(--color-text-heading) 60%, transparent); text-box: trim-both cap alphabetic; }
+  /* featured jobs: 902 × 548 side by side, then 1820 × 867; the title (48 / 64 bold white) top left, the frosted link
+     bottom left, 20 in */
+  .ab-jobs { margin-top: calc(74 * var(--vk)); display: grid; grid-template-columns: 1fr 1fr; gap: var(--gut); }
+  .ab-job { position: relative; overflow: hidden; aspect-ratio: 902 / 548; color: var(--color-text-inverse); background: var(--scene-sky); }
+  .ab-job--wide { grid-column: 1 / -1; aspect-ratio: 1820 / 867; }
+  .ab-job--wide::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .2); pointer-events: none; }
+  .ab-job-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transition: scale .8s var(--ease-out); }
+  .ab-job:hover .ab-job-img { scale: 1.04; }
+  .ab-job-t { position: absolute; z-index: 1; left: calc(20 * var(--u)); top: calc(20 * var(--u)); margin: 0; max-width: calc(652 / 902 * 100%);
+    font: 700 max(28px, calc(48 / 1920 * 100vw))/1.15 var(--font-body); letter-spacing: -.06em; }
+  .ab-job--wide .ab-job-t { max-width: calc(652 / 1820 * 100%); font-size: max(36px, calc(64 / 1920 * 100vw)); }
+  .ab-job-more { position: absolute; z-index: 1; left: calc(20 * var(--u)); bottom: calc(20 * var(--u)); height: max(48px, calc(60 * var(--k))); padding: 0 calc(32 * var(--u));
+    display: flex; align-items: center; gap: 12px; color: var(--color-text-inverse); text-decoration: none; background: rgb(255 255 255 / .1);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; transition: background-color .4s var(--ease-out); }
+  .ab-job-more span { text-box: trim-both cap alphabetic; }
+  .ab-job-more :global(svg) { width: 20px; height: 20px; transition: translate .4s var(--ease-out); }
+  .ab-job-more:hover { background: rgb(255 255 255 / .2); }
+  .ab-job-more:hover :global(svg) { translate: 4px 0; }
+  /* all the clients: the heading (body/md) and the counts (caption/md, 48 apart) 20 over three strips, edge to edge */
+  .ab-clients { margin-top: calc(137 * var(--vk)); }
+  .ab-clients-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: calc(20 * var(--vk)); }
+  .ab-clients-t { margin: 0; font: var(--type-body-md); letter-spacing: var(--ls-body-md); }
+  .ab-clients-n { margin: 0; display: flex; gap: calc(48 * var(--u)); font: var(--type-caption-md); letter-spacing: var(--ls-caption); text-transform: uppercase; white-space: nowrap; }
+  .ab-clients-n span { text-box: trim-both cap alphabetic; }
+  .ab-marquee { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad)); overflow: hidden; }
+  .ab-strip { display: flex; width: max-content; }
+  .ab-strip + .ab-strip { margin-top: -1px; } /* shared hairline */
+  .ab-strip--0 { margin-left: calc(-89 / 1920 * 100vw); }
+  .ab-strip--2 { margin-left: calc(-163 / 1920 * 100vw); }
+  .ab-strip--1 .ab-row { animation-direction: reverse; }
+  .ab-row { display: flex; margin: 0; padding: 0 0 0 1px; list-style: none; flex: none; animation: ab-run 40s linear infinite paused; }
+  .ab-marquee.is-on .ab-row { animation-play-state: running; }
+  @keyframes ab-run { to { transform: translateX(-100%); } }
+  @media (prefers-reduced-motion: reduce) { .ab-row { animation: none; } }
+  /* a cell as the home page's (SectionClients .s7-cell): hover = primary fill wiping in (.wipe), a notch cut out of
+     the top-right corner, the logo white */
+  .ab-client { --wipe: var(--color-bg-primary); --cx: 0%; --cy: 0%;
+    position: relative; flex: none; display: grid; place-items: center; width: calc(300 / 1920 * 100vw); aspect-ratio: 300 / 154; margin-left: -1px;
+    border: 1px solid var(--color-border-default); transition: border-color .5s var(--ease-out), --cx .5s var(--ease-out), --cy .5s var(--ease-out);
+    clip-path: polygon(0 0, calc(100% - var(--cx)) 0, calc(100% - var(--cx)) var(--cy), 100% var(--cy), 100% 100%, 0 100%); }
+  .ab-logo { position: relative; display: block; }
+  .ab-logo img { display: block; width: 100%; height: auto; transition: filter .5s var(--ease-out); }
+  .ab-client:hover { z-index: 1; --cx: 9.4%; --cy: 42.4%; border-color: var(--color-border-primary); }
+  .ab-client:hover .ab-logo img { filter: brightness(0) invert(1); }
+  @property --cx { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+  @property --cy { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
 
   /* ---------- 6. closing call ---------- */
   /* a full screen, the call in its middle: as the footer comes in, the footer's big logo grows out of the header logo
      across it and the call fades away (about.js), as on the home page */
-  .ab-cta { min-height: 100vh; justify-content: center; background: var(--scene-sky); color: var(--color-text-inverse); }
-  .ab-cta-in { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-  .ab-cta > .ab-line { left: var(--pad); right: var(--pad-r); top: 0; background: rgb(255 255 255 / .15); }
-  .ab-cta .ab-fill { background: rgb(255 255 255 / .6); }
-  .ab-cta-t { display: flex; flex-direction: column; gap: 32px; }
-  .ab-cta-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  /* as the home closing call's button (.s7-btn): surface fill, ink text; the primary wipes in on hover */
 
   @media (max-width: 900px) {
-    .ab-top, .ab-hero-foot, .ab-cta-in { flex-direction: column; align-items: flex-start; }
+    .ab-top { flex-direction: column; align-items: flex-start; }
     .ab-main, .ab-top > .ab-h2 { width: auto; }
-    .ab-vm, .ab-caps, .ab-partners, .ab-values-list, .ab-certs { grid-template-columns: 1fr; }
-    .ab-steps { grid-template-columns: 1fr 1fr; }
-    .ab-clients { grid-template-columns: repeat(3, 1fr); }
-    .ab-partner { grid-template-columns: 1fr; }
+    .ab-bar { flex-direction: column; align-items: flex-start; }
+    .ab-vm-p { left: var(--pad); right: var(--pad-r); width: auto; top: calc(50% + 56 * var(--vk) + max(44px, calc(120 / 1920 * 100vw)) + 24px); }
+    .ab-val { grid-template-columns: 1fr; gap: 12px; }
+    .ab-val .ab-p, .ab-val-ic { grid-column: 1; }
+    .ab-cap { grid-template-columns: 1fr; gap: 24px; }
+    .ab-cap:nth-child(even) .ab-cap-img { order: 0; }
+    .ab-hist-card { width: 82vw; height: auto; gap: 32px; }
+    .ab-hist-foot { flex-direction: column; }
+    .ab-hist-p { width: auto; }
+    .ab-member { width: 72vw; }
+    .ab-caps, .ab-jobs, .ab-certs { grid-template-columns: 1fr; }
+    .ab-trust-top { flex-direction: column; gap: 24px; }
+    .ab-trust-label, .ab-trust-main { width: auto; }
+    .ab-client { width: 40vw; }
   }
 </style>

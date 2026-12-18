@@ -8,7 +8,9 @@
  * closes it; over the backdrop the frosted "Đóng" label follows the pointer (view-cursor.js).
  * Per project (stacked, the one shown has .is-on): at the bottom, the "3D view" label (24 icon + body/md bold, 8 above)
  * centred over the media box (20 from the sides and the bottom, 388 tall at 1920). The media is the project photo for
- * now (a 3D model view later). The space above is empty in the design: the project's content comes there.
+ * now (a 3D model view later). The space above is empty in the design: demo content there for now (user 2026-12-18):
+ * index caption, the title, the lead (data summary) and the facts (client, contract, kind, location, year).
+ * Width: 70% of the screen (user 2026-12-18), was 1228 of 1920.
  */
 import { useTranslations, type Lang } from '../../i18n';
 import { featuredProjects } from '../../data/projects';
@@ -21,7 +23,19 @@ const t = useTranslations(lang);
   <div class="pd-stack">
     {featuredProjects.map((p, i) => (
       <article class="pd-card" data-pd-i={i} hidden>
-        <h2 class="pd-title" id={i === 0 ? 'pd-title' : undefined}>{p.title[lang]}</h2>
+        <div class="pd-body">
+          <p class="pd-idx">[ {t('s5.projects')} · {String(i + 1).padStart(2, '0')}/{String(featuredProjects.length).padStart(2, '0')} ]</p>
+          <h2 class="pd-title" id={i === 0 ? 'pd-title' : undefined}>{p.title[lang]}</h2>
+          <div class="pd-info">
+            {p.summary && <p class="pd-lead">{p.summary[lang]}</p>}
+            <dl class="pd-facts">
+              {([['pd.client', p.client], ['pd.contract', p.contract], ['pd.kind', p.kind], ['pd.location', p.location], ['pd.year', { vi: p.year, en: p.year }]] as const)
+                .filter(([, v]) => v).map(([k, v]) => (
+                  <div class="pd-fact"><dt>{t(k)}</dt><dd>{v![lang]}</dd></div>
+                ))}
+            </dl>
+          </div>
+        </div>
         <div class="pd-media">
           <p class="pd-label"><img src="/assets/ui/icons/3d-rotate.svg" width="22" height="22" alt="" />{t('s5.view3d')}</p>
           <div class="pd-frame"><img class="pd-img" src={p.thumb.src} alt={p.thumb.alt[lang]} loading="lazy" decoding="async" /></div>
@@ -43,13 +57,22 @@ const t = useTranslations(lang);
     cursor: pointer; /* a click here closes the popup */
   }
   .pd { --pk: min(var(--k), calc(100vw / 1920)); /* as the menu panel: the close X is sized with it (hero-ui.css .pn-close svg) */
-    position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: min(100vw, calc(1228 * var(--u))); background: var(--color-bg-surface); color: var(--color-text-heading); overflow: hidden; }
+    position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: 70vw; background: var(--color-bg-surface); color: var(--color-text-heading); overflow: hidden; }
   .pd[hidden] { display: none; }
   .pd:focus { outline: none; }
   .pd-stack, .pd-card { position: absolute; inset: 0; }
   .pd-card[hidden] { display: none; }
-  /* the title isn't in the design yet (empty space above the media): kept for screen readers */
-  .pd-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  /* demo content above the media (not in the design yet): caption, title, then the lead (left) and the facts (right) */
+  .pd-body { position: absolute; left: var(--pad); right: calc(var(--rail) + var(--pad)); top: calc(var(--rail) + var(--pad));
+    display: flex; flex-direction: column; gap: calc(32 * var(--k)); }
+  .pd-idx { margin: 0; font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; opacity: .6; text-box: trim-both cap alphabetic; }
+  .pd-title { margin: 0; max-width: 16ch; font: var(--type-h1); letter-spacing: var(--ls-h1); text-transform: uppercase; text-wrap: balance; text-box: trim-both cap alphabetic; }
+  .pd-info { display: grid; grid-template-columns: 1fr 1fr; gap: calc(48 * var(--k)); margin-top: calc(16 * var(--k)); }
+  .pd-lead { margin: 0; font: var(--type-body-lg); letter-spacing: var(--ls-body-lg); text-wrap: pretty; }
+  .pd-facts { margin: 0; border-top: 1px solid var(--color-border-default); }
+  .pd-fact { display: flex; justify-content: space-between; gap: 24px; padding: calc(14 * var(--k)) 0; border-bottom: 1px solid var(--color-border-default); }
+  .pd-fact dt { font: var(--type-caption-lg); letter-spacing: var(--ls-caption); text-transform: uppercase; opacity: .6; white-space: nowrap; }
+  .pd-fact dd { margin: 0; font: var(--type-body-sm-medium); letter-spacing: var(--ls-body-sm-medium); text-align: right; }
   /* media block at the bottom: label 8 above the box; the box 20 from the sides and the bottom, 388 tall (× --k) */
   .pd-media { position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad); display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .pd-label { margin: 0; display: flex; align-items: center; gap: 8px; font: var(--type-body-md); letter-spacing: var(--ls-body-md); white-space: nowrap; }
