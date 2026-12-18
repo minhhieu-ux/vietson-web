@@ -1,5 +1,17 @@
 # vietson-web
 
+## 0.2.6
+
+### Patch Changes
+
+- 73a0e06: About page top to the Figma design: the hero on the aerial photo with the label chip and the title at column 7; the intro (team photo, lead, the "one party" statement, the pledge) moving as telhaclarke.com.au (masked lines, letters, the photo holding still); the CEO's open letter as a handwritten A4 (Allura) over a running marquee, unfolding from three folds with the scroll as the clients' letter popup does on a click; the hero holds still as the intro slides over it; the logo stays small off the home page.
+- 73a0e06: About: milestones to Figma (heading row with arrows, white active card and outlined others, photo, title and text, a quarter-tick ruler with the blue marker); Vision & Mission words in a column that fills white with the line and rises (as unitedcarriers.com), the slide changing in place, the values section sliding over it; the closing call is now the home page's (shared ClosingCall component) with a second E-Profile button.
+- 73a0e06: About redesigned for investors (homepage look, after motiveone / unitedcarriers / ironside): new hero message; CEO open letter that rises and unfolds with the scroll beside a pledge column built like the home testimonial; statement with a grey tail; vision & mission pinned on photos; core values as rows; history slider with a year ruler; capabilities as alternating process rows (01. design from the home's 3D frame, 02. fabrication, 03. erection); team slider; copy rewritten as one storyline; closing call centred as the home's. Draft letter text and team placeholders to confirm
+- 73a0e06: About: certificates & partners section to Figma (certificate cards, three featured jobs with a frosted "see more", all clients on three running logo strips); content fades up only as it first comes into view; smoother scrolling (letter shade and marquee on the compositor, idle tickers stopped, layout reads cached in the footer logo, closing-call ground, project drawer and hero cursor)
+- 73a0e06: About: Vision & Mission to Figma (a full screen each, photo under a dark shade, a hairline across the middle that fills with the scroll, "01/" above it, the word large below it, the text at column 8). The first photo holds back 70% of the scroll coming in, like the home projects; pinned, the mission slides up over the vision; idle, the page scrolls on by itself, 10 s a line.
+- 73a0e06: Project detail drawer: 70% wide, demo content above the 3D view (index, title, lead, facts)
+- 73a0e06: Project mix: hovering a table row now dims the other arcs of the chart too, the same as a click.
+
 ## 0.2.5
 
 ### Patch Changes
